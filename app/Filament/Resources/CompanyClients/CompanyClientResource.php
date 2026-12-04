@@ -23,19 +23,19 @@ class CompanyClientResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static ?string $navigationLabel = 'Destinatarios';
+    protected static ?string $navigationLabel = 'Clientes';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Operación comercial';
+    protected static string|\UnitEnum|null $navigationGroup = 'Cotización';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 1;
 
-    protected static ?string $modelLabel = 'destinatario';
+    protected static ?string $modelLabel = 'cliente';
 
-    protected static ?string $pluralModelLabel = 'destinatarios';
+    protected static ?string $pluralModelLabel = 'clientes';
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery()->with('company');
+        $query = parent::getEloquentQuery()->with(['company', 'masterClient']);
         $user = Filament::auth()->user();
 
         if (! $user instanceof User) {

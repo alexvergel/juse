@@ -8,15 +8,18 @@
 }
 
 :root {
-    --juse-ink: #0b172a;
-    --juse-teal: #42d4c2;
+    --juse-ink: #1e293b;
+    --juse-cyan: #06b6d4;
     --juse-surface: #ffffff;
 }
 
 .fi-body {
     background:
-        radial-gradient(ellipse at 85% 4%, rgb(66 212 194 / 10%), transparent 28rem),
+        linear-gradient(rgb(148 163 184 / 7%) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(148 163 184 / 7%) 1px, transparent 1px),
+        radial-gradient(ellipse at 85% 4%, rgb(6 182 212 / 10%), transparent 28rem),
         linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+    background-size: 32px 32px, 32px 32px, auto, auto;
 }
 
 .fi-sidebar {
@@ -38,7 +41,11 @@
 }
 
 .fi-sidebar-item-active > .fi-sidebar-item-button {
-    background: rgb(66 212 194 / 15%);
+    background: rgb(6 182 212 / 15%);
+}
+
+.fi-sidebar-item-active .fi-icon {
+    color: var(--juse-cyan);
 }
 
 .fi-topbar {
@@ -49,7 +56,7 @@
 .fi-section,
 .fi-ta-ctn {
     border-radius: 1.125rem;
-    box-shadow: 0 12px 32px rgb(15 23 42 / 4%);
+    box-shadow: 0 12px 32px rgb(15 23 42 / 5%);
 }
 
 .fi-btn {
@@ -79,8 +86,11 @@
 
 .dark .fi-body {
     background:
-        radial-gradient(ellipse at 85% 4%, rgb(66 212 194 / 8%), transparent 28rem),
+        linear-gradient(rgb(148 163 184 / 4%) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(148 163 184 / 4%) 1px, transparent 1px),
+        radial-gradient(ellipse at 85% 4%, rgb(6 182 212 / 8%), transparent 28rem),
         #0b1220;
+    background-size: 32px 32px, 32px 32px, auto, auto;
 }
 
 .dark .juse-action-card {
@@ -89,7 +99,7 @@
 }
 
 .dark .juse-action-card:hover {
-    border-color: rgb(66 212 194 / 35%);
+    border-color: rgb(6 182 212 / 35%);
     background: rgb(255 255 255 / 7%);
 }
 

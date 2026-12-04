@@ -25,7 +25,7 @@ class CompanyProductResource extends Resource
 
     protected static ?string $navigationLabel = 'Catálogo por empresa';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Empresas y catálogo';
+    protected static string|\UnitEnum|null $navigationGroup = 'Datos maestros';
 
     protected static ?int $navigationSort = 3;
 
@@ -35,7 +35,7 @@ class CompanyProductResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $query = parent::getEloquentQuery();
+        $query = parent::getEloquentQuery()->with(['company', 'masterProduct']);
         $user = Filament::auth()->user();
 
         if (! $user instanceof User) {

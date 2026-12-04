@@ -88,7 +88,7 @@ class ViewValuation extends ViewRecord
             Action::make('downloadExcel')
                 ->label('Exportar valorización')
                 ->icon(Heroicon::ArrowDownTray)
-                ->url(fn (Valuation $record): string => route('admin.exports.valuations.excel', $record))
+                ->url(fn (Valuation $record): string => route('cotizacion.exports.valuations.excel', $record))
                 ->openUrlInNewTab(),
         ];
     }

@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'welcome')->name('home');
 
 Route::middleware('auth')
-    ->prefix('admin/exports')
-    ->name('admin.exports.')
+    ->prefix('cotizacion/exports')
+    ->name('cotizacion.exports.')
     ->group(function (): void {
         Route::get('/quotations/{quotation}/pdf', [QuotationExportController::class, 'quotationPdf'])
             ->name('quotations.pdf');

@@ -28,8 +28,8 @@ class ValuationForm
     {
         return $schema
             ->components([
-                Section::make('Datos comerciales')
-                    ->description('Elige la empresa atendida, el destinatario y el tipo de cambio para esta operación.')
+                Section::make('Empresa y cliente')
+                    ->description('Primero elige la empresa que atenderá la operación y el cliente de su cartera.')
                     ->icon('heroicon-o-building-office-2')
                     ->columns(2)
                     ->schema([
@@ -44,7 +44,7 @@ class ValuationForm
                             })
                             ->required(),
                         Select::make('company_client_id')
-                            ->label('Destinatario')
+                            ->label('Cliente')
                             ->options(fn (Get $get): array => self::availableClients($get('company_id')))
                             ->searchable()
                             ->live()
@@ -60,19 +60,28 @@ class ValuationForm
                             ->helperText('Quedará guardado como parte del historial de esta valorización.')
                             ->columnSpanFull(),
                     ]),
-                Section::make('Productos y cantidades')
-                    ->description('Busca los productos disponibles y define cuántas unidades se van a valorizar.')
+                Section::make('Productos y repuestos')
+                    ->description('Busca en el catálogo de la empresa. Las sugerencias cambian aleatoriamente; la búsqueda permite encontrar todo el catálogo habilitado.')
                     ->icon('heroicon-o-cube')
                     ->schema([
                         Repeater::make('items')
                             ->label('Detalle de productos')
                             ->schema([
                                 Select::make('company_product_id')
-                                    ->label('Producto del catálogo')
+                                    ->label('Producto')
+                                    ->options(fn (Get $get): array => self::suggestedProducts(
+                                        $get('../../company_id'),
+                                        $get('../../company_client_id'),
+                                    ))
                                     ->searchable()
                                     ->getSearchResultsUsing(fn (string $search, Get $get): array => self::searchProducts($search, $get))
                                     ->getOptionLabelUsing(fn ($value, Get $get): ?string => self::selectedProductLabel($value, $get))
                                     ->live()
+                                    ->afterStateUpdated(function (Set $set): void {
+                                        $set('spare_parts', []);
+                                        $set('force_unlock', false);
+                                        $set('unlock_reason', null);
+                                    })
                                     ->required()
                                     ->columnSpan(8),
                                 TextInput::make('quantity')
@@ -84,6 +93,61 @@ class ValuationForm
                                     ->required()
                                     ->live(onBlur: true)
                                     ->columnSpan(4),
+                                Placeholder::make('spare_parts_unavailable')
+                                    ->label('Repuestos')
+                                    ->content('Hay repuestos asociados, pero ninguno está activo con precio en el catálogo de esta empresa.')
+                                    ->visible(fn (Get $get): bool => self::hasSpareParts(
+                                        $get('company_product_id'),
+                                        $get('../../company_id'),
+                                    ) && ! self::hasAvailableCompanySpareParts(
+                                        $get('company_product_id'),
+                                        $get('../../company_id'),
+                                    ))
+                                    ->columnSpanFull(),
+                                Repeater::make('spare_parts')
+                                    ->label('Repuestos asociados')
+                                    ->schema([
+                                        Select::make('company_product_id')
+                                            ->label('Repuesto')
+                                            ->options(fn (Get $get): array => self::suggestedSpareParts(
+                                                $get('../../company_product_id'),
+                                                $get('../../../../company_id'),
+                                                $get('../../../../company_client_id'),
+                                            ))
+                                            ->searchable()
+                                            ->getSearchResultsUsing(fn (string $search, Get $get): array => self::searchSpareParts($search, $get))
+                                            ->getOptionLabelUsing(fn ($value, Get $get): ?string => self::selectedSparePartLabel($value, $get))
+                                            ->live()
+                                            ->required()
+                                            ->columnSpan(8),
+                                        TextInput::make('quantity')
+                                            ->label('Cantidad')
+                                            ->numeric()
+                                            ->step('0.0001')
+                                            ->minValue(0.0001)
+                                            ->default(1)
+                                            ->required()
+                                            ->live(onBlur: true)
+                                            ->columnSpan(4),
+                                        Toggle::make('force_unlock')
+                                            ->label('Autorizar uso aunque esté bloqueado')
+                                            ->visible(fn (Get $get): bool => self::canUnlock($get('../../../../company_id')))
+                                            ->live()
+                                            ->columnSpan(12),
+                                        Textarea::make('unlock_reason')
+                                            ->label('Motivo del desbloqueo')
+                                            ->rows(2)
+                                            ->maxLength(2000)
+                                            ->visible(fn (Get $get): bool => (bool) $get('force_unlock'))
+                                            ->columnSpan(12),
+                                    ])
+                                    ->columns(12)
+                                    ->addActionLabel('Agregar repuesto')
+                                    ->visible(fn (Get $get): bool => self::hasAvailableCompanySpareParts(
+                                        $get('company_product_id'),
+                                        $get('../../company_id'),
+                                    ))
+                                    ->columnSpanFull(),
                                 Toggle::make('force_unlock')
                                     ->label('Autorizar uso aunque esté bloqueado')
                                     ->visible(fn (Get $get): bool => self::canUnlock($get('../../company_id')))
@@ -103,7 +167,7 @@ class ValuationForm
                             ->required(),
                     ]),
                 Section::make('Resumen de valorización')
-                    ->description('Los importes se actualizan con el catálogo, el IGV y el tipo de cambio actuales.')
+                    ->description('Los importes incluyen los productos y repuestos seleccionados, IGV y tipo de cambio.')
                     ->icon('heroicon-o-calculator')
                     ->schema([
                         Placeholder::make('valuation_totals')
@@ -155,9 +219,40 @@ class ValuationForm
         }
 
         return $company->clients()
-            ->orderBy('legal_name')
-            ->pluck('legal_name', 'id')
+            ->with('masterClient')
+            ->whereHas('masterClient')
+            ->orderBy('id')
+            ->get()
+            ->mapWithKeys(fn ($client): array => [
+                $client->id => self::clientLabel($client->masterClient),
+            ])
             ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function suggestedProducts(mixed $companyId, mixed $clientId): array
+    {
+        $company = self::authorizedCompany($companyId);
+
+        if ($company === null || ! is_numeric($clientId)) {
+            return [];
+        }
+
+        $products = self::activeProductQuery($company)
+            ->inRandomOrder()
+            ->limit(6)
+            ->get();
+        $latestUseDates = app(ProductBlocker::class)->latestUseDates(
+            $company->id,
+            (int) $clientId,
+            $products->modelKeys(),
+        );
+
+        return $products->mapWithKeys(fn (CompanyProduct $product): array => [
+            $product->id => self::productLabel($product, $company, $latestUseDates->get($product->id)),
+        ])->all();
     }
 
     /**
@@ -172,10 +267,7 @@ class ValuationForm
             return [];
         }
 
-        $products = $company->catalogProducts()
-            ->with('masterProduct')
-            ->where('is_active', true)
-            ->whereHas('masterProduct', fn (Builder $query) => $query->where('is_active', true))
+        $products = self::activeProductQuery($company)
             ->where(function (Builder $query) use ($search): void {
                 $query->where('company_code', 'like', "%{$search}%")
                     ->orWhereHas('masterProduct', function (Builder $productQuery) use ($search): void {
@@ -186,7 +278,6 @@ class ValuationForm
             ->orderBy('company_products.id')
             ->limit(50)
             ->get();
-
         $latestUseDates = app(ProductBlocker::class)->latestUseDates(
             $company->id,
             (int) $clientId,
@@ -202,18 +293,9 @@ class ValuationForm
     {
         $company = self::authorizedCompany($get('../../company_id'));
         $clientId = $get('../../company_client_id');
+        $product = self::selectedCompanyProduct($value, $company, 'product');
 
-        if ($company === null || ! is_numeric($clientId) || ! is_numeric($value)) {
-            return null;
-        }
-
-        $product = $company->catalogProducts()
-            ->with('masterProduct')
-            ->where('is_active', true)
-            ->whereHas('masterProduct', fn (Builder $query) => $query->where('is_active', true))
-            ->find($value);
-
-        if (! $product instanceof CompanyProduct) {
+        if ($product === null || ! is_numeric($clientId)) {
             return null;
         }
 
@@ -222,6 +304,169 @@ class ValuationForm
             ->get($product->id);
 
         return self::productLabel($product, $company, $latestUseDate);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function suggestedSpareParts(mixed $parentProductId, mixed $companyId, mixed $clientId): array
+    {
+        $company = self::authorizedCompany($companyId);
+        $parentProduct = self::selectedCompanyProduct($parentProductId, $company, 'product');
+
+        if ($company === null || $parentProduct === null || ! is_numeric($clientId)) {
+            return [];
+        }
+
+        $products = self::availableSparePartQuery($company, $parentProduct)
+            ->inRandomOrder()
+            ->limit(6)
+            ->get();
+        $latestUseDates = app(ProductBlocker::class)->latestUseDates(
+            $company->id,
+            (int) $clientId,
+            $products->modelKeys(),
+        );
+
+        return $products->mapWithKeys(fn (CompanyProduct $product): array => [
+            $product->id => self::productLabel($product, $company, $latestUseDates->get($product->id)),
+        ])->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function searchSpareParts(string $search, Get $get): array
+    {
+        $company = self::authorizedCompany($get('../../../../company_id'));
+        $clientId = $get('../../../../company_client_id');
+        $parentProduct = self::selectedCompanyProduct(
+            $get('../../company_product_id'),
+            $company,
+            'product',
+        );
+
+        if ($company === null || $parentProduct === null || ! is_numeric($clientId)) {
+            return [];
+        }
+
+        $products = self::availableSparePartQuery($company, $parentProduct)
+            ->where(function (Builder $query) use ($search): void {
+                $query->where('company_code', 'like', "%{$search}%")
+                    ->orWhereHas('masterProduct', function (Builder $productQuery) use ($search): void {
+                        $productQuery->where('code', 'like', "%{$search}%")
+                            ->orWhere('description', 'like', "%{$search}%");
+                    });
+            })
+            ->orderBy('company_products.id')
+            ->limit(50)
+            ->get();
+        $latestUseDates = app(ProductBlocker::class)->latestUseDates(
+            $company->id,
+            (int) $clientId,
+            $products->modelKeys(),
+        );
+
+        return $products->mapWithKeys(fn (CompanyProduct $product): array => [
+            $product->id => self::productLabel($product, $company, $latestUseDates->get($product->id)),
+        ])->all();
+    }
+
+    private static function selectedSparePartLabel(mixed $value, Get $get): ?string
+    {
+        $company = self::authorizedCompany($get('../../../../company_id'));
+        $clientId = $get('../../../../company_client_id');
+        $parentProduct = self::selectedCompanyProduct(
+            $get('../../company_product_id'),
+            $company,
+            'product',
+        );
+        $product = self::selectedCompanyProduct($value, $company, 'spare_part');
+
+        if ($company === null || $parentProduct === null || $product === null || ! is_numeric($clientId)) {
+            return null;
+        }
+
+        $isAssociated = $parentProduct->masterProduct->spareParts()
+            ->whereKey($product->master_product_id)
+            ->exists();
+
+        if (! $isAssociated) {
+            return null;
+        }
+
+        $latestUseDate = app(ProductBlocker::class)
+            ->latestUseDates($company->id, (int) $clientId, [$product->id])
+            ->get($product->id);
+
+        return self::productLabel($product, $company, $latestUseDate);
+    }
+
+    private static function hasSpareParts(mixed $companyProductId, mixed $companyId): bool
+    {
+        $company = self::authorizedCompany($companyId);
+        $product = self::selectedCompanyProduct($companyProductId, $company, 'product');
+
+        return $product !== null
+            && $product->masterProduct->spareParts()->where('is_active', true)->exists();
+    }
+
+    private static function hasAvailableCompanySpareParts(mixed $companyProductId, mixed $companyId): bool
+    {
+        $company = self::authorizedCompany($companyId);
+        $product = self::selectedCompanyProduct($companyProductId, $company, 'product');
+
+        return $company !== null
+            && $product !== null
+            && self::availableSparePartQuery($company, $product)->exists();
+    }
+
+    private static function activeProductQuery(Company $company): Builder
+    {
+        return $company->catalogProducts()
+            ->with('masterProduct')
+            ->where('is_active', true)
+            ->whereHas('masterProduct', fn (Builder $query) => $query
+                ->where('is_active', true)
+                ->where('type', 'product'));
+    }
+
+    private static function availableSparePartQuery(Company $company, CompanyProduct $parentProduct): Builder
+    {
+        $sparePartIds = $parentProduct->masterProduct->spareParts()
+            ->where('is_active', true)
+            ->select('master_products.id');
+
+        return $company->catalogProducts()
+            ->with('masterProduct')
+            ->where('is_active', true)
+            ->whereIn('master_product_id', $sparePartIds)
+            ->whereHas('masterProduct', fn (Builder $query) => $query
+                ->where('is_active', true)
+                ->where('type', 'spare_part'));
+    }
+
+    private static function selectedCompanyProduct(
+        mixed $value,
+        ?Company $company,
+        ?string $type = null,
+    ): ?CompanyProduct {
+        if ($company === null || ! is_numeric($value)) {
+            return null;
+        }
+
+        $query = $company->catalogProducts()
+            ->with('masterProduct')
+            ->where('is_active', true)
+            ->whereHas('masterProduct', function (Builder $productQuery) use ($type): void {
+                $productQuery->where('is_active', true);
+
+                if ($type !== null) {
+                    $productQuery->where('type', $type);
+                }
+            });
+
+        return $query->find($value);
     }
 
     private static function productLabel(CompanyProduct $product, Company $company, ?string $latestUseDate): string
@@ -251,17 +496,31 @@ class ValuationForm
         $company = self::authorizedCompany($get('company_id'));
         $clientId = $get('company_client_id');
         $exchangeRate = $get('exchange_rate');
-        $items = $get('items');
 
         if ($company === null || ! is_numeric($clientId) || ! is_numeric($exchangeRate) || BigDecimal::of((string) $exchangeRate)->compareTo('0') <= 0) {
             return [
                 'ready' => false,
-                'message' => 'Selecciona la empresa, el destinatario, el tipo de cambio y al menos un producto.',
+                'message' => 'Selecciona la empresa, el cliente, el tipo de cambio y al menos un producto.',
             ];
         }
 
-        $items = collect($items)->filter(fn ($item): bool => is_array($item)
-            && is_numeric($item['company_product_id'] ?? null)
+        $items = [];
+
+        foreach ((array) $get('items') as $item) {
+            if (! is_array($item) || ! is_numeric($item['company_product_id'] ?? null)) {
+                continue;
+            }
+
+            $items[] = $item;
+
+            foreach ((array) ($item['spare_parts'] ?? []) as $sparePart) {
+                if (is_array($sparePart)) {
+                    $items[] = $sparePart;
+                }
+            }
+        }
+
+        $items = collect($items)->filter(fn ($item): bool => is_numeric($item['company_product_id'] ?? null)
             && is_numeric($item['quantity'] ?? null)
             && BigDecimal::of((string) $item['quantity'])->compareTo('0') > 0);
 
@@ -314,6 +573,15 @@ class ValuationForm
             'total_usd' => number_format((float) $totals['total_usd'], 2, '.', ','),
             'total_weight' => number_format((float) $totals['total_weight'], 2, '.', ','),
         ];
+    }
+
+    private static function clientLabel(mixed $client): string
+    {
+        if (filled($client->tax_id)) {
+            return "{$client->legal_name} — {$client->tax_id}";
+        }
+
+        return $client->legal_name;
     }
 
     private static function canUnlock(mixed $companyId): bool

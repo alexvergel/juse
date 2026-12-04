@@ -13,14 +13,18 @@ class ExampleTest extends TestCase
 
         $response->assertOk()
             ->assertViewIs('welcome')
-            ->assertSeeText('Un punto de entrada.')
-            ->assertSeeText('Valorizaciones y cotizaciones')
-            ->assertSeeText('Inventario tecnológico')
-            ->assertSeeText('Por integrar')
-            ->assertSee(route('filament.admin.auth.login'))
-            ->assertSee(asset('images/juse-logo.png'));
+            ->assertSeeText('ORBIT')
+            ->assertSeeText('JUSE Consultoría Integral')
+            ->assertSeeText('Cotización')
+            ->assertSeeText('Próximamente')
+            ->assertSee(route('filament.cotizacion.auth.login'))
+            ->assertDontSeeText('Un punto de entrada.');
 
-        $this->get('/admin')->assertRedirect('/admin/login');
-        $this->get('/admin/login')->assertOk();
+        $this->assertSame(7, substr_count($response->getContent(), 'Próximamente'));
+
+        $this->get('/cotizacion')->assertRedirect('/cotizacion/login');
+        $this->get('/cotizacion/login')
+            ->assertOk()
+            ->assertSeeText('ORBIT · Cotización');
     }
 }

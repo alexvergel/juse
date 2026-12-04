@@ -6,7 +6,10 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 
 class MasterProductForm
 {
@@ -20,6 +23,12 @@ class MasterProductForm
                         'product' => 'Producto',
                         'spare_part' => 'Repuesto',
                     ])
+                    ->live()
+                    ->afterStateUpdated(function (Set $set, mixed $state): void {
+                        if ($state !== 'product') {
+                            $set('spareParts', []);
+                        }
+                    })
                     ->required(),
                 TextInput::make('code')
                     ->label('Código maestro')
@@ -39,6 +48,20 @@ class MasterProductForm
                     ->label('Activo')
                     ->default(true)
                     ->required(),
+                Select::make('spareParts')
+                    ->label('Repuestos asociados')
+                    ->relationship(
+                        name: 'spareParts',
+                        titleAttribute: 'description',
+                        modifyQueryUsing: fn (Builder $query): Builder => $query
+                            ->where('type', 'spare_part')
+                            ->where('is_active', true),
+                    )
+                    ->multiple()
+                    ->searchable()
+                    ->preload()
+                    ->visible(fn (Get $get): bool => $get('type') === 'product')
+                    ->columnSpanFull(),
             ]);
     }
 }

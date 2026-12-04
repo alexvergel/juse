@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
-#[Fillable(['company_id', 'legal_name', 'tax_id', 'fiscal_address', 'delivery_address', 'email', 'phone'])]
+#[Fillable(['company_id', 'master_client_id', 'delivery_address'])]
 class CompanyClient extends Model
 {
     use LogsActivity;
@@ -24,6 +24,11 @@ class CompanyClient extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    public function masterClient(): BelongsTo
+    {
+        return $this->belongsTo(MasterClient::class);
     }
 
     public function valuations(): HasMany

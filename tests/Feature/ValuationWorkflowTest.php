@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\CompanyClient;
 use App\Models\CompanyMembership;
 use App\Models\CompanyProduct;
+use App\Models\MasterClient;
 use App\Models\MasterProduct;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
@@ -31,7 +32,7 @@ class ValuationWorkflowTest extends TestCase
         $user = $this->userWithCompanyRole($company, 'ventas');
 
         $valuation = app(SaveValuation::class)->handle($user, $this->valuationData($company, $client, $product));
-        $client->update(['legal_name' => 'Destinatario actualizado']);
+        $client->masterClient->update(['legal_name' => 'Destinatario actualizado']);
 
         $this->assertSame('200.0000', $valuation->subtotal_pen);
         $this->assertSame('36.0000', $valuation->tax_pen);
@@ -48,6 +49,76 @@ class ValuationWorkflowTest extends TestCase
             'unit_net_pen' => '100.0000',
             'line_total_pen' => '236.0000',
         ]);
+    }
+
+    public function test_it_adds_product_associated_spare_parts_as_valuation_lines(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $company = $this->createCompany('Empresa repuestos');
+        $client = $this->createClient($company);
+        $product = $this->createProduct($company);
+        $spareMasterProduct = MasterProduct::query()->create([
+            'type' => 'spare_part',
+            'code' => 'SP-01',
+            'description' => 'Kit de mantenimiento',
+            'unit_of_measure' => 'UND',
+            'unit_weight' => '0.5000',
+        ]);
+        $product->masterProduct->spareParts()->attach($spareMasterProduct);
+        $sparePart = CompanyProduct::query()->create([
+            'company_id' => $company->id,
+            'master_product_id' => $spareMasterProduct->id,
+            'price' => '8.0000',
+            'currency' => 'PEN',
+        ]);
+        $user = $this->userWithCompanyRole($company, 'ventas');
+        $data = $this->valuationData($company, $client, $product);
+        $data['items'][0]['spare_parts'] = [[
+            'company_product_id' => $sparePart->id,
+            'quantity' => '3',
+        ]];
+
+        $valuation = app(SaveValuation::class)->handle($user, $data);
+        $spareLine = $valuation->items()->where('company_product_id', $sparePart->id)->firstOrFail();
+
+        $this->assertDatabaseCount('valuation_items', 2);
+        $this->assertSame('Repuesto para Producto de prueba: Kit de mantenimiento', $spareLine->product_description);
+        $this->assertSame('3.0000', $spareLine->quantity);
+        $this->assertSame('260.0000', $valuation->total_pen);
+    }
+
+    public function test_it_rejects_a_spare_part_not_associated_with_the_selected_product(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $company = $this->createCompany('Empresa repuestos');
+        $client = $this->createClient($company);
+        $product = $this->createProduct($company);
+        $spareMasterProduct = MasterProduct::query()->create([
+            'type' => 'spare_part',
+            'code' => 'SP-02',
+            'description' => 'Repuesto no relacionado',
+        ]);
+        $sparePart = CompanyProduct::query()->create([
+            'company_id' => $company->id,
+            'master_product_id' => $spareMasterProduct->id,
+            'price' => '8.0000',
+            'currency' => 'PEN',
+        ]);
+        $user = $this->userWithCompanyRole($company, 'ventas');
+        $data = $this->valuationData($company, $client, $product);
+        $data['items'][0]['spare_parts'] = [[
+            'company_product_id' => $sparePart->id,
+            'quantity' => '1',
+        ]];
+
+        try {
+            app(SaveValuation::class)->handle($user, $data);
+            $this->fail('A spare part must be associated with the selected main product.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items.0.spare_parts.0.company_product_id', $exception->errors());
+            $this->assertDatabaseCount('valuations', 0);
+            $this->assertDatabaseCount('valuation_items', 0);
+        }
     }
 
     public function test_it_converts_products_priced_in_usd_to_pen_with_the_saved_exchange_rate(): void
@@ -188,12 +259,12 @@ class ValuationWorkflowTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole('super_admin');
         $this->actingAs($user);
-        Filament::setCurrentPanel('admin');
+        Filament::setCurrentPanel('cotizacion');
 
-        $this->get('/admin/company-clients')->assertOk();
-        $this->get('/admin/company-clients/create')->assertOk();
-        $this->get('/admin/valuations')->assertOk();
-        $this->get('/admin/valuations/create')->assertOk();
+        $this->get('/cotizacion/company-clients')->assertOk();
+        $this->get('/cotizacion/company-clients/create')->assertOk();
+        $this->get('/cotizacion/valuations')->assertOk();
+        $this->get('/cotizacion/valuations/create')->assertOk();
         $this->assertSame([], ValuationResource::getEloquentQuery()->pluck('id')->all());
     }
 
@@ -206,10 +277,14 @@ class ValuationWorkflowTest extends TestCase
 
     private function createClient(Company $company, string $name = 'Destinatario de prueba'): CompanyClient
     {
-        return CompanyClient::query()->create([
-            'company_id' => $company->id,
+        $masterClient = MasterClient::query()->create([
             'legal_name' => $name,
             'tax_id' => fake()->unique()->numerify('###########'),
+        ]);
+
+        return CompanyClient::query()->create([
+            'company_id' => $company->id,
+            'master_client_id' => $masterClient->id,
         ]);
     }
 

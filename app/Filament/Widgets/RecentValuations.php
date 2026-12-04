@@ -36,7 +36,7 @@ class RecentValuations extends TableWidget
                     ->label('Empresa')
                     ->limit(28),
                 TextColumn::make('client_name')
-                    ->label('Destinatario')
+                    ->label('Cliente')
                     ->limit(28),
                 TextColumn::make('valued_at')
                     ->label('Fecha')

@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\CompanyClient;
 use App\Models\CompanyMembership;
 use App\Models\CompanyProduct;
+use App\Models\MasterClient;
 use App\Models\MasterProduct;
 use App\Models\User;
 use App\Models\Valuation;
@@ -141,33 +142,33 @@ class QuotationWorkflowTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('admin.exports.quotations.pdf', $quotation))
+            ->get(route('cotizacion.exports.quotations.pdf', $quotation))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
 
         $this->actingAs($user)
-            ->get(route('admin.exports.quotations.excel', $quotation))
+            ->get(route('cotizacion.exports.quotations.excel', $quotation))
             ->assertDownload('cotizacion-COT-DOWNLOAD.xlsx');
 
         $this->actingAs($user)
-            ->get(route('admin.exports.valuations.excel', $valuation))
+            ->get(route('cotizacion.exports.valuations.excel', $valuation))
             ->assertDownload('valorizacion-'.$valuation->getKey().'.xlsx');
 
         $this->actingAs($user)
-            ->get('/admin/quotations')
+            ->get('/cotizacion/quotations')
             ->assertOk();
 
         $this->actingAs($user)
-            ->get('/admin/quotations/'.$quotation->getKey())
+            ->get('/cotizacion/quotations/'.$quotation->getKey())
             ->assertOk();
 
         $this->actingAs($user)
-            ->get('/admin/quotations/create')
+            ->get('/cotizacion/quotations/create')
             ->assertNotFound();
 
         $otherUser = User::factory()->create();
         $this->actingAs($otherUser)
-            ->get(route('admin.exports.quotations.excel', $quotation))
+            ->get(route('cotizacion.exports.quotations.excel', $quotation))
             ->assertNotFound();
     }
 
@@ -177,11 +178,14 @@ class QuotationWorkflowTest extends TestCase
     private function commercialSetup(): array
     {
         $company = $this->createCompany('Empresa de prueba');
-        $client = CompanyClient::query()->create([
-            'company_id' => $company->id,
+        $masterClient = MasterClient::query()->create([
             'legal_name' => 'Destinatario de prueba',
             'tax_id' => '20987654321',
             'fiscal_address' => 'Av. Comercio 100',
+        ]);
+        $client = CompanyClient::query()->create([
+            'company_id' => $company->id,
+            'master_client_id' => $masterClient->id,
             'delivery_address' => 'Almacén central',
         ]);
         $masterProduct = MasterProduct::query()->create([

@@ -46,7 +46,7 @@ class CompanyProductForm
                     ->disabledOn('edit')
                     ->required(),
                 Select::make('master_product_id')
-                    ->label('Producto maestro')
+                    ->label('Producto o repuesto maestro')
                     ->relationship('masterProduct', 'description')
                     ->searchable()
                     ->preload()

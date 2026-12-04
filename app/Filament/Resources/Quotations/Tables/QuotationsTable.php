@@ -25,7 +25,7 @@ class QuotationsTable
                     ->label('Empresa')
                     ->searchable(),
                 TextColumn::make('valuation.client_name')
-                    ->label('Destinatario')
+                    ->label('Cliente')
                     ->searchable(),
                 TextColumn::make('currency')
                     ->label('Moneda')

@@ -11,7 +11,7 @@ class FilamentPanelAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_an_existing_super_admin_can_access_the_admin_panel(): void
+    public function test_an_existing_super_admin_can_access_the_cotizacion_panel(): void
     {
         $user = User::factory()->create();
         $user->assignRole(Role::query()->create([
@@ -21,10 +21,12 @@ class FilamentPanelAccessTest extends TestCase
 
         $this->actingAs($user);
 
-        $this->get('/admin')->assertOk();
-        $this->get('/admin/users/create')->assertOk();
-        $this->get('/admin/companies/create')->assertOk();
-        $this->get('/admin/master-products/create')->assertOk();
+        $this->get('/cotizacion')->assertOk();
+        $this->get('/cotizacion/users/create')->assertOk();
+        $this->get('/cotizacion/companies/create')->assertOk();
+        $this->get('/cotizacion/master-products/create')->assertOk();
+        $this->get('/cotizacion/reports')->assertOk();
+        $this->get('/admin')->assertNotFound();
     }
 
     public function test_an_authenticated_user_without_panel_access_is_forbidden(): void
@@ -32,7 +34,7 @@ class FilamentPanelAccessTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->get('/admin')
+            ->get('/cotizacion')
             ->assertForbidden();
     }
 }

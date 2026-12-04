@@ -24,7 +24,7 @@ class ValuationsTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('client_name')
-                    ->label('Destinatario')
+                    ->label('Cliente')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('client_tax_id')

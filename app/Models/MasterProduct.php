@@ -44,4 +44,24 @@ class MasterProduct extends Model
             ->withPivot(['company_code', 'price', 'currency', 'is_active'])
             ->withTimestamps();
     }
+
+    public function spareParts(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            self::class,
+            'master_product_spare_parts',
+            'master_product_id',
+            'spare_part_id',
+        );
+    }
+
+    public function usedInMasterProducts(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            self::class,
+            'master_product_spare_parts',
+            'spare_part_id',
+            'master_product_id',
+        );
+    }
 }

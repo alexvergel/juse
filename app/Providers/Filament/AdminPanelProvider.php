@@ -22,17 +22,17 @@ class AdminPanelProvider extends PanelProvider
     {
         return $panel
             ->default()
-            ->id('admin')
-            ->path('admin')
+            ->id('cotizacion')
+            ->path('cotizacion')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()
-            ->brandName('JUSE · Gestión interna')
+            ->brandName('ORBIT · Cotización')
             ->colors([
-                'primary' => Color::Teal,
+                'primary' => Color::Cyan,
             ])
             ->navigationGroups([
-                'Operación comercial',
-                'Empresas y catálogo',
+                'Cotización',
+                'Datos maestros',
                 'Accesos',
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

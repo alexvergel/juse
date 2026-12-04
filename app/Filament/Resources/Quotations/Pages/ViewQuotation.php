@@ -18,12 +18,12 @@ class ViewQuotation extends ViewRecord
             Action::make('downloadPdf')
                 ->label('Descargar PDF')
                 ->icon(Heroicon::ArrowDownTray)
-                ->url(fn (Quotation $record): string => route('admin.exports.quotations.pdf', $record))
+                ->url(fn (Quotation $record): string => route('cotizacion.exports.quotations.pdf', $record))
                 ->openUrlInNewTab(),
             Action::make('downloadExcel')
                 ->label('Descargar Excel')
                 ->icon(Heroicon::TableCells)
-                ->url(fn (Quotation $record): string => route('admin.exports.quotations.excel', $record))
+                ->url(fn (Quotation $record): string => route('cotizacion.exports.quotations.excel', $record))
                 ->openUrlInNewTab(),
         ];
     }

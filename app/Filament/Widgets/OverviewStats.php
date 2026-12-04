@@ -58,7 +58,7 @@ class OverviewStats extends StatsOverviewWidget
             $clients = CompanyClient::query();
             self::scopeByCompanyPermission($clients, $user, 'clients.view', 'company_clients.company_id');
 
-            $stats[] = Stat::make('Destinatarios', number_format($clients->count()))
+            $stats[] = Stat::make('Clientes', number_format($clients->count()))
                 ->description('Registros accesibles')
                 ->color('warning');
         }

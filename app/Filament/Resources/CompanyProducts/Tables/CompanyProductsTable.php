@@ -13,8 +13,12 @@ class CompanyProductsTable
     {
         return $table
             ->columns([
-                TextColumn::make('company.id')
+                TextColumn::make('company.legal_name')
                     ->label('Empresa')
+                    ->searchable(),
+                TextColumn::make('masterProduct.type')
+                    ->label('Tipo')
+                    ->formatStateUsing(fn (string $state): string => $state === 'spare_part' ? 'Repuesto' : 'Producto')
                     ->searchable(),
                 TextColumn::make('masterProduct.code')
                     ->label('Código maestro')

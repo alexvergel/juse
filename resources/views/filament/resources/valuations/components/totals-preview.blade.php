@@ -4,8 +4,8 @@
     </div>
 @else
     <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <div class="rounded-xl border border-teal-200 bg-teal-50/80 p-4 dark:border-teal-400/20 dark:bg-teal-400/5">
-            <p class="text-xs font-semibold uppercase tracking-wide text-teal-800 dark:text-teal-300">Total en soles</p>
+        <div class="rounded-xl border border-cyan-200 bg-cyan-50/80 p-4 dark:border-cyan-400/20 dark:bg-cyan-400/5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-cyan-800 dark:text-cyan-300">Total en soles</p>
             <p class="mt-2 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">S/ {{ $totals['total_pen'] }}</p>
             <p class="mt-2 text-xs text-slate-600 dark:text-slate-400">Subtotal S/ {{ $totals['subtotal_pen'] }} · IGV S/ {{ $totals['tax_pen'] }}</p>
         </div>

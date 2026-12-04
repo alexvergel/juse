@@ -32,15 +32,15 @@ class QuotationInfolist
                 TextEntry::make('issuer_phone')
                     ->label('Teléfono emisor'),
                 TextEntry::make('valuation.client_name')
-                    ->label('Destinatario'),
+                    ->label('Cliente'),
                 TextEntry::make('valuation.client_tax_id')
                     ->label('RUC / documento'),
                 TextEntry::make('valuation.client_fiscal_address')
                     ->label('Domicilio fiscal'),
                 TextEntry::make('valuation.client_email')
-                    ->label('Correo destinatario'),
+                    ->label('Correo del cliente'),
                 TextEntry::make('valuation.client_phone')
-                    ->label('Teléfono destinatario'),
+                    ->label('Teléfono del cliente'),
                 TextEntry::make('delivery_address')
                     ->label('Lugar de entrega'),
                 TextEntry::make('payment_method')

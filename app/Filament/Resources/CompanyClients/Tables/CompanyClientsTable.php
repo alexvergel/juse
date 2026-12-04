@@ -16,18 +16,18 @@ class CompanyClientsTable
                     ->label('Empresa')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('legal_name')
-                    ->label('Nombre o razón social')
+                TextColumn::make('masterClient.legal_name')
+                    ->label('Cliente')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('tax_id')
+                TextColumn::make('masterClient.tax_id')
                     ->label('RUC / documento')
                     ->searchable(),
-                TextColumn::make('email')
+                TextColumn::make('masterClient.email')
                     ->label('Correo')
                     ->searchable()
                     ->toggleable(),
-                TextColumn::make('phone')
+                TextColumn::make('masterClient.phone')
                     ->label('Teléfono')
                     ->toggleable(),
             ])

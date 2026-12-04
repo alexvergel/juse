@@ -24,11 +24,11 @@ class ValuationResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalculator;
 
-    protected static ?string $navigationLabel = 'Valorizaciones';
+    protected static ?string $navigationLabel = 'Valorizar';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Operación comercial';
+    protected static string|\UnitEnum|null $navigationGroup = 'Cotización';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $modelLabel = 'valorización';
 

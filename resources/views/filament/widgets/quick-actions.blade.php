@@ -7,7 +7,7 @@
 
         <div class="mt-5 grid gap-3">
             @can('create', \App\Models\Valuation::class)
-                <a href="{{ route('filament.admin.resources.valuations.create') }}" class="juse-action-card">
+                <a href="{{ route('filament.cotizacion.resources.valuations.create') }}" class="juse-action-card">
                     <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-400/10 dark:text-teal-300">
                         <x-filament::icon icon="heroicon-o-calculator" class="size-5" />
                     </span>
@@ -20,7 +20,7 @@
             @endcan
 
             @can('viewAny', \App\Models\Quotation::class)
-                <a href="{{ route('filament.admin.resources.quotations.index') }}" class="juse-action-card">
+                <a href="{{ route('filament.cotizacion.resources.quotations.index') }}" class="juse-action-card">
                     <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
                         <x-filament::icon icon="heroicon-o-document-text" class="size-5" />
                     </span>
@@ -33,12 +33,12 @@
             @endcan
 
             @can('viewAny', \App\Models\CompanyClient::class)
-                <a href="{{ route('filament.admin.resources.company-clients.index') }}" class="juse-action-card">
+                <a href="{{ route('filament.cotizacion.resources.company-clients.index') }}" class="juse-action-card">
                     <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300">
                         <x-filament::icon icon="heroicon-o-user-group" class="size-5" />
                     </span>
                     <span class="min-w-0">
-                        <span class="block font-semibold text-slate-900 dark:text-white">Destinatarios</span>
+                        <span class="block font-semibold text-slate-900 dark:text-white">Clientes</span>
                         <span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">Datos de cotización por empresa</span>
                     </span>
                     <x-filament::icon icon="heroicon-o-arrow-up-right" class="ml-auto size-4 text-slate-400" />
@@ -46,7 +46,7 @@
             @endcan
 
             @can('viewAny', \App\Models\CompanyProduct::class)
-                <a href="{{ route('filament.admin.resources.company-products.index') }}" class="juse-action-card">
+                <a href="{{ route('filament.cotizacion.resources.company-products.index') }}" class="juse-action-card">
                     <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300">
                         <x-filament::icon icon="heroicon-o-cube" class="size-5" />
                     </span>

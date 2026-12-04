@@ -16,7 +16,7 @@ class ValuationInfolist
                 TextEntry::make('company.legal_name')
                     ->label('Empresa'),
                 TextEntry::make('client_name')
-                    ->label('Destinatario'),
+                    ->label('Cliente'),
                 TextEntry::make('client_tax_id')
                     ->label('RUC / documento'),
                 TextEntry::make('client_fiscal_address')

@@ -15,6 +15,7 @@ class MasterProductsTable
             ->columns([
                 TextColumn::make('type')
                     ->label('Tipo')
+                    ->formatStateUsing(fn (string $state): string => $state === 'spare_part' ? 'Repuesto' : 'Producto')
                     ->searchable(),
                 TextColumn::make('code')
                     ->label('Código')

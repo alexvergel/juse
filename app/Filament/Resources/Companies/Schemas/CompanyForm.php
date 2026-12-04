@@ -58,7 +58,7 @@ class CompanyForm
                     ->default(18)
                     ->required(),
                 TextInput::make('product_block_days')
-                    ->label('Días de bloqueo por destinatario y producto')
+                    ->label('Días de bloqueo por cliente y producto')
                     ->integer()
                     ->minValue(1)
                     ->default(10)

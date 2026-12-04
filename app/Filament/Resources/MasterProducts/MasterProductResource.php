@@ -20,9 +20,9 @@ class MasterProductResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static ?string $navigationLabel = 'Catálogo maestro';
+    protected static ?string $navigationLabel = 'Productos y repuestos';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Empresas y catálogo';
+    protected static string|\UnitEnum|null $navigationGroup = 'Datos maestros';
 
     protected static ?int $navigationSort = 2;
 

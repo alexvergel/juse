@@ -25,7 +25,7 @@ class CompanyResource extends Resource
 
     protected static ?string $navigationLabel = 'Empresas atendidas';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Empresas y catálogo';
+    protected static string|\UnitEnum|null $navigationGroup = 'Datos maestros';
 
     protected static ?int $navigationSort = 1;
 
