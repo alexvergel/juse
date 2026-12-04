@@ -10,8 +10,8 @@ function updateThemeToggle() {
     themeToggle.setAttribute('aria-pressed', String(isDark));
     themeToggle.setAttribute('aria-label', isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
 
-    themeToggle.querySelector('[data-theme-icon="sun"]')?.classList.toggle('hidden', isDark);
-    themeToggle.querySelector('[data-theme-icon="moon"]')?.classList.toggle('hidden', !isDark);
+    themeToggle.querySelector('[data-theme-icon="sun"]')?.classList.toggle('hidden', !isDark);
+    themeToggle.querySelector('[data-theme-icon="moon"]')?.classList.toggle('hidden', isDark);
 }
 
 updateThemeToggle();
