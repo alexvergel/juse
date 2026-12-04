@@ -7,13 +7,16 @@ use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     */
-    public function test_the_application_returns_a_successful_response(): void
+    public function test_the_homepage_displays_the_juse_landing_page_and_links_to_login(): void
     {
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        $response->assertOk()
+            ->assertViewIs('welcome')
+            ->assertSeeText('El control de tu operación')
+            ->assertSee(route('filament.admin.auth.login'));
+
+        $this->get('/admin')->assertRedirect('/admin/login');
+        $this->get('/admin/login')->assertOk();
     }
 }

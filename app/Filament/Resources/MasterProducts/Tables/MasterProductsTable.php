@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Filament\Resources\MasterProducts\Tables;
+
+use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+
+class MasterProductsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('type')
+                    ->label('Tipo')
+                    ->searchable(),
+                TextColumn::make('code')
+                    ->label('Código')
+                    ->searchable(),
+                TextColumn::make('unit_of_measure')
+                    ->label('Unidad')
+                    ->searchable(),
+                TextColumn::make('description')
+                    ->label('Descripción')
+                    ->searchable()
+                    ->limit(60),
+                TextColumn::make('unit_weight')
+                    ->label('Peso unitario')
+                    ->numeric()
+                    ->sortable(),
+                IconColumn::make('is_active')
+                    ->label('Activo')
+                    ->boolean(),
+                TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('updated_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                //
+            ])
+            ->recordActions([
+                EditAction::make(),
+            ]);
+    }
+}

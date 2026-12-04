@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
+
+#[Fillable(['type', 'code', 'unit_of_measure', 'description', 'unit_weight', 'is_active'])]
+class MasterProduct extends Model
+{
+    use LogsActivity;
+
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'unit_weight' => 'decimal:4',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logFillable()
+            ->logOnlyDirty();
+    }
+
+    public function companyCatalogEntries(): HasMany
+    {
+        return $this->hasMany(CompanyProduct::class);
+    }
+
+    public function companies(): BelongsToMany
+    {
+        return $this->belongsToMany(Company::class, 'company_products')
+            ->withPivot(['company_code', 'price', 'currency', 'is_active'])
+            ->withTimestamps();
+    }
+}

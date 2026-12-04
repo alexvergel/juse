@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Filament\Resources\CompanyProducts\Tables;
+
+use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+
+class CompanyProductsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('company.id')
+                    ->label('Empresa')
+                    ->searchable(),
+                TextColumn::make('masterProduct.code')
+                    ->label('Código maestro')
+                    ->searchable(),
+                TextColumn::make('masterProduct.description')
+                    ->label('Descripción')
+                    ->searchable(),
+                TextColumn::make('company_code')
+                    ->label('Código de empresa')
+                    ->searchable(),
+                TextColumn::make('price')
+                    ->label('Precio')
+                    ->numeric(decimalPlaces: 2)
+                    ->sortable(),
+                TextColumn::make('currency')
+                    ->label('Moneda')
+                    ->searchable(),
+                IconColumn::make('is_active')
+                    ->label('Disponible')
+                    ->boolean(),
+                TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('updated_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ])
+            ->filters([
+                //
+            ])
+            ->recordActions([
+                EditAction::make(),
+            ]);
+    }
+}

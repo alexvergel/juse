@@ -1,0 +1,105 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+    --juse-ink: #0b172a;
+    --juse-teal: #42d4c2;
+    --juse-surface: #ffffff;
+}
+
+.fi-body {
+    background:
+        radial-gradient(ellipse at 85% 4%, rgb(66 212 194 / 10%), transparent 28rem),
+        linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+}
+
+.fi-sidebar {
+    background: var(--juse-ink) !important;
+}
+
+.fi-sidebar-header {
+    border-bottom: 1px solid rgb(255 255 255 / 9%);
+}
+
+.fi-sidebar-item-button {
+    border-radius: 0.75rem;
+    transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.fi-sidebar-item-button:hover {
+    background: rgb(255 255 255 / 8%);
+    transform: translateX(2px);
+}
+
+.fi-sidebar-item-active > .fi-sidebar-item-button {
+    background: rgb(66 212 194 / 15%);
+}
+
+.fi-topbar {
+    border-bottom: 1px solid rgb(148 163 184 / 18%);
+    backdrop-filter: blur(16px);
+}
+
+.fi-section,
+.fi-ta-ctn {
+    border-radius: 1.125rem;
+    box-shadow: 0 12px 32px rgb(15 23 42 / 4%);
+}
+
+.fi-btn {
+    border-radius: 0.75rem;
+}
+
+.fi-input-wrp {
+    border-radius: 0.75rem;
+}
+
+.juse-action-card {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    border: 1px solid rgb(148 163 184 / 22%);
+    border-radius: 1rem;
+    background: rgb(248 250 252 / 80%);
+    padding: 0.875rem;
+    transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.juse-action-card:hover {
+    transform: translateY(-2px);
+    border-color: rgb(20 184 166 / 35%);
+    background: var(--juse-surface);
+}
+
+.dark .fi-body {
+    background:
+        radial-gradient(ellipse at 85% 4%, rgb(66 212 194 / 8%), transparent 28rem),
+        #0b1220;
+}
+
+.dark .juse-action-card {
+    border-color: rgb(255 255 255 / 10%);
+    background: rgb(255 255 255 / 4%);
+}
+
+.dark .juse-action-card:hover {
+    border-color: rgb(66 212 194 / 35%);
+    background: rgb(255 255 255 / 7%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

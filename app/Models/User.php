@@ -4,18 +4,109 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasRoles, LogsActivity, Notifiable;
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['name', 'email'])
+            ->logOnlyDirty();
+    }
+
+    public function companyMemberships(): HasMany
+    {
+        return $this->hasMany(CompanyMembership::class);
+    }
+
+    public function valuationsCreated(): HasMany
+    {
+        return $this->hasMany(Valuation::class, 'created_by');
+    }
+
+    public function productUnlocks(): HasMany
+    {
+        return $this->hasMany(ProductUnlock::class);
+    }
+
+    public function companies(): BelongsToMany
+    {
+        return $this->belongsToMany(Company::class)
+            ->withPivot(['role_id', 'is_active'])
+            ->withTimestamps();
+    }
+
+    public function hasCompanyAccess(Company $company): bool
+    {
+        if ($this->hasRole('super_admin')) {
+            return true;
+        }
+
+        return $company->is_active
+            && $this->companyMemberships()
+                ->where('company_id', $company->getKey())
+                ->where('is_active', true)
+                ->exists();
+    }
+
+    public function hasCompanyPermission(Company $company, string $permission): bool
+    {
+        if (! $this->hasCompanyAccess($company)) {
+            return false;
+        }
+
+        if ($this->hasRole('super_admin')) {
+            return true;
+        }
+
+        return $this->companyMemberships()
+            ->where('company_id', $company->getKey())
+            ->where('is_active', true)
+            ->whereHas('role.permissions', function ($query) use ($permission): void {
+                $query->where('name', $permission);
+            })
+            ->exists();
+    }
+
+    public function hasAnyCompanyPermission(string $permission): bool
+    {
+        if ($this->hasRole('super_admin')) {
+            return true;
+        }
+
+        return $this->companyMemberships()
+            ->where('is_active', true)
+            ->whereHas('company', fn ($query) => $query->where('is_active', true))
+            ->whereHas('role.permissions', fn ($query) => $query->where('name', $permission))
+            ->exists();
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->hasRole('super_admin')
+            || $this->hasRole('catalog_manager')
+            || $this->companyMemberships()
+                ->where('is_active', true)
+                ->whereHas('company', fn ($query) => $query->where('is_active', true))
+                ->exists();
+    }
 
     /**
      * Get the attributes that should be cast.
