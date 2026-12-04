@@ -6,8 +6,8 @@
     >
         <div class="flex flex-col justify-between gap-5 rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-slate-900 sm:flex-row sm:items-center sm:p-6">
             <div class="flex items-center gap-3">
-                <span class="grid size-12 shrink-0 place-items-center rounded-2xl bg-white p-1.5">
-                    <x-juse-mark class="size-9 rounded-xl" />
+                <span class="grid size-12 shrink-0 place-items-center">
+                    <x-juse-mark alt="" class="size-10" />
                 </span>
                 <div>
                     <p class="font-semibold text-slate-950 dark:text-white">ORBIT · JUSE</p>

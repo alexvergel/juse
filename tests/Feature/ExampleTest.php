@@ -11,7 +11,7 @@ class ExampleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_homepage_displays_the_orbit_portal_and_module_statuses(): void
+    public function test_the_homepage_displays_workspace_links_and_loading_feedback(): void
     {
         $response = $this->get('/');
 
@@ -19,24 +19,43 @@ class ExampleTest extends TestCase
             ->assertViewIs('welcome')
             ->assertSeeText('ORBIT')
             ->assertSeeText('JUSE Consultoría Integral')
-            ->assertSeeText('JUSE, en una')
-            ->assertSeeText('Espacios de trabajo')
             ->assertSeeText('Cotización')
             ->assertSeeText('Administración')
-            ->assertSeeText('Próximamente')
             ->assertSee('data-orbit-navigation')
             ->assertSee('data-orbit-loading-screen')
             ->assertSee(route('filament.cotizacion.auth.login'))
             ->assertSee(route('filament.administracion.auth.login'))
             ->assertSee('/cotizacion/iniciar-sesion')
+            ->assertDontSee('orbit-intro', false)
             ->assertDontSeeText('Un punto de entrada.');
-
-        $this->assertSame(7, substr_count($response->getContent(), 'Próximamente'));
 
         $this->get('/cotizacion')->assertRedirect('/cotizacion/iniciar-sesion');
         $this->get('/cotizacion/iniciar-sesion')
             ->assertOk()
             ->assertSeeText('ORBIT · Cotización');
+    }
+
+    public function test_homepage_displays_the_vector_logo_and_official_orbit_meaning(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('viewBox="0 0 1254 1254"', false)
+            ->assertSee('class="main"', false)
+            ->assertSee('class="accent"', false)
+            ->assertSeeText('Operaciones, Reportes y Base Integral de Trabajo');
+    }
+
+    public function test_homepage_exposes_orbit_drag_without_a_pause_play_control(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('data-orbit-system', false)
+            ->assertSee('data-orbit-tracks', false)
+            ->assertSee('data-orbit-draggable', false)
+            ->assertSee('aria-describedby="orbit-interaction-help"', false)
+            ->assertDontSee('data-orbit-motion-toggle', false)
+            ->assertDontSee('orbit-intro', false)
+            ->assertDontSee('orbit-system__name', false);
     }
 
     public function test_logged_in_super_admin_gets_links_to_both_panels_from_the_homepage(): void
