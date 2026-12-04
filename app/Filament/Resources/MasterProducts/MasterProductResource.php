@@ -18,6 +18,8 @@ class MasterProductResource extends Resource
 {
     protected static ?string $model = MasterProduct::class;
 
+    protected static ?string $slug = 'productos-maestros';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $navigationLabel = 'Productos y repuestos';
@@ -56,8 +58,8 @@ class MasterProductResource extends Resource
     {
         return [
             'index' => ListMasterProducts::route('/'),
-            'create' => CreateMasterProduct::route('/create'),
-            'edit' => EditMasterProduct::route('/{record}/edit'),
+            'create' => CreateMasterProduct::route('/crear'),
+            'edit' => EditMasterProduct::route('/{record}/editar'),
         ];
     }
 }

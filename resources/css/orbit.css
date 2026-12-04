@@ -1,0 +1,17 @@
+.orbit-mark__satellite {
+    transform-box: view-box;
+    transform-origin: 24px 24px;
+    animation: orbit-mark-revolution 16s linear infinite;
+}
+
+@keyframes orbit-mark-revolution {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .orbit-mark__satellite {
+        animation: none;
+    }
+}

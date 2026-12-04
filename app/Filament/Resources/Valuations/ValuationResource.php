@@ -22,6 +22,8 @@ class ValuationResource extends Resource
 {
     protected static ?string $model = Valuation::class;
 
+    protected static ?string $slug = 'valorizaciones';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalculator;
 
     protected static ?string $navigationLabel = 'Valorizar';
@@ -43,7 +45,15 @@ class ValuationResource extends Resource
             return $query->whereRaw('1 = 0');
         }
 
-        return $query->visibleTo($user);
+        $query->visibleTo($user);
+
+        $companyId = request()->integer('empresa');
+
+        if ($companyId > 0) {
+            $query->where('valuations.company_id', $companyId);
+        }
+
+        return $query;
     }
 
     public static function canDeleteAny(): bool
@@ -77,7 +87,7 @@ class ValuationResource extends Resource
     {
         return [
             'index' => ListValuations::route('/'),
-            'create' => CreateValuation::route('/create'),
+            'create' => CreateValuation::route('/crear'),
             'view' => ViewValuation::route('/{record}'),
         ];
     }

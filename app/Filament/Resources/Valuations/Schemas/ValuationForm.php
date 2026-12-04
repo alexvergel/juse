@@ -36,6 +36,7 @@ class ValuationForm
                         Select::make('company_id')
                             ->label('Empresa')
                             ->options(fn (): array => self::availableCompanies())
+                            ->default(fn (): ?int => self::authorizedCompany(request()->integer('empresa'))?->getKey())
                             ->searchable()
                             ->live()
                             ->afterStateUpdated(function (Set $set): void {

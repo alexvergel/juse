@@ -21,6 +21,8 @@ class CompanyProductResource extends Resource
 {
     protected static ?string $model = CompanyProduct::class;
 
+    protected static ?string $slug = 'productos';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $navigationLabel = 'Catálogo por empresa';
@@ -40,6 +42,12 @@ class CompanyProductResource extends Resource
 
         if (! $user instanceof User) {
             return $query->whereRaw('1 = 0');
+        }
+
+        $companyId = request()->integer('empresa');
+
+        if ($companyId > 0) {
+            $query->where('company_products.company_id', $companyId);
         }
 
         if ($user->hasRole('super_admin')) {
@@ -82,8 +90,8 @@ class CompanyProductResource extends Resource
     {
         return [
             'index' => ListCompanyProducts::route('/'),
-            'create' => CreateCompanyProduct::route('/create'),
-            'edit' => EditCompanyProduct::route('/{record}/edit'),
+            'create' => CreateCompanyProduct::route('/crear'),
+            'edit' => EditCompanyProduct::route('/{record}/editar'),
         ];
     }
 }

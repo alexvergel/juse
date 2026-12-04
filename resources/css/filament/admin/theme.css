@@ -1,7 +1,9 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '../../orbit.css';
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
+@source '../../../../resources/views/components/**/*';
 
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
@@ -15,11 +17,8 @@
 
 .fi-body {
     background:
-        linear-gradient(rgb(148 163 184 / 7%) 1px, transparent 1px),
-        linear-gradient(90deg, rgb(148 163 184 / 7%) 1px, transparent 1px),
         radial-gradient(ellipse at 85% 4%, rgb(6 182 212 / 10%), transparent 28rem),
         linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-    background-size: 32px 32px, 32px 32px, auto, auto;
 }
 
 .fi-sidebar {
@@ -50,13 +49,11 @@
 
 .fi-topbar {
     border-bottom: 1px solid rgb(148 163 184 / 18%);
-    backdrop-filter: blur(16px);
 }
 
 .fi-section,
 .fi-ta-ctn {
     border-radius: 1.125rem;
-    box-shadow: 0 12px 32px rgb(15 23 42 / 5%);
 }
 
 .fi-btn {
@@ -86,11 +83,8 @@
 
 .dark .fi-body {
     background:
-        linear-gradient(rgb(148 163 184 / 4%) 1px, transparent 1px),
-        linear-gradient(90deg, rgb(148 163 184 / 4%) 1px, transparent 1px),
         radial-gradient(ellipse at 85% 4%, rgb(6 182 212 / 8%), transparent 28rem),
         #0b1220;
-    background-size: 32px 32px, 32px 32px, auto, auto;
 }
 
 .dark .juse-action-card {

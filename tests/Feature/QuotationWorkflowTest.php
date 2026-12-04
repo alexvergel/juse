@@ -155,15 +155,15 @@ class QuotationWorkflowTest extends TestCase
             ->assertDownload('valorizacion-'.$valuation->getKey().'.xlsx');
 
         $this->actingAs($user)
-            ->get('/cotizacion/quotations')
+            ->get('/cotizacion/cotizaciones')
             ->assertOk();
 
         $this->actingAs($user)
-            ->get('/cotizacion/quotations/'.$quotation->getKey())
+            ->get('/cotizacion/cotizaciones/'.$quotation->getKey())
             ->assertOk();
 
         $this->actingAs($user)
-            ->get('/cotizacion/quotations/create')
+            ->get('/cotizacion/cotizaciones/crear')
             ->assertNotFound();
 
         $otherUser = User::factory()->create();

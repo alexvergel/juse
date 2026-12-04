@@ -21,6 +21,8 @@ class CompanyMembershipResource extends Resource
 {
     protected static ?string $model = CompanyMembership::class;
 
+    protected static ?string $slug = 'accesos-empresas';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $navigationLabel = 'Accesos a empresas';
@@ -82,8 +84,8 @@ class CompanyMembershipResource extends Resource
     {
         return [
             'index' => ListCompanyMemberships::route('/'),
-            'create' => CreateCompanyMembership::route('/create'),
-            'edit' => EditCompanyMembership::route('/{record}/edit'),
+            'create' => CreateCompanyMembership::route('/crear'),
+            'edit' => EditCompanyMembership::route('/{record}/editar'),
         ];
     }
 }

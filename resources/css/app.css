@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './orbit.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -14,6 +15,290 @@
     --color-juse-blue: #06b6d4;
     --color-juse-blue-dark: #0891b2;
     --color-juse-gray-bg: #f8fafc;
+}
+
+.orbit-shell {
+    background:
+        radial-gradient(ellipse at 82% 18%, rgb(219 234 254 / 55%), transparent 29rem),
+        radial-gradient(ellipse at 8% 86%, rgb(224 242 254 / 50%), transparent 25rem),
+        #fff;
+}
+
+.dark .orbit-shell {
+    background:
+        radial-gradient(ellipse at 82% 18%, rgb(30 64 175 / 18%), transparent 29rem),
+        radial-gradient(ellipse at 8% 86%, rgb(14 116 144 / 14%), transparent 25rem),
+        #0f172a;
+}
+
+.orbit-visual {
+    position: relative;
+    isolation: isolate;
+}
+
+.orbit-system {
+    position: relative;
+    isolation: isolate;
+    width: min(100%, 44rem);
+    min-height: 23rem;
+    margin-inline: auto;
+}
+
+.orbit-system__tracks {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.orbit-system__core {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    width: 7.5rem;
+    height: 7.5rem;
+    place-content: center;
+    justify-items: center;
+    gap: 0.25rem;
+    border: 1px solid rgb(255 255 255 / 70%);
+    border-radius: 9999px;
+    background: linear-gradient(145deg, #1d4ed8, #0e7490);
+    color: #fff;
+    box-shadow: 0 18px 42px -18px rgb(30 64 175 / 55%);
+    transform: translate(-50%, -50%);
+}
+
+.orbit-planet {
+    position: absolute;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    max-width: 10.5rem;
+    color: #334155;
+    transform: translate(-50%, -50%);
+}
+
+.orbit-planet__symbol {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid rgb(148 163 184 / 35%);
+    border-radius: 9999px;
+    background: linear-gradient(145deg, #e0f2fe, #fff);
+    color: #475569;
+    box-shadow: 0 8px 18px -12px rgb(15 23 42 / 40%);
+}
+
+.orbit-planet__copy {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.orbit-planet__title {
+    overflow: hidden;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.orbit-planet__detail {
+    font-size: 0.62rem;
+    color: #64748b;
+}
+
+.orbit-planet--available {
+    right: -0.5rem;
+    max-width: 11rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid rgb(59 130 246 / 28%);
+    border-radius: 1rem;
+    background: linear-gradient(145deg, #eff6ff, #fff);
+    color: #1e3a8a;
+    box-shadow: 0 12px 26px -16px rgb(30 64 175 / 52%);
+    transform: translateY(-50%);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.orbit-planet--available:hover {
+    border-color: rgb(37 99 235 / 60%);
+    box-shadow: 0 16px 30px -16px rgb(30 64 175 / 55%);
+}
+
+.orbit-planet--available .orbit-planet__symbol {
+    border-color: rgb(59 130 246 / 25%);
+    background: linear-gradient(145deg, #2563eb, #0e7490);
+    color: #fff;
+}
+
+.orbit-planet--pending {
+    opacity: 0.78;
+}
+
+.orbit-planet--top {
+    top: 4%;
+    left: 50%;
+}
+
+.orbit-planet--upper-right {
+    top: 23%;
+    right: 2%;
+    left: auto;
+    transform: translateY(-50%);
+}
+
+.orbit-planet--lower-right {
+    top: 77%;
+    right: 2%;
+    left: auto;
+    transform: translateY(-50%);
+}
+
+.orbit-planet--bottom {
+    top: 97%;
+    left: 50%;
+}
+
+.orbit-planet--lower-left {
+    top: 77%;
+    left: 19%;
+}
+
+.orbit-planet--left {
+    top: 50%;
+    left: 4%;
+}
+
+.orbit-planet--upper-left {
+    top: 23%;
+    left: 19%;
+}
+
+.orbit-loading-screen {
+    position: fixed;
+    z-index: 50;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    background: rgb(248 250 252 / 96%);
+    color: #0f172a;
+}
+
+.dark .orbit-loading-screen {
+    background: rgb(2 6 23 / 96%);
+    color: #f8fafc;
+}
+
+body[data-orbit-loading='true'] .orbit-loading-screen {
+    display: flex;
+}
+
+.orbit-loading-panel {
+    width: min(100%, 25rem);
+    border: 1px solid rgb(148 163 184 / 25%);
+    border-radius: 1.25rem;
+    background: #fff;
+    padding: 1.5rem;
+    box-shadow: 0 24px 64px -40px rgb(15 23 42 / 45%);
+}
+
+.dark .orbit-loading-panel {
+    border-color: rgb(148 163 184 / 18%);
+    background: #0f172a;
+}
+
+.orbit-loading-line {
+    height: 0.65rem;
+    border-radius: 9999px;
+    background: #e2e8f0;
+}
+
+.dark .orbit-loading-line {
+    background: #334155;
+}
+
+@media (min-width: 960px) {
+    .orbit-space-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .orbit-system {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
+        min-height: 0;
+        padding: 0.5rem 0;
+    }
+
+    .orbit-system__tracks {
+        display: none;
+    }
+
+    .orbit-system__core {
+        position: relative;
+        top: auto;
+        left: auto;
+        grid-column: 1 / -1;
+        width: 6rem;
+        height: 6rem;
+        margin: 0 auto 0.75rem;
+        transform: none;
+    }
+
+    .orbit-planet,
+    .orbit-planet--available {
+        position: relative;
+        top: auto;
+        right: auto;
+        left: auto;
+        display: flex;
+        width: 100%;
+        max-width: none;
+        min-height: 4.25rem;
+        grid-column: auto;
+        gap: 0.45rem;
+        padding: 0.45rem;
+        border: 1px solid rgb(148 163 184 / 25%);
+        border-radius: 1rem;
+        background: rgb(255 255 255 / 80%);
+        box-shadow: none;
+        opacity: 1;
+        transform: none;
+    }
+
+    .dark .orbit-planet,
+    .dark .orbit-planet--available {
+        border-color: rgb(148 163 184 / 20%);
+        background: rgb(15 23 42 / 85%);
+        color: #e2e8f0;
+    }
+
+    .orbit-planet--available {
+        grid-column: 1 / -1;
+        border-color: rgb(59 130 246 / 45%);
+        background: linear-gradient(145deg, #eff6ff, #fff);
+    }
+
+    .dark .orbit-planet--available {
+        border-color: rgb(96 165 250 / 40%);
+        background: linear-gradient(145deg, #172554, #0f172a);
+    }
+
+    .orbit-planet__symbol {
+        width: 2rem;
+        height: 2rem;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

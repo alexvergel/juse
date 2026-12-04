@@ -261,11 +261,35 @@ class ValuationWorkflowTest extends TestCase
         $this->actingAs($user);
         Filament::setCurrentPanel('cotizacion');
 
-        $this->get('/cotizacion/company-clients')->assertOk();
-        $this->get('/cotizacion/company-clients/create')->assertOk();
-        $this->get('/cotizacion/valuations')->assertOk();
-        $this->get('/cotizacion/valuations/create')->assertOk();
+        $this->get('/cotizacion/clientes')->assertOk();
+        $this->get('/cotizacion/clientes/crear')->assertOk();
+        $this->get('/cotizacion/valorizaciones')->assertOk();
+        $this->get('/cotizacion/valorizaciones/crear')->assertOk();
         $this->assertSame([], ValuationResource::getEloquentQuery()->pluck('id')->all());
+    }
+
+    public function test_company_query_filters_client_and_product_lists(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $selectedCompany = $this->createCompany('Empresa seleccionada');
+        $otherCompany = $this->createCompany('Otra empresa');
+        $selectedClient = $this->createClient($selectedCompany, 'Cliente visible');
+        $otherClient = $this->createClient($otherCompany, 'Cliente no visible');
+        $selectedProduct = $this->createProduct($selectedCompany);
+        $otherProduct = $this->createProduct($otherCompany);
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+
+        $this->actingAs($user)
+            ->get('/cotizacion/clientes?empresa='.$selectedCompany->getKey())
+            ->assertOk()
+            ->assertSeeText($selectedClient->masterClient->legal_name)
+            ->assertDontSeeText($otherClient->masterClient->legal_name);
+
+        $this->get('/cotizacion/productos?empresa='.$selectedCompany->getKey())
+            ->assertOk()
+            ->assertSeeText($selectedProduct->masterProduct->code)
+            ->assertDontSeeText($otherProduct->masterProduct->code);
     }
 
     private function createCompany(string $name): Company

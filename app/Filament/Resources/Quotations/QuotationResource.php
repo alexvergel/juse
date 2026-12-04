@@ -20,6 +20,8 @@ class QuotationResource extends Resource
 {
     protected static ?string $model = Quotation::class;
 
+    protected static ?string $slug = 'cotizaciones';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
     protected static ?string $navigationLabel = 'Cotizaciones';
@@ -51,7 +53,15 @@ class QuotationResource extends Resource
             return $query->whereRaw('1 = 0');
         }
 
-        return $query->visibleTo($user);
+        $query->visibleTo($user);
+
+        $companyId = request()->integer('empresa');
+
+        if ($companyId > 0) {
+            $query->where('quotations.company_id', $companyId);
+        }
+
+        return $query;
     }
 
     public static function infolist(Schema $schema): Schema

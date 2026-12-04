@@ -21,6 +21,8 @@ class CompanyClientResource extends Resource
 {
     protected static ?string $model = CompanyClient::class;
 
+    protected static ?string $slug = 'clientes';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $navigationLabel = 'Clientes';
@@ -40,6 +42,12 @@ class CompanyClientResource extends Resource
 
         if (! $user instanceof User) {
             return $query->whereRaw('1 = 0');
+        }
+
+        $companyId = request()->integer('empresa');
+
+        if ($companyId > 0) {
+            $query->where('company_clients.company_id', $companyId);
         }
 
         if ($user->hasRole('super_admin')) {
@@ -82,8 +90,8 @@ class CompanyClientResource extends Resource
     {
         return [
             'index' => ListCompanyClients::route('/'),
-            'create' => CreateCompanyClient::route('/create'),
-            'edit' => EditCompanyClient::route('/{record}/edit'),
+            'create' => CreateCompanyClient::route('/crear'),
+            'edit' => EditCompanyClient::route('/{record}/editar'),
         ];
     }
 }

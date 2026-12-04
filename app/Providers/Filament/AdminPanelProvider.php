@@ -26,6 +26,9 @@ class AdminPanelProvider extends PanelProvider
             ->path('cotizacion')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()
+            ->loginRouteSlug('iniciar-sesion')
+            ->brandLogo(fn () => view('filament.brand-logo'))
+            ->brandLogoHeight('2.25rem')
             ->brandName('ORBIT · Cotización')
             ->colors([
                 'primary' => Color::Cyan,

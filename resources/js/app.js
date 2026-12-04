@@ -22,3 +22,35 @@ themeToggle?.addEventListener('click', () => {
     localStorage.setItem('orbit-theme', isDark ? 'dark' : 'light');
     updateThemeToggle();
 });
+
+const orbitLoadingScreen = document.querySelector('[data-orbit-loading-screen]');
+
+document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) {
+        return;
+    }
+
+    const link = event.target.closest('a[data-orbit-navigation]');
+
+    if (!(link instanceof HTMLAnchorElement)
+        || event.defaultPrevented
+        || event.button !== 0
+        || event.metaKey
+        || event.ctrlKey
+        || event.shiftKey
+        || event.altKey
+        || link.target === '_blank'
+        || link.origin !== window.location.origin) {
+        return;
+    }
+
+    document.body.dataset.orbitLoading = 'true';
+    document.body.setAttribute('aria-busy', 'true');
+    orbitLoadingScreen?.setAttribute('aria-hidden', 'false');
+});
+
+window.addEventListener('pageshow', () => {
+    delete document.body.dataset.orbitLoading;
+    document.body.removeAttribute('aria-busy');
+    orbitLoadingScreen?.setAttribute('aria-hidden', 'true');
+});

@@ -14,7 +14,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 
 class CommercialReports extends Page
 {
-    protected static ?string $slug = 'reports';
+    protected static ?string $slug = 'reportes';
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBarSquare;
 
@@ -45,31 +45,38 @@ class CommercialReports extends Page
 
         $startOfMonth = now()->startOfMonth();
         $endOfMonth = now()->endOfMonth();
-        $monthlyValuations = Valuation::query()
-            ->visibleTo($user)
+        $companyId = request()->integer('empresa');
+        $companyParameters = $companyId > 0 ? ['empresa' => $companyId] : [];
+        $valuations = Valuation::query()->visibleTo($user);
+        $quotations = Quotation::query()->visibleTo($user);
+
+        if ($companyId > 0) {
+            $valuations->where('valuations.company_id', $companyId);
+            $quotations->where('quotations.company_id', $companyId);
+        }
+
+        $monthlyValuations = (clone $valuations)
             ->whereBetween('valued_at', [$startOfMonth, $endOfMonth]);
-        $monthlyQuotations = Quotation::query()
-            ->visibleTo($user)
+        $monthlyQuotations = (clone $quotations)
             ->whereBetween('issued_at', [$startOfMonth, $endOfMonth]);
 
         return [
             'valuationCount' => (clone $monthlyValuations)->count(),
             'valuationTotalPen' => (clone $monthlyValuations)->sum('total_pen'),
             'quotationCount' => (clone $monthlyQuotations)->count(),
-            'recentValuations' => Valuation::query()
-                ->visibleTo($user)
+            'recentValuations' => (clone $valuations)
                 ->with(['company', 'creator'])
                 ->latest('valued_at')
                 ->limit(6)
                 ->get(),
-            'recentQuotations' => Quotation::query()
-                ->visibleTo($user)
+            'recentQuotations' => (clone $quotations)
                 ->with(['company', 'valuation', 'creator'])
                 ->latest('issued_at')
                 ->limit(6)
                 ->get(),
-            'valuationListUrl' => ValuationResource::getUrl('index'),
-            'quotationListUrl' => QuotationResource::getUrl('index'),
+            'valuationListUrl' => ValuationResource::getUrl('index', $companyParameters),
+            'quotationListUrl' => QuotationResource::getUrl('index', $companyParameters),
+            'companyParameters' => $companyParameters,
         ];
     }
 }

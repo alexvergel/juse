@@ -21,6 +21,8 @@ class CompanyResource extends Resource
 {
     protected static ?string $model = Company::class;
 
+    protected static ?string $slug = 'empresas';
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
     protected static ?string $navigationLabel = 'Empresas atendidas';
@@ -81,8 +83,8 @@ class CompanyResource extends Resource
     {
         return [
             'index' => ListCompanies::route('/'),
-            'create' => CreateCompany::route('/create'),
-            'edit' => EditCompany::route('/{record}/edit'),
+            'create' => CreateCompany::route('/crear'),
+            'edit' => EditCompany::route('/{record}/editar'),
         ];
     }
 }

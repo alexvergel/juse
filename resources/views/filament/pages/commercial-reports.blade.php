@@ -29,7 +29,7 @@
 
             <div class="mt-5 divide-y divide-slate-100 dark:divide-white/10">
                 @forelse ($recentValuations as $valuation)
-                    <a href="{{ \App\Filament\Resources\Valuations\ValuationResource::getUrl('view', ['record' => $valuation]) }}" class="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
+                    <a href="{{ \App\Filament\Resources\Valuations\ValuationResource::getUrl('view', [...$companyParameters, 'record' => $valuation]) }}" class="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
                         <div>
                             <p class="font-medium text-slate-900 dark:text-white">{{ $valuation->client_name }}</p>
                             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ $valuation->company->legal_name }} · {{ $valuation->valued_at->format('d/m/Y') }}</p>
@@ -53,7 +53,7 @@
 
             <div class="mt-5 divide-y divide-slate-100 dark:divide-white/10">
                 @forelse ($recentQuotations as $quotation)
-                    <a href="{{ \App\Filament\Resources\Quotations\QuotationResource::getUrl('view', ['record' => $quotation]) }}" class="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
+                    <a href="{{ \App\Filament\Resources\Quotations\QuotationResource::getUrl('view', [...$companyParameters, 'record' => $quotation]) }}" class="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
                         <div>
                             <p class="font-medium text-slate-900 dark:text-white">{{ $quotation->quotation_number }}</p>
                             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ $quotation->valuation->client_name }} · {{ $quotation->issued_at->format('d/m/Y') }}</p>
