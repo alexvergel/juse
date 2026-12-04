@@ -7,14 +7,18 @@ use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    public function test_the_homepage_displays_the_juse_landing_page_and_links_to_login(): void
+    public function test_the_homepage_displays_the_orbit_portal_and_module_statuses(): void
     {
         $response = $this->get('/');
 
         $response->assertOk()
             ->assertViewIs('welcome')
-            ->assertSeeText('El control de tu operación')
-            ->assertSee(route('filament.admin.auth.login'));
+            ->assertSeeText('Un punto de entrada.')
+            ->assertSeeText('Valorizaciones y cotizaciones')
+            ->assertSeeText('Inventario tecnológico')
+            ->assertSeeText('Por integrar')
+            ->assertSee(route('filament.admin.auth.login'))
+            ->assertSee(asset('images/juse-logo.png'));
 
         $this->get('/admin')->assertRedirect('/admin/login');
         $this->get('/admin/login')->assertOk();

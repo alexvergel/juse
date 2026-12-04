@@ -1,30 +1,49 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
 
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-    --color-juse-navy: #0b172a;
-    --color-juse-teal: #42d4c2;
-    --color-juse-lime: #c9ef74;
-    --color-juse-coral: #f27b62;
+    --color-juse-dark: #1e293b;
+    --color-juse-blue: #06b6d4;
+    --color-juse-blue-dark: #0891b2;
+    --color-juse-gray-bg: #f8fafc;
 }
 
-@keyframes juse-drift {
-    0%,
-    100% {
-        transform: translateY(0);
-    }
-
-    50% {
-        transform: translateY(-10px);
-    }
+.orbit-blueprint {
+    background-image:
+        linear-gradient(to right, rgb(6 182 212 / 7%) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(6 182 212 / 7%) 1px, transparent 1px);
+    background-size: 24px 24px;
 }
 
-.juse-float {
-    animation: juse-drift 7s ease-in-out infinite;
+.dark .orbit-blueprint {
+    background-image:
+        linear-gradient(to right, rgb(34 211 238 / 5%) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(34 211 238 / 5%) 1px, transparent 1px);
+}
+
+.orbit-module-card {
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .orbit-module-card:hover {
+        transform: translateY(-3px);
+        border-color: rgb(6 182 212 / 35%);
+        box-shadow: 0 16px 32px -22px rgb(6 182 212 / 55%), 0 6px 12px -10px rgb(15 23 42 / 20%);
+    }
+
+    .dark .orbit-module-card:hover {
+        border-color: rgb(34 211 238 / 32%);
+        box-shadow: 0 16px 32px -22px rgb(34 211 238 / 30%), 0 6px 12px -10px rgb(0 0 0 / 40%);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -35,5 +54,9 @@
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+    }
+
+    .orbit-module-card {
+        transition: none;
     }
 }
