@@ -4,61 +4,81 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\CompanyMembership;
+use App\Models\CompanyProduct;
+use App\Models\MasterProduct;
+use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class FilamentPanelAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_an_existing_super_admin_can_access_the_cotizacion_panel(): void
+    public function test_super_admin_can_use_both_panels_with_clients_read_only_in_cotizacion(): void
     {
+        $this->seed(AccessControlSeeder::class);
         $user = User::factory()->create();
-        $user->assignRole(Role::query()->create([
-            'name' => 'super_admin',
-            'guard_name' => 'web',
-        ]));
+        $user->assignRole('super_admin');
 
         $this->actingAs($user);
 
-        $this->get('/cotizacion')->assertOk();
-        $this->get('/cotizacion/usuarios/crear')->assertOk();
-        $this->get('/cotizacion/empresas/crear')->assertOk();
-        $this->get('/cotizacion/accesos-empresas/crear')->assertOk();
+        $this->get('/cotizacion')
+            ->assertRedirectToRoute('filament.cotizacion.resources.valorizaciones.index');
+        $this->get('/administracion/usuarios/crear')->assertOk();
+        $this->get('/administracion/empresas/crear')->assertOk();
+        $this->get('/administracion/accesos-empresas/crear')->assertOk();
+        $this->get('/administracion/areas')
+            ->assertOk()
+            ->assertSeeText('Volver a ORBIT');
+        $this->get('/administracion/roles')->assertOk();
+        $this->get('/administracion/areas/crear')->assertOk();
+        $this->get('/administracion/roles/crear')->assertOk();
         $this->get('/cotizacion/productos/crear')->assertOk();
-        $this->get('/cotizacion/productos-maestros/crear')->assertOk();
+        $this->get('/administracion/productos-maestros/crear')->assertOk();
+        $this->get('/administracion/clientes/crear')->assertOk();
         $this->get('/cotizacion/reportes')->assertOk();
+        $this->get('/cotizacion/clientes')
+            ->assertOk()
+            ->assertSeeText('Volver a ORBIT')
+            ->assertDontSeeText('Inicio');
         $this->get('/cotizacion/company-clients')->assertNotFound();
+        $this->get('/cotizacion/clientes/crear')->assertNotFound();
+        $this->get('/cotizacion/clientes/1/editar')->assertNotFound();
+        $this->get('/cotizacion/usuarios/crear')->assertNotFound();
+        $this->get('/cotizacion/empresas/crear')->assertNotFound();
+        $this->get('/cotizacion/accesos-empresas/crear')->assertNotFound();
+        $this->get('/cotizacion/productos-maestros/crear')->assertNotFound();
         $this->get('/cotizacion/login')->assertNotFound();
         $this->get('/admin')->assertNotFound();
     }
 
-    public function test_the_dashboard_keeps_the_selected_company_in_each_section_url(): void
+    public function test_cotizacion_role_can_view_clients_but_not_create_or_edit_them(): void
     {
+        $this->seed(AccessControlSeeder::class);
         $company = Company::query()->create([
-            'legal_name' => 'Empresa de prueba',
+            'legal_name' => 'Empresa de cotización',
         ]);
         $user = User::factory()->create();
-        $user->assignRole(Role::query()->create([
-            'name' => 'super_admin',
-            'guard_name' => 'web',
-        ]));
+        $role = Role::query()->where('name', 'ventas')->firstOrFail();
 
-        $this->actingAs($user)
-            ->get('/cotizacion?empresa='.$company->getKey())
-            ->assertOk()
-            ->assertSeeText('Empresa de prueba')
-            ->assertSee('/cotizacion/clientes?empresa='.$company->getKey(), false)
-            ->assertSee('/cotizacion/productos?empresa='.$company->getKey(), false)
-            ->assertSee('/cotizacion/valorizaciones?empresa='.$company->getKey(), false)
-            ->assertSee('/cotizacion/cotizaciones?empresa='.$company->getKey(), false)
-            ->assertSee('/cotizacion/reportes?empresa='.$company->getKey(), false);
+        CompanyMembership::query()->create([
+            'company_id' => $company->getKey(),
+            'user_id' => $user->getKey(),
+            'role_id' => $role->getKey(),
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user);
+
+        $this->get('/cotizacion/clientes')->assertOk();
+        $this->get('/cotizacion/clientes/crear')->assertNotFound();
+        $this->get('/cotizacion/clientes/1/editar')->assertNotFound();
+        $this->get('/administracion/clientes/crear')->assertForbidden();
     }
 
-    public function test_a_user_cannot_select_an_unassigned_company_from_the_dashboard(): void
+    public function test_a_user_can_manage_only_assigned_company_products(): void
     {
         $this->seed(AccessControlSeeder::class);
         $assignedCompany = Company::query()->create([
@@ -77,26 +97,34 @@ class FilamentPanelAccessTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->actingAs($user)
-            ->get('/cotizacion?empresa='.$unassignedCompany->getKey())
-            ->assertOk()
-            ->assertSeeText('No encontramos una empresa disponible para esta selección.')
-            ->assertSeeText('Empresa autorizada')
-            ->assertDontSeeText('Empresa ajena');
-    }
+        $assignedProduct = MasterProduct::query()->create([
+            'type' => 'product',
+            'code' => 'ASIGNADO',
+            'description' => 'Producto asignado',
+        ]);
+        $unassignedProduct = MasterProduct::query()->create([
+            'type' => 'product',
+            'code' => 'NO-ASIGNADO',
+            'description' => 'Producto no asignado',
+        ]);
+        $assignedCompanyProduct = CompanyProduct::query()->create([
+            'company_id' => $assignedCompany->getKey(),
+            'master_product_id' => $assignedProduct->getKey(),
+            'price' => 100,
+            'currency' => 'PEN',
+        ]);
+        $unassignedCompanyProduct = CompanyProduct::query()->create([
+            'company_id' => $unassignedCompany->getKey(),
+            'master_product_id' => $unassignedProduct->getKey(),
+            'price' => 100,
+            'currency' => 'PEN',
+        ]);
 
-    public function test_a_logged_in_user_is_sent_to_the_cotizacion_workspace_from_home(): void
-    {
-        $user = User::factory()->create();
-        $user->assignRole(Role::query()->create([
-            'name' => 'super_admin',
-            'guard_name' => 'web',
-        ]));
+        $this->actingAs($user);
 
-        $this->actingAs($user)
-            ->get('/')
-            ->assertOk()
-            ->assertSee('href="'.route('filament.cotizacion.pages.dashboard').'"', false);
+        $this->get('/cotizacion/productos/crear')->assertOk();
+        $this->get('/cotizacion/productos/'.$assignedCompanyProduct->getKey().'/editar')->assertOk();
+        $this->get('/cotizacion/productos/'.$unassignedCompanyProduct->getKey().'/editar')->assertNotFound();
     }
 
     public function test_an_authenticated_user_without_panel_access_is_forbidden(): void

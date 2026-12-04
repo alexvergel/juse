@@ -24,6 +24,7 @@ themeToggle?.addEventListener('click', () => {
 });
 
 const orbitLoadingScreen = document.querySelector('[data-orbit-loading-screen]');
+const orbitLoadingLabel = document.querySelector('[data-orbit-loading-label]');
 
 document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) {
@@ -46,6 +47,9 @@ document.addEventListener('click', (event) => {
 
     document.body.dataset.orbitLoading = 'true';
     document.body.setAttribute('aria-busy', 'true');
+    if (orbitLoadingLabel instanceof HTMLElement && link.dataset.orbitLabel) {
+        orbitLoadingLabel.textContent = link.dataset.orbitLabel;
+    }
     orbitLoadingScreen?.setAttribute('aria-hidden', 'false');
 });
 

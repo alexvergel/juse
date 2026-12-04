@@ -25,15 +25,15 @@ class CompanyProductResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static ?string $navigationLabel = 'Catálogo por empresa';
+    protected static ?string $navigationLabel = 'Productos';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Datos maestros';
+    protected static string|\UnitEnum|null $navigationGroup = 'Cotización';
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 2;
 
-    protected static ?string $modelLabel = 'producto de empresa';
+    protected static ?string $modelLabel = 'producto';
 
-    protected static ?string $pluralModelLabel = 'catálogo por empresa';
+    protected static ?string $pluralModelLabel = 'productos asignados';
 
     public static function getEloquentQuery(): Builder
     {

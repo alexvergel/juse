@@ -2,13 +2,21 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\CommercialReports;
+use App\Filament\Resources\CompanyClients\CompanyClientReadOnlyResource;
+use App\Filament\Resources\CompanyProducts\CompanyProductResource;
+use App\Filament\Resources\Quotations\QuotationResource;
+use App\Filament\Resources\Valuations\ValuationResource;
+use Filament\Enums\UserMenuPosition;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -35,12 +43,26 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->navigationGroups([
                 'Cotización',
-                'Datos maestros',
-                'Accesos',
+                'ORBIT',
             ])
-            ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
-            ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
-            ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
+            ->resources([
+                CompanyClientReadOnlyResource::class,
+                CompanyProductResource::class,
+                ValuationResource::class,
+                QuotationResource::class,
+            ])
+            ->pages([
+                CommercialReports::class,
+            ])
+            ->navigationItems([
+                NavigationItem::make('Volver a ORBIT')
+                    ->label('Volver a ORBIT')
+                    ->icon(Heroicon::OutlinedHome)
+                    ->group('ORBIT')
+                    ->url(fn (): string => route('home'))
+                    ->sort(1),
+            ])
+            ->userMenu(position: UserMenuPosition::Sidebar)
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

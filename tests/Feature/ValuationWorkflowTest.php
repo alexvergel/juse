@@ -253,7 +253,7 @@ class ValuationWorkflowTest extends TestCase
         }
     }
 
-    public function test_filament_exposes_valuation_history_and_creation_to_super_admin(): void
+    public function test_filament_exposes_valuations_to_super_admin_and_keeps_clients_read_only(): void
     {
         $this->seed(AccessControlSeeder::class);
         $user = User::factory()->create();
@@ -262,7 +262,7 @@ class ValuationWorkflowTest extends TestCase
         Filament::setCurrentPanel('cotizacion');
 
         $this->get('/cotizacion/clientes')->assertOk();
-        $this->get('/cotizacion/clientes/crear')->assertOk();
+        $this->get('/cotizacion/clientes/crear')->assertNotFound();
         $this->get('/cotizacion/valorizaciones')->assertOk();
         $this->get('/cotizacion/valorizaciones/crear')->assertOk();
         $this->assertSame([], ValuationResource::getEloquentQuery()->pluck('id')->all());

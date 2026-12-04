@@ -31,6 +31,16 @@
             </a>
 
             <div class="flex items-center gap-2 sm:gap-3">
+                @if (! auth()->check() || auth()->user()->hasAnyRole(['super_admin', 'catalog_manager']))
+                    <a
+                        href="{{ auth()->check() ? route('filament.administracion.home') : route('filament.administracion.auth.login') }}"
+                        data-orbit-navigation
+                        data-orbit-label="Abriendo Administración"
+                        class="rounded-full border border-slate-200 bg-white/80 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-blue-300 hover:text-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:border-blue-500 dark:hover:text-blue-300"
+                    >
+                        Administración
+                    </a>
+                @endif
                 <span class="hidden items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-3 py-2 text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-slate-500 sm:inline-flex dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-400">
                     <span class="size-1.5 rounded-full bg-emerald-500"></span>
                     Entorno central
@@ -112,8 +122,9 @@
                         @endforeach
 
                         <a
-                            href="{{ auth()->check() ? route('filament.cotizacion.pages.dashboard') : route('filament.cotizacion.auth.login') }}"
+                            href="{{ auth()->check() ? route('filament.cotizacion.home') : route('filament.cotizacion.auth.login') }}"
                             data-orbit-navigation
+                            data-orbit-label="Abriendo Cotización"
                             aria-label="Abrir el espacio Cotización"
                             class="orbit-planet orbit-planet--available group focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
                         >
@@ -144,7 +155,7 @@
                 <span class="grid size-10 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300">
                     <x-orbit-mark class="size-6" />
                 </span>
-                <span class="font-semibold">Abriendo Cotización</span>
+                <span class="font-semibold" data-orbit-loading-label>Abriendo espacio</span>
             </div>
             <div class="mt-5 grid gap-3" aria-hidden="true">
                 <div class="orbit-loading-line w-2/3 animate-pulse"></div>

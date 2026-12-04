@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CompanyMemberships\Schemas;
 
+use App\Models\Role;
 use App\Models\User;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
@@ -55,9 +56,15 @@ class CompanyMembershipForm
                     ->relationship(
                         'role',
                         'name',
-                        modifyQueryUsing: fn (Builder $query) => $query
+                        modifyQueryUsing: fn (Builder $query): Builder => $query
+                            ->with('area')
                             ->where('guard_name', 'web')
                             ->whereNotIn('name', ['super_admin', 'catalog_manager']),
+                    )
+                    ->getOptionLabelFromRecordUsing(
+                        fn (Role $record): string => $record->area === null
+                            ? $record->name
+                            : "{$record->area->nombre} · {$record->name}",
                     )
                     ->searchable()
                     ->preload()

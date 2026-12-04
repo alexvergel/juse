@@ -100,12 +100,24 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->hasRole('super_admin')
-            || $this->hasRole('catalog_manager')
-            || $this->companyMemberships()
-                ->where('is_active', true)
-                ->whereHas('company', fn ($query) => $query->where('is_active', true))
-                ->exists();
+        return match ($panel->getId()) {
+            'administracion' => $this->hasRole('super_admin')
+                || $this->hasRole('catalog_manager'),
+            'cotizacion' => $this->hasRole('super_admin')
+                || $this->companyMemberships()
+                    ->where('is_active', true)
+                    ->whereHas('company', fn ($query) => $query->where('is_active', true))
+                    ->whereHas(
+                        'role.permissions',
+                        fn ($query) => $query->whereIn('name', [
+                            'clients.view',
+                            'company_catalog.view',
+                            'valuations.view',
+                        ]),
+                    )
+                    ->exists(),
+            default => false,
+        };
     }
 
     /**

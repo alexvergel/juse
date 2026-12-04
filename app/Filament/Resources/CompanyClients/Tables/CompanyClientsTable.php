@@ -8,9 +8,9 @@ use Filament\Tables\Table;
 
 class CompanyClientsTable
 {
-    public static function configure(Table $table): Table
+    public static function configure(Table $table, bool $readOnly = false): Table
     {
-        return $table
+        $table
             ->columns([
                 TextColumn::make('company.legal_name')
                     ->label('Empresa')
@@ -33,9 +33,14 @@ class CompanyClientsTable
             ])
             ->filters([
                 //
-            ])
-            ->recordActions([
+            ]);
+
+        if (! $readOnly) {
+            $table->recordActions([
                 EditAction::make(),
             ]);
+        }
+
+        return $table;
     }
 }

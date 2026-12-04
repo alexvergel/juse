@@ -1,5 +1,6 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 @import '../../orbit.css';
+@import '../../inventory-ui.css';
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
@@ -22,11 +23,12 @@
 }
 
 .fi-sidebar {
-    background: var(--juse-ink) !important;
+    background: var(--juse-surface) !important;
+    border-right: 1px solid rgb(148 163 184 / 24%);
 }
 
 .fi-sidebar-header {
-    border-bottom: 1px solid rgb(255 255 255 / 9%);
+    border-bottom: 1px solid rgb(148 163 184 / 20%);
 }
 
 .fi-sidebar-item-button {
@@ -35,16 +37,35 @@
 }
 
 .fi-sidebar-item-button:hover {
-    background: rgb(255 255 255 / 8%);
+    background: rgb(15 23 42 / 5%);
     transform: translateX(2px);
 }
 
 .fi-sidebar-item-active > .fi-sidebar-item-button {
-    background: rgb(6 182 212 / 15%);
+    background: rgb(6 182 212 / 10%);
+    color: #0e7490;
 }
 
 .fi-sidebar-item-active .fi-icon {
     color: var(--juse-cyan);
+}
+
+.dark .fi-sidebar {
+    background: #111827 !important;
+    border-right-color: rgb(148 163 184 / 14%);
+}
+
+.dark .fi-sidebar-header {
+    border-bottom-color: rgb(148 163 184 / 14%);
+}
+
+.dark .fi-sidebar-item-button:hover {
+    background: rgb(255 255 255 / 8%);
+}
+
+.dark .fi-sidebar-item-active > .fi-sidebar-item-button {
+    background: rgb(6 182 212 / 15%);
+    color: #67e8f9;
 }
 
 .fi-topbar {

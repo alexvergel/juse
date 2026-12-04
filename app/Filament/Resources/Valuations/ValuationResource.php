@@ -30,7 +30,7 @@ class ValuationResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Cotización';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $modelLabel = 'valorización';
 
