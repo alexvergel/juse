@@ -35,20 +35,12 @@
         </header>
 
         <main id="contenido" class="orbit-registration">
-            <div class="orbit-registration__intro">
-                <h1>Solicita tu acceso a ORBIT</h1>
-                <p>
-                    Registra tus datos. Un administrador verificará tu solicitud y asignará tu empresa y rol antes de habilitar el ingreso.
-                </p>
-            </div>
-
-            <div class="orbit-registration__layout">
+            <div class="orbit-registration__form-column">
                 <form
                     method="POST"
                     action="{{ route('registration.store') }}"
                     class="orbit-registration__form"
                     data-orbit-registration
-                    data-suggestions-url="{{ route('registration.suggestions') }}"
                     data-email-domain="{{ $emailDomain }}"
                 >
                     @csrf
@@ -112,7 +104,7 @@
                             @enderror
                         </div>
 
-                        <div class="orbit-registration__field orbit-registration__field--wide">
+                        <div class="orbit-registration__field">
                             <label for="username">Usuario <span>8 letras</span></label>
                             <input
                                 id="username"
@@ -127,18 +119,20 @@
                                 spellcheck="false"
                                 aria-describedby="username-help{{ $errors->has('username') ? ' username-error' : '' }}"
                                 required
+                                readonly
+                                aria-readonly="true"
                                 data-registration-username
                                 @class(['is-invalid' => $errors->has('username')])
                             >
                             <span id="username-help" class="orbit-registration__hint">
-                                Se genera una sugerencia al escribir tus nombres. Debe tener exactamente 8 letras.
+                                Se completa automáticamente; puedes elegir otra opción de las sugerencias.
                             </span>
                             @error('username')
                                 <span id="username-error" class="orbit-registration__error">{{ $message }}</span>
                             @enderror
                         </div>
 
-                        <div class="orbit-registration__field orbit-registration__field--wide">
+                        <div class="orbit-registration__field">
                             <label for="email-preview">Correo institucional</label>
                             <input
                                 id="email-preview"
@@ -150,15 +144,15 @@
                                 data-registration-email
                             >
                             <span id="email-help" class="orbit-registration__hint">
-                                El correo se completa automáticamente con el dominio fijo {{ '@'.$emailDomain }}.
+                                Dominio fijo: {{ '@'.$emailDomain }}.
                             </span>
                         </div>
 
                         <div class="orbit-registration__suggestions orbit-registration__field--wide">
-                            <p class="orbit-registration__suggestions-title">Usuarios disponibles</p>
+                            <p class="orbit-registration__suggestions-title">Elige un usuario</p>
                             <div class="orbit-registration__suggestion-list" data-registration-suggestions></div>
                             <p class="orbit-registration__hint" role="status" aria-live="polite" data-registration-feedback>
-                                Escribe tus nombres y apellido paterno para ver sugerencias.
+                                Escribe tus nombres y apellido paterno para generar cinco opciones.
                             </p>
                         </div>
 
@@ -191,38 +185,23 @@
                         </div>
                     </div>
 
-                    <button class="orbit-registration__submit" type="submit" data-registration-submit>
+                    <button class="orbit-registration__submit" type="submit" data-registration-submit disabled>
                         Enviar solicitud
                     </button>
-                    <p class="orbit-registration__form-note">
-                        No podrás ingresar hasta que un administrador active tu cuenta y te asigne un rol.
-                    </p>
                 </form>
 
-                <aside class="orbit-registration__aside" aria-labelledby="registration-steps-title">
-                    <h2 id="registration-steps-title">Qué sucede después</h2>
-                    <p>El registro no habilita el acceso automáticamente.</p>
-                    <ol>
-                        <li>
-                            <span>Revisión</span>
-                            <p>Un administrador recibe tu solicitud y verifica tus datos.</p>
-                        </li>
-                        <li>
-                            <span>Asignación</span>
-                            <p>Se eligen la empresa y el rol con los permisos que necesitas.</p>
-                        </li>
-                        <li>
-                            <span>Activación</span>
-                            <p>Cuando tu cuenta esté activa, podrás ingresar con tu usuario o correo.</p>
-                        </li>
-                    </ol>
-                </aside>
+                <p class="orbit-registration__login">
+                    ¿Ya tienes acceso?
+                    <a href="{{ route('login') }}">Inicia sesión</a>
+                </p>
             </div>
 
-            <p class="orbit-registration__login">
-                ¿Ya tienes acceso?
-                <a href="{{ route('filament.cotizacion.auth.login') }}">Inicia sesión</a>
-            </p>
+            <div class="orbit-registration__intro">
+                <h1>Solicita tu acceso a ORBIT</h1>
+                <p>
+                    Registra tus datos. Un administrador verificará tu solicitud y asignará tu empresa y rol antes de habilitar el ingreso.
+                </p>
+            </div>
         </main>
     </div>
 

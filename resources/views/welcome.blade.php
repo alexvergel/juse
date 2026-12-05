@@ -16,6 +16,18 @@
 <body class="min-h-screen bg-slate-950 font-sans text-slate-100 antialiased">
     <a class="orbit-skip-link" href="#contenido">Saltar al contenido</a>
 
+    @php
+        $user = auth()->user();
+        $quotationPanel = \Filament\Facades\Filament::getPanel('cotizacion', isStrict: false);
+        $administrationPanel = \Filament\Facades\Filament::getPanel('administracion', isStrict: false);
+        $canAccessQuotation = $user === null || (
+            $quotationPanel !== null && $user->canAccessPanel($quotationPanel)
+        );
+        $canAccessAdministration = $user === null || (
+            $administrationPanel !== null && $user->canAccessPanel($administrationPanel)
+        );
+    @endphp
+
     <div class="orbit-shell flex flex-col overflow-hidden">
         <canvas class="orbit-starfield" data-orbit-starfield aria-hidden="true"></canvas>
 
@@ -103,15 +115,16 @@
                         <x-juse-mark alt="" class="orbit-system__monogram" />
                     </div>
 
-                    <a
-                        href="{{ auth()->check() ? route('filament.cotizacion.home') : route('filament.cotizacion.auth.login') }}"
-                        data-orbit-navigation
-                        data-orbit-draggable
-                        draggable="false"
-                        data-orbit-label="Abriendo Cotización"
-                        aria-label="Abrir Cotización"
-                        class="orbit-planet orbit-planet--quotation"
-                    >
+                    @if ($canAccessQuotation)
+                        <a
+                            href="{{ $user ? route('filament.cotizacion.home') : route('login') }}"
+                            data-orbit-navigation
+                            data-orbit-draggable
+                            draggable="false"
+                            data-orbit-label="Abriendo Cotización"
+                            aria-label="Abrir Cotización"
+                            class="orbit-planet orbit-planet--quotation"
+                        >
                         <span class="orbit-planet__surface">
                             <span aria-hidden="true" class="orbit-planet__symbol">
                                 <svg class="size-5" fill="none" viewBox="0 0 24 24">
@@ -128,11 +141,12 @@
                                 <path d="M5 12h14m-6-6 6 6-6 6"></path>
                             </svg>
                         </span>
-                    </a>
+                        </a>
+                    @endif
 
-                    @if (! auth()->check() || auth()->user()->hasAnyRole(['super_admin', 'catalog_manager']))
+                    @if ($canAccessAdministration)
                         <a
-                            href="{{ auth()->check() ? route('filament.administracion.home') : route('filament.administracion.auth.login') }}"
+                            href="{{ $user ? route('filament.administracion.home') : route('login') }}"
                             data-orbit-navigation
                             data-orbit-draggable
                             draggable="false"

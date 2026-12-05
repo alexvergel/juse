@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Company;
+use App\Models\CompanyMembership;
+use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,11 +29,17 @@ class ExampleTest extends TestCase
             ->assertDontSee(asset('images/orbit-mark.svg').'#animado', false)
             ->assertSee('data-orbit-navigation')
             ->assertSee('data-orbit-loading-screen')
-            ->assertSee(route('filament.cotizacion.auth.login'))
-            ->assertSee(route('filament.administracion.auth.login'))
-            ->assertSee('/cotizacion/iniciar-sesion')
+            ->assertSee(route('login'))
+            ->assertDontSee(route('filament.cotizacion.auth.login'))
+            ->assertDontSee(route('filament.administracion.auth.login'))
+            ->assertSee('/iniciar-sesion')
             ->assertDontSee('orbit-intro', false)
             ->assertDontSeeText('Un punto de entrada.');
+
+        $this->get('/iniciar-sesion')
+            ->assertOk()
+            ->assertSeeText('Iniciar sesión en ORBIT')
+            ->assertSeeText('tu rol y permisos');
 
         $this->get('/cotizacion')->assertRedirect('/cotizacion/iniciar-sesion');
         $this->get('/cotizacion/iniciar-sesion')
@@ -86,5 +95,28 @@ class ExampleTest extends TestCase
             ->assertSee('href="'.route('filament.cotizacion.home').'"', false)
             ->assertSee('href="'.route('filament.administracion.home').'"', false)
             ->assertDontSee('filament.cotizacion.pages.dashboard');
+    }
+
+    public function test_logged_in_user_only_sees_the_panel_allowed_by_their_membership_role(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $company = Company::query()->create([
+            'legal_name' => 'Empresa de cotización',
+        ]);
+        $user = User::factory()->create();
+        $role = Role::query()->where('name', 'ventas')->firstOrFail();
+
+        CompanyMembership::query()->create([
+            'company_id' => $company->getKey(),
+            'user_id' => $user->getKey(),
+            'role_id' => $role->getKey(),
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertSee('href="'.route('filament.cotizacion.home').'"', false)
+            ->assertDontSee('href="'.route('filament.administracion.home').'"', false);
     }
 }

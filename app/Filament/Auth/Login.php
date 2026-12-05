@@ -14,6 +14,8 @@ class Login extends FilamentLogin
 {
     protected bool $isPendingApproval = false;
 
+    protected bool $isAccessDenied = false;
+
     protected function getEmailFormComponent(): Component
     {
         return TextInput::make('email')
@@ -46,7 +48,13 @@ class Login extends FilamentLogin
             return false;
         }
 
-        return parent::isUserAllowedToAccessPanel($user);
+        $isAllowed = parent::isUserAllowedToAccessPanel($user);
+
+        if ($user instanceof User && ! $isAllowed) {
+            $this->isAccessDenied = true;
+        }
+
+        return $isAllowed;
     }
 
     protected function throwFailureValidationException(): never
@@ -54,6 +62,12 @@ class Login extends FilamentLogin
         if ($this->isPendingApproval) {
             throw ValidationException::withMessages([
                 'data.email' => 'Un administrador debe activar tu cuenta antes de que puedas ingresar.',
+            ]);
+        }
+
+        if ($this->isAccessDenied) {
+            throw ValidationException::withMessages([
+                'data.email' => 'Acceso denegado: tu usuario no tiene permisos para este módulo. Solicita el rol adecuado a un administrador.',
             ]);
         }
 

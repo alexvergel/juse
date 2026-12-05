@@ -5,12 +5,9 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreRegistrationRequest;
 use App\Models\User;
-use App\Services\UsernameSuggestionService;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -19,28 +16,9 @@ class RegistrationController extends Controller
 {
     private const EMAIL_DOMAIN = 'juseci.com';
 
-    public function __construct(private UsernameSuggestionService $usernameSuggestions) {}
-
     public function create(): View
     {
         return view('auth.register', ['emailDomain' => self::EMAIL_DOMAIN]);
-    }
-
-    public function suggestions(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'first_names' => ['required', 'string', 'max:120'],
-            'paternal_surname' => ['required', 'string', 'max:65'],
-            'maternal_surname' => ['nullable', 'string', 'max:65'],
-        ]);
-
-        return response()->json([
-            'usernames' => $this->usernameSuggestions->suggest(
-                $validated['first_names'],
-                $validated['paternal_surname'],
-                $validated['maternal_surname'] ?? null,
-            ),
-        ]);
     }
 
     public function store(StoreRegistrationRequest $request): RedirectResponse

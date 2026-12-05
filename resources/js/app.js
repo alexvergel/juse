@@ -466,7 +466,6 @@ if (registrationForm instanceof HTMLFormElement) {
     const feedback = registrationForm.querySelector('[data-registration-feedback]');
     const submitButton = registrationForm.querySelector('[data-registration-submit]');
     const emailDomain = registrationForm.dataset.emailDomain;
-    const suggestionsUrl = registrationForm.dataset.suggestionsUrl;
 
     if (firstNamesInput instanceof HTMLInputElement
         && paternalSurnameInput instanceof HTMLInputElement
@@ -475,16 +474,73 @@ if (registrationForm instanceof HTMLFormElement) {
         && emailPreview instanceof HTMLInputElement
         && suggestionsList instanceof HTMLElement
         && feedback instanceof HTMLElement
-        && emailDomain
-        && suggestionsUrl) {
-        let usernameWasEdited = Boolean(usernameInput.value);
-        let suggestionTimeout = 0;
-        let suggestionRequest = 0;
+        && emailDomain) {
+
+        const normalizeUsernameLetters = (value) => value
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z]/g, '');
+
+        const fitUsername = (value, source) => {
+            let username = normalizeUsernameLetters(value);
+            const padding = normalizeUsernameLetters(source) || 'orbit';
+
+            while (username.length < 8) {
+                username += padding[username.length % padding.length];
+            }
+
+            return username.slice(0, 8);
+        };
+
+        const generateUsernameSuggestions = () => {
+            const firstNames = normalizeUsernameLetters(firstNamesInput.value);
+            const paternalSurname = normalizeUsernameLetters(paternalSurnameInput.value);
+            const maternalSurname = normalizeUsernameLetters(maternalSurnameInput.value);
+            const source = `${firstNames}${paternalSurname}${maternalSurname}`;
+
+            if (!firstNames || !paternalSurname) {
+                return [];
+            }
+
+            const candidates = [
+                fitUsername(`${firstNames.slice(0, 4)}${paternalSurname.slice(0, 4)}`, source),
+                fitUsername(`${firstNames.slice(0, 3)}${paternalSurname.slice(0, 5)}`, source),
+                fitUsername(`${firstNames.slice(0, 1)}${paternalSurname.slice(0, 6)}${firstNames.slice(1, 2)}`, source),
+                fitUsername(`${paternalSurname.slice(0, 4)}${firstNames.slice(0, 4)}`, source),
+                fitUsername(`${firstNames.slice(0, 2)}${paternalSurname.slice(0, 3)}${maternalSurname.slice(0, 3)}`, source),
+            ];
+            const base = fitUsername(source, source);
+            const suffixes = [];
+
+            for (let attempt = 0; attempt < 64; attempt += 1) {
+                let suffix = '';
+                let suffixNumber = attempt;
+
+                for (let position = 0; position < 4; position += 1) {
+                    suffix = String.fromCharCode(97 + (suffixNumber % 26)) + suffix;
+                    suffixNumber = Math.floor(suffixNumber / 26);
+                }
+
+                suffixes.push(`${base.slice(0, 4)}${suffix}`);
+            }
+
+            return [...new Set([...candidates, ...suffixes])].slice(0, 5);
+        };
 
         const updateEmailPreview = () => {
             emailPreview.value = usernameInput.value
                 ? `${usernameInput.value}@${emailDomain}`
                 : '';
+        };
+
+        const updateSubmitAvailability = () => {
+            if (submitButton instanceof HTMLButtonElement) {
+                const hasRequiredNames = normalizeUsernameLetters(firstNamesInput.value)
+                    && normalizeUsernameLetters(paternalSurnameInput.value);
+
+                submitButton.disabled = !hasRequiredNames || !/^[a-z]{8}$/.test(usernameInput.value);
+            }
         };
 
         const updateSelectedSuggestion = () => {
@@ -505,94 +561,43 @@ if (registrationForm instanceof HTMLFormElement) {
                 choice.setAttribute('data-registration-choice', '');
                 choice.addEventListener('click', () => {
                     usernameInput.value = username;
-                    usernameWasEdited = true;
                     updateEmailPreview();
+                    updateSubmitAvailability();
                     updateSelectedSuggestion();
                 });
                 suggestionsList.append(choice);
             });
         };
 
-        const loadUsernameSuggestions = async () => {
-            const firstNames = firstNamesInput.value.trim();
-            const paternalSurname = paternalSurnameInput.value.trim();
+        const updateUsernameSuggestions = () => {
+            const localSuggestions = generateUsernameSuggestions();
+            const firstNames = normalizeUsernameLetters(firstNamesInput.value);
+            const paternalSurname = normalizeUsernameLetters(paternalSurnameInput.value);
 
             if (!firstNames || !paternalSurname) {
-                feedback.textContent = 'Escribe tus nombres y apellido paterno para ver sugerencias.';
+                usernameInput.value = '';
                 renderSuggestions([]);
+                feedback.textContent = 'Completa tus nombres y apellido paterno para generar cinco opciones.';
+                updateEmailPreview();
+                updateSubmitAvailability();
 
                 return;
             }
 
-            const requestId = ++suggestionRequest;
-            const url = new URL(suggestionsUrl, window.location.origin);
-            url.searchParams.set('first_names', firstNames);
-            url.searchParams.set('paternal_surname', paternalSurname);
-            url.searchParams.set('maternal_surname', maternalSurnameInput.value.trim());
-            feedback.textContent = 'Buscando usuarios disponibles…';
-
-            try {
-                const response = await fetch(url, {
-                    headers: { Accept: 'application/json' },
-                    credentials: 'same-origin',
-                });
-
-                if (!response.ok) {
-                    throw new Error('No fue posible consultar las sugerencias de usuario.');
-                }
-
-                const payload = await response.json();
-
-                if (requestId !== suggestionRequest) {
-                    return;
-                }
-
-                if (!Array.isArray(payload.usernames)
-                    || payload.usernames.some((username) => typeof username !== 'string')) {
-                    throw new Error('La respuesta de sugerencias no tiene el formato esperado.');
-                }
-
-                renderSuggestions(payload.usernames);
-
-                if (payload.usernames.length === 0) {
-                    feedback.textContent = 'No hay sugerencias disponibles. Puedes escribir otro usuario de 8 letras.';
-
-                    return;
-                }
-
-                if (!usernameWasEdited) {
-                    usernameInput.value = payload.usernames[0];
-                    updateEmailPreview();
-                    updateSelectedSuggestion();
-                }
-
-                feedback.textContent = 'Elige una sugerencia o escribe otro usuario de 8 letras.';
-            } catch {
-                if (requestId === suggestionRequest) {
-                    feedback.textContent = 'No se pudieron cargar las sugerencias. Puedes volver a intentarlo o escribir un usuario válido.';
-                }
+            if (!localSuggestions.includes(usernameInput.value)) {
+                usernameInput.value = localSuggestions[0] ?? '';
             }
-        };
 
-        const scheduleUsernameSuggestions = () => {
-            usernameWasEdited = false;
-            usernameInput.value = '';
+            renderSuggestions(localSuggestions);
             updateEmailPreview();
-            renderSuggestions([]);
-            window.clearTimeout(suggestionTimeout);
-            suggestionRequest += 1;
-            suggestionTimeout = window.setTimeout(loadUsernameSuggestions, 250);
-        };
-
-        firstNamesInput.addEventListener('input', scheduleUsernameSuggestions);
-        paternalSurnameInput.addEventListener('input', scheduleUsernameSuggestions);
-        maternalSurnameInput.addEventListener('input', scheduleUsernameSuggestions);
-        usernameInput.addEventListener('input', () => {
-            usernameInput.value = usernameInput.value.toLowerCase().replace(/[^a-z]/g, '').slice(0, 8);
-            usernameWasEdited = true;
-            updateEmailPreview();
+            updateSubmitAvailability();
             updateSelectedSuggestion();
-        });
+            feedback.textContent = `Generamos ${localSuggestions.length} opciones con tus datos. La disponibilidad se valida al enviar la solicitud.`;
+        };
+
+        firstNamesInput.addEventListener('input', updateUsernameSuggestions);
+        paternalSurnameInput.addEventListener('input', updateUsernameSuggestions);
+        maternalSurnameInput.addEventListener('input', updateUsernameSuggestions);
 
         registrationForm.addEventListener('submit', () => {
             if (submitButton instanceof HTMLButtonElement) {
@@ -601,7 +606,6 @@ if (registrationForm instanceof HTMLFormElement) {
             }
         });
 
-        updateEmailPreview();
-        loadUsernameSuggestions();
+        updateUsernameSuggestions();
     }
 }

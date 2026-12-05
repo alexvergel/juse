@@ -34,7 +34,22 @@ class RegistrationTest extends TestCase
             ->assertSeeText('Apellido paterno')
             ->assertSeeText('Apellido materno')
             ->assertSeeText('@juseci.com')
-            ->assertSee('placeholder="usuario@juseci.com"', false);
+            ->assertSee('placeholder="usuario@juseci.com"', false)
+            ->assertSee('aria-readonly="true"', false)
+            ->assertSee(route('login'), false)
+            ->assertDontSeeText('Qué sucede después');
+    }
+
+    public function test_registration_confirmation_is_a_modal_and_explains_that_approval_is_required(): void
+    {
+        $this->withSession(['registration_email' => 'alexverg@juseci.com'])
+            ->get('/registro/pendiente')
+            ->assertOk()
+            ->assertSee('role="alertdialog"', false)
+            ->assertSeeText('Solicitud enviada')
+            ->assertSeeText('Espera a que un administrador active tu usuario')
+            ->assertSeeText('alexverg@juseci.com')
+            ->assertSeeText('Volver a ORBIT');
     }
 
     public function test_registration_creates_a_pending_user_and_notifies_super_admins(): void
@@ -55,7 +70,8 @@ class RegistrationTest extends TestCase
             'roles' => ['super_admin'],
         ]);
 
-        $response->assertRedirectToRoute('registration.pending');
+        $response->assertRedirectToRoute('registration.pending')
+            ->assertSessionHas('registration_email', 'alexverg@juseci.com');
         $this->assertGuest();
 
         $user = User::query()->where('username', 'alexverg')->firstOrFail();
@@ -101,22 +117,24 @@ class RegistrationTest extends TestCase
         $this->assertDatabaseMissing('users', ['username' => $username]);
     }
 
-    public function test_username_suggestions_skip_taken_names_and_return_eight_letters(): void
+    public function test_registration_rejects_a_username_that_is_already_in_use(): void
     {
-        User::factory()->create(['username' => 'alexverg']);
+        $existingUser = User::factory()->create(['username' => 'alexverg']);
 
-        $response = $this->getJson('/registro/sugerencias?first_names=Alex&paternal_surname=Vergel');
+        $this->from('/registro')->post('/registro', [
+            'first_names' => 'Alex',
+            'paternal_surname' => 'Vergel',
+            'username' => 'alexverg',
+            'password' => 'secure-password',
+            'password_confirmation' => 'secure-password',
+        ])
+            ->assertRedirect('/registro')
+            ->assertSessionHasErrors([
+                'username' => 'Ese usuario ya está ocupado. Elige otra sugerencia.',
+            ]);
 
-        $usernames = $response->assertOk()
-            ->assertJsonPath('usernames.0', 'aleverge')
-            ->json('usernames');
-
-        $this->assertCount(4, $usernames);
-        $this->assertNotContains('alexverg', $usernames);
-
-        foreach ($usernames as $suggestion) {
-            $this->assertMatchesRegularExpression('/^[a-z]{8}$/', $suggestion);
-        }
+        $this->assertModelExists($existingUser);
+        $this->assertDatabaseCount('users', 1);
     }
 
     public function test_pending_user_sees_an_activation_notice_when_attempting_to_log_in(): void
@@ -138,6 +156,23 @@ class RegistrationTest extends TestCase
             ->call('authenticate')
             ->assertHasFormErrors(['email'])
             ->assertSeeText('Un administrador debe activar tu cuenta antes de que puedas ingresar.');
+
+        $this->assertGuest();
+    }
+
+    public function test_panel_login_tells_a_user_to_request_access_when_their_role_does_not_allow_that_panel(): void
+    {
+        $user = $this->createApprovedSalesUser();
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(LoginPage::class)
+            ->fillForm([
+                'email' => 'alexverg',
+                'password' => 'secure-password',
+            ])
+            ->call('authenticate')
+            ->assertHasFormErrors(['email'])
+            ->assertSeeText('Acceso denegado: tu usuario no tiene permisos para este módulo.');
 
         $this->assertGuest();
     }
@@ -172,6 +207,110 @@ class RegistrationTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_central_login_sends_an_approved_user_to_the_panel_allowed_by_their_role(): void
+    {
+        $user = $this->createApprovedSalesUser();
+
+        $this->post('/iniciar-sesion', [
+            'identity' => 'alexverg',
+            'password' => 'secure-password',
+        ])
+            ->assertRedirectToRoute('filament.cotizacion.home');
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_central_login_accepts_email_and_routes_an_administrator_to_the_admin_panel(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $user = User::factory()->create([
+            'username' => 'adminone',
+            'email' => 'adminone@juseci.com',
+            'password' => 'secure-password',
+        ]);
+        $user->assignRole('catalog_manager');
+
+        $this->post('/iniciar-sesion', [
+            'identity' => 'adminone@juseci.com',
+            'password' => 'secure-password',
+        ])
+            ->assertRedirectToRoute('filament.administracion.home');
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_central_login_explains_pending_approval_without_authenticating_the_user(): void
+    {
+        $user = User::factory()->create([
+            'username' => 'alexverg',
+            'email' => 'alexverg@juseci.com',
+            'is_approved' => false,
+            'password' => 'secure-password',
+        ]);
+
+        $this->from('/iniciar-sesion')->post('/iniciar-sesion', [
+            'identity' => 'alexverg',
+            'password' => 'secure-password',
+        ])
+            ->assertRedirect('/iniciar-sesion')
+            ->assertSessionHasErrors([
+                'identity' => 'Tu solicitud está pendiente. Espera a que un administrador active tu usuario.',
+            ]);
+
+        $this->assertGuest();
+    }
+
+    public function test_central_login_rejects_an_approved_user_without_panel_access(): void
+    {
+        User::factory()->create([
+            'username' => 'alexverg',
+            'email' => 'alexverg@juseci.com',
+            'password' => 'secure-password',
+        ]);
+
+        $this->from('/iniciar-sesion')->post('/iniciar-sesion', [
+            'identity' => 'alexverg',
+            'password' => 'secure-password',
+        ])
+            ->assertRedirect('/iniciar-sesion')
+            ->assertSessionHasErrors([
+                'identity' => 'Tu usuario no tiene un rol con acceso asignado. Solicita permisos a un administrador.',
+            ]);
+
+        $this->assertGuest();
+    }
+
+    public function test_central_login_rejects_an_incorrect_password(): void
+    {
+        User::factory()->create([
+            'username' => 'alexverg',
+            'email' => 'alexverg@juseci.com',
+            'password' => 'secure-password',
+        ]);
+
+        $this->from('/iniciar-sesion')->post('/iniciar-sesion', [
+            'identity' => 'alexverg',
+            'password' => 'incorrect-password',
+        ])
+            ->assertRedirect('/iniciar-sesion')
+            ->assertSessionHasErrors([
+                'identity' => 'El usuario o la contraseña no son correctos.',
+            ]);
+
+        $this->assertGuest();
+    }
+
+    public function test_user_with_quotation_access_gets_a_clear_denial_from_administration(): void
+    {
+        $user = $this->createApprovedSalesUser();
+
+        $this->actingAs($user)
+            ->get('/administracion/clientes/crear')
+            ->assertForbidden()
+            ->assertSeeText('Acceso denegado')
+            ->assertSeeText('Solicita a un administrador');
     }
 
     public function test_pending_user_cannot_access_an_authenticated_panel(): void

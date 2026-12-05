@@ -1,14 +1,18 @@
 <?php
 
+use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\QuotationExportController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
-Route::get('/registro/sugerencias', [RegistrationController::class, 'suggestions'])
-    ->middleware('throttle:30,1')
-    ->name('registration.suggestions');
+Route::get('/iniciar-sesion', [LoginController::class, 'create'])
+    ->name('login');
+Route::post('/iniciar-sesion', [LoginController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('login.store');
+
 Route::get('/registro', [RegistrationController::class, 'create'])
     ->name('registration.create');
 Route::post('/registro', [RegistrationController::class, 'store'])
