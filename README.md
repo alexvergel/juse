@@ -1,52 +1,132 @@
-# JUSE Sistema Centralizado
+# ORBIT — Operaciones, Reportes y Base Integral de Trabajo
 
-Sistema interno de JUSE Consultoría Integral para administrar empresas atendidas, catálogo maestro y operaciones comerciales.
+ORBIT es el sistema de JUSE Consultoría Integral para administrar empresas atendidas, el catálogo maestro y las operaciones comerciales. El repositorio del proyecto se llama `juse`.
 
-## Requisitos para desarrollo local
+## Instalación local en Windows
 
-- PHP 8.3+ con `ctype`, `curl`, `dom`, `fileinfo`, `mbstring`, `openssl`, `pdo_mysql`, `tokenizer`, `xml`, `intl`, `zip` y `gd`.
-- Composer 2.
-- MariaDB o MySQL.
-- Node.js LTS y npm.
-- Git.
+### 1. Instala los programas necesarios
 
-Laragon o XAMPP pueden facilitar PHP y MariaDB en Windows; no son requisitos del framework. Laravel, Filament y los paquetes PHP se instalan localmente por Composer.
+Descárgalos de sus sitios oficiales:
 
-## Primera instalación
+- [XAMPP para Windows](https://www.apachefriends.org/download.html) — incluye PHP, MariaDB y phpMyAdmin. Instala una versión que incluya PHP 8.3 o posterior.
+- [Composer para Windows](https://getcomposer.org/Composer-Setup.exe) — instalador oficial de Composer 2.
+- [Node.js LTS](https://nodejs.org/en/download) — incluye npm.
+- [Git para Windows](https://git-scm.com/download/win).
 
-Después de clonar el repositorio, desde su carpeta:
+El proyecto requiere PHP 8.3 o posterior con las extensiones `ctype`, `curl`, `dom`, `fileinfo`, `mbstring`, `openssl`, `pdo_mysql`, `tokenizer`, `xml`, `intl`, `zip` y `gd`; Composer 2; Node.js LTS con npm; y MySQL o MariaDB.
+
+Git, Composer y Node.js deben quedar disponibles desde PowerShell. Cierra y vuelve a abrir PowerShell después de instalarlos para que se actualice el `PATH`.
+
+### 2. Configura PHP de XAMPP antes de instalar Composer
+
+Composer usa el PHP disponible en la terminal. Confirma que corresponde a XAMPP:
 
 ```powershell
+where.exe php
+php -v
+php --ini
+```
+
+La ruta del ejecutable debe ser similar a `C:\xampp\php\php.exe` y `php --ini` debe mostrar `C:\xampp\php\php.ini`. Si aparece otra instalación de PHP, corrige el `PATH` o la selección de PHP del instalador de Composer antes de continuar.
+
+Abre `C:\xampp\php\php.ini` con un editor de texto. Busca estas directivas y, si tienen `;` al inicio, quítalo para habilitarlas:
+
+```ini
+extension=intl
+extension=zip
+extension=gd
+```
+
+Guarda el archivo y cierra todas las ventanas de PowerShell; abre una nueva para que PHP vuelva a cargar la configuración. Comprueba que las tres extensiones estén activas:
+
+```powershell
+php --ini
+php -m | Select-String -Pattern '^(intl|zip|gd)$'
+```
+
+El segundo comando debe mostrar `intl`, `zip` y `gd`. Si falta alguna, revisa que editaste el `php.ini` que indica `php --ini` y que la línea no siga comentada. Estas extensiones deben estar habilitadas antes de ejecutar `composer install`.
+
+### 3. Clona el proyecto e instala las dependencias
+
+Clona el repositorio y entra en su carpeta (reemplaza la URL por la dirección del repositorio):
+
+```powershell
+git clone https://github.com/alexvergel/juse.git
+cd juse
+```
+
+Desde la raíz del proyecto, prepara el archivo de entorno e instala las dependencias PHP y JavaScript:
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 composer install
-Copy-Item .env.example .env
-php artisan key:generate
 npm ci
+```
+
+Si `composer install` informa que falta `intl`, `zip` o `gd`, vuelve al paso 2 y verifica que PowerShell esté usando el PHP de XAMPP con las extensiones habilitadas.
+
+### 4. Crea y configura la base de datos
+
+En el **XAMPP Control Panel**, inicia **MySQL** (Apache también si vas a usar phpMyAdmin). Crea una base de datos llamada `juse_system`, por ejemplo, desde la pestaña SQL de phpMyAdmin:
+
+```sql
+CREATE DATABASE juse_system CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+Abre `.env` en la raíz del proyecto y ajusta la conexión si tu instalación usa otros datos. Para la configuración predeterminada de XAMPP suele ser:
+
+```dotenv
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=juse_system
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Genera la clave de la aplicación, crea las tablas y datos iniciales, enlaza el almacenamiento y compila los recursos del frontend:
+
+```powershell
+php artisan key:generate
+php artisan migrate --seed
+php artisan storage:link
 npm run build
 ```
 
-Crea la base de datos configurada en `.env` (por defecto `juse_system`) y ajusta usuario/contraseña para tu instalación local. Luego:
+### 5. Inicia el proyecto
+
+En una terminal, desde la carpeta del proyecto, ejecuta:
 
 ```powershell
-php artisan migrate --seed
-php artisan storage:link
+php artisan serve
 ```
 
-Inicia el servidor con `php artisan serve` y abre `http://127.0.0.1:8000/cotizacion`.
+En otra terminal, inicia Vite para compilar los cambios del frontend mientras desarrollas:
 
-Si ya existe el usuario con el que iniciarás sesión, no vuelvas a crearlo. Inicia Tinker y asígnale el rol inicial después de migrar y sembrar permisos:
+```powershell
+npm run dev
+```
+
+Deja ambas terminales abiertas y visita [http://127.0.0.1:8000/cotizacion](http://127.0.0.1:8000/cotizacion).
+
+Si prefieres no mantener Vite ejecutándose, usa `npm run build` cada vez que cambies los recursos del frontend.
+
+### Asignar acceso de administrador
+
+Si ya existe el usuario con el que iniciarás sesión, no vuelvas a crearlo. Después de migrar y sembrar los permisos, abre Tinker:
 
 ```powershell
 php artisan tinker
 ```
 
-En la consola interactiva de Tinker:
+En la consola interactiva, asigna el rol a tu usuario existente:
 
 ```php
 $user = App\Models\User::where('email', 'tu-correo@example.com')->firstOrFail();
 $user->assignRole('super_admin');
 ```
 
-Solo asigna `super_admin` a cuentas internas autorizadas. Para una base local de desarrollo, puedes hacerlo a tu usuario existente; no agregues una cuenta con contraseña al repositorio.
+Asigna `super_admin` únicamente a cuentas internas autorizadas. No agregues cuentas ni contraseñas al repositorio.
 
 Cada desarrollador usa su propio `.env`; nunca se comparte ni se sube a Git.
 
