@@ -52,6 +52,8 @@ class ExampleTest extends TestCase
             ->assertSee('data-orbit-system', false)
             ->assertSee('data-orbit-tracks', false)
             ->assertSee('data-orbit-draggable', false)
+            ->assertSee('draggable="false"', false)
+            ->assertSee('data-orbit-cursor-trail', false)
             ->assertSee('aria-describedby="orbit-interaction-help"', false)
             ->assertDontSee('data-orbit-motion-toggle', false)
             ->assertDontSee('orbit-intro', false)

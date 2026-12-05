@@ -13,6 +13,7 @@ use App\Models\MasterProduct;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
+use Filament\Tables\Table;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -280,16 +281,23 @@ class ValuationWorkflowTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole('super_admin');
 
-        $this->actingAs($user)
-            ->get('/cotizacion/clientes?empresa='.$selectedCompany->getKey())
-            ->assertOk()
-            ->assertSeeText($selectedClient->masterClient->legal_name)
-            ->assertDontSeeText($otherClient->masterClient->legal_name);
+        Table::configureUsing(
+            static function (Table $table): void {
+                $table->lazyLoaded(false);
+            },
+            function () use ($user, $selectedCompany, $selectedClient, $otherClient, $selectedProduct, $otherProduct): void {
+                $this->actingAs($user)
+                    ->get('/cotizacion/clientes?empresa='.$selectedCompany->getKey())
+                    ->assertOk()
+                    ->assertSeeText($selectedClient->masterClient->legal_name)
+                    ->assertDontSeeText($otherClient->masterClient->legal_name);
 
-        $this->get('/cotizacion/productos?empresa='.$selectedCompany->getKey())
-            ->assertOk()
-            ->assertSeeText($selectedProduct->masterProduct->code)
-            ->assertDontSeeText($otherProduct->masterProduct->code);
+                $this->get('/cotizacion/productos?empresa='.$selectedCompany->getKey())
+                    ->assertOk()
+                    ->assertSeeText($selectedProduct->masterProduct->code)
+                    ->assertDontSeeText($otherProduct->masterProduct->code);
+            },
+        );
     }
 
     private function createCompany(string $name): Company

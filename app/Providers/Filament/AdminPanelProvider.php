@@ -17,6 +17,8 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Icons\Heroicon;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -33,6 +35,12 @@ class AdminPanelProvider extends PanelProvider
             ->id('cotizacion')
             ->path('cotizacion')
             ->viteTheme('resources/css/filament/admin/theme.css')
+            ->font('Instrument Sans')
+            ->spa()
+            ->spaUrlExceptions(fn (): array => [route('home')])
+            ->topbar(false)
+            ->themeSwitcher(false)
+            ->collapsibleNavigationGroups(false)
             ->login()
             ->loginRouteSlug('iniciar-sesion')
             ->brandLogo(fn () => view('filament.brand-logo'))
@@ -63,6 +71,18 @@ class AdminPanelProvider extends PanelProvider
                     ->sort(1),
             ])
             ->userMenu(position: UserMenuPosition::Sidebar)
+            ->renderHook(
+                PanelsRenderHook::HEAD_START,
+                fn (): View => view('components.theme-bootstrap'),
+            )
+            ->renderHook(
+                PanelsRenderHook::SIDEBAR_FOOTER,
+                fn (): View => view('filament.components.theme-toggle'),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): View => view('filament.components.skeleton-navigation'),
+            )
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

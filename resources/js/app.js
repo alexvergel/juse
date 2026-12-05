@@ -1,33 +1,65 @@
-const root = document.documentElement;
-const themeToggle = document.querySelector('[data-theme-toggle]');
-const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-
-function updateThemeToggle() {
-    const isDark = root.classList.contains('dark');
-    themeColorMeta?.setAttribute('content', isDark ? '#071321' : '#edf4fa');
-
-    if (themeToggle instanceof HTMLButtonElement) {
-        themeToggle.setAttribute('aria-pressed', String(isDark));
-        themeToggle.setAttribute('aria-label', isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
-
-        themeToggle.querySelector('[data-theme-icon="sun"]')?.classList.toggle('hidden', !isDark);
-        themeToggle.querySelector('[data-theme-icon="moon"]')?.classList.toggle('hidden', isDark);
-    }
-}
-
-updateThemeToggle();
-
-themeToggle?.addEventListener('click', () => {
-    const isDark = root.classList.toggle('dark');
-
-    localStorage.setItem('orbit-theme', isDark ? 'dark' : 'light');
-    updateThemeToggle();
-});
-
 const orbitSystem = document.querySelector('[data-orbit-system]');
 const orbitTracks = orbitSystem?.querySelector('[data-orbit-tracks]');
 const orbitMotionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+const orbitCursorTrail = document.querySelector('[data-orbit-cursor-trail]');
+const orbitCursorCapability = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
 let orbitIsVisible = true;
+
+if (orbitCursorTrail instanceof HTMLElement) {
+    let cursorX = 0;
+    let cursorY = 0;
+    let targetX = 0;
+    let targetY = 0;
+    let cursorAnimationFrame = 0;
+
+    const hideCursorTrail = () => {
+        orbitCursorTrail.classList.remove('is-visible');
+    };
+
+    const animateCursorTrail = () => {
+        const distanceX = targetX - cursorX;
+        const distanceY = targetY - cursorY;
+
+        cursorX += distanceX * 0.28;
+        cursorY += distanceY * 0.28;
+        orbitCursorTrail.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0) rotate(${Math.atan2(distanceY, distanceX)}rad)`;
+
+        if (Math.hypot(distanceX, distanceY) > 0.1) {
+            cursorAnimationFrame = window.requestAnimationFrame(animateCursorTrail);
+            return;
+        }
+
+        cursorAnimationFrame = 0;
+    };
+
+    window.addEventListener('pointermove', (event) => {
+        if (event.pointerType !== 'mouse' || !orbitCursorCapability.matches || orbitMotionPreference.matches) {
+            return;
+        }
+
+        targetX = event.clientX;
+        targetY = event.clientY;
+
+        if (!orbitCursorTrail.classList.contains('is-visible')) {
+            cursorX = targetX;
+            cursorY = targetY;
+            orbitCursorTrail.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0)`;
+            orbitCursorTrail.classList.add('is-visible');
+        }
+
+        if (cursorAnimationFrame === 0) {
+            cursorAnimationFrame = window.requestAnimationFrame(animateCursorTrail);
+        }
+    });
+
+    document.documentElement.addEventListener('pointerleave', hideCursorTrail);
+    window.addEventListener('blur', hideCursorTrail);
+    orbitMotionPreference.addEventListener('change', () => {
+        if (orbitMotionPreference.matches) {
+            hideCursorTrail();
+        }
+    });
+}
 
 function updateOrbitMotion() {
     const isPaused = orbitMotionPreference.matches || document.hidden || !orbitIsVisible;
@@ -142,6 +174,11 @@ if (orbitSystem instanceof HTMLElement) {
 
             const planetBounds = planet.getBoundingClientRect();
             const systemBounds = orbitSystem.getBoundingClientRect();
+            const viewport = window.visualViewport;
+            const viewportLeft = viewport?.offsetLeft ?? 0;
+            const viewportTop = viewport?.offsetTop ?? 0;
+            const viewportRight = viewportLeft + (viewport?.width ?? document.documentElement.clientWidth);
+            const viewportBottom = viewportTop + (viewport?.height ?? document.documentElement.clientHeight);
 
             activePlanetDrag = {
                 pointerId: event.pointerId,
@@ -149,10 +186,10 @@ if (orbitSystem instanceof HTMLElement) {
                 startY: event.clientY,
                 startOffsetX: Number.parseFloat(planet.style.getPropertyValue('--drag-x')) || 0,
                 startOffsetY: Number.parseFloat(planet.style.getPropertyValue('--drag-y')) || 0,
-                minDeltaX: systemBounds.left - planetBounds.left,
-                maxDeltaX: systemBounds.right - planetBounds.right,
-                minDeltaY: systemBounds.top - planetBounds.top,
-                maxDeltaY: systemBounds.bottom - planetBounds.bottom,
+                minDeltaX: Math.max(systemBounds.left, viewportLeft) - planetBounds.left,
+                maxDeltaX: Math.min(systemBounds.right, viewportRight) - planetBounds.right,
+                minDeltaY: Math.max(systemBounds.top, viewportTop) - planetBounds.top,
+                maxDeltaY: Math.min(systemBounds.bottom, viewportBottom) - planetBounds.bottom,
                 moved: false,
             };
 

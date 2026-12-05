@@ -23,7 +23,7 @@ class CompanyMembershipResource extends Resource
 
     protected static ?string $slug = 'accesos-empresas';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
 
     protected static ?string $navigationLabel = 'Accesos a empresas';
 

@@ -20,7 +20,7 @@ class AreaResource extends Resource
 
     protected static ?string $slug = 'areas';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSquares2x2;
 
     protected static ?string $navigationLabel = 'Áreas';
 

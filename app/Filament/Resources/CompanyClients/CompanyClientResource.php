@@ -23,7 +23,7 @@ class CompanyClientResource extends Resource
 
     protected static ?string $slug = 'clientes';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
     protected static ?string $navigationLabel = 'Clientes';
 

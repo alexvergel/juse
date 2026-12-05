@@ -7,12 +7,7 @@
     <meta name="theme-color" content="#071321">
     <title>ORBIT | Operaciones, Reportes y Base Integral de Trabajo</title>
 
-    <script>
-        const savedTheme = localStorage.getItem('orbit-theme');
-        if (savedTheme !== 'light') {
-            document.documentElement.classList.add('dark');
-        }
-    </script>
+    @include('components.theme-bootstrap')
 
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -101,6 +96,7 @@
                         href="{{ auth()->check() ? route('filament.cotizacion.home') : route('filament.cotizacion.auth.login') }}"
                         data-orbit-navigation
                         data-orbit-draggable
+                        draggable="false"
                         data-orbit-label="Abriendo Cotización"
                         aria-label="Abrir Cotización"
                         class="orbit-planet orbit-planet--quotation"
@@ -128,6 +124,7 @@
                             href="{{ auth()->check() ? route('filament.administracion.home') : route('filament.administracion.auth.login') }}"
                             data-orbit-navigation
                             data-orbit-draggable
+                            draggable="false"
                             data-orbit-label="Abriendo Administración"
                             aria-label="Abrir Administración"
                             class="orbit-planet orbit-planet--administration"
@@ -154,6 +151,8 @@
             </section>
         </main>
     </div>
+
+    <span class="orbit-cursor-trail" data-orbit-cursor-trail aria-hidden="true"></span>
 
     <div class="orbit-loading-screen" data-orbit-loading-screen aria-hidden="true">
         <div class="orbit-loading-panel" role="status" aria-live="polite">

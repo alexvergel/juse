@@ -20,7 +20,7 @@ class MasterProductResource extends Resource
 
     protected static ?string $slug = 'productos-maestros';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
 
     protected static ?string $navigationLabel = 'Productos y repuestos';
 

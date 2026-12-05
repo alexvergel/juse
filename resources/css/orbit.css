@@ -360,6 +360,58 @@ html:not(.dark) {
     left: 1%;
 }
 
+.orbit-cursor-trail {
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 140ms var(--orbit-ease);
+}
+
+.orbit-cursor-trail::before,
+.orbit-cursor-trail::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    content: "";
+}
+
+.orbit-cursor-trail::before {
+    width: 2.5rem;
+    height: 2px;
+    transform: translate(-100%, -50%);
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, rgb(111 218 255 / 12%), rgb(111 218 255 / 72%));
+}
+
+.orbit-cursor-trail::after {
+    width: 6px;
+    height: 6px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: #d7f6ff;
+    box-shadow: 0 0 12px 3px rgb(75 203 255 / 62%);
+}
+
+html:not(.dark) .orbit-cursor-trail::before {
+    background: linear-gradient(90deg, transparent, rgb(8 120 158 / 8%), rgb(8 120 158 / 50%));
+}
+
+html:not(.dark) .orbit-cursor-trail::after {
+    background: #08789e;
+    box-shadow: 0 0 12px 3px rgb(8 120 158 / 38%);
+}
+
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .orbit-cursor-trail.is-visible {
+        opacity: 0.85;
+    }
+}
+
 @media (hover: hover) and (pointer: fine) {
     .orbit-planet:hover .orbit-planet__surface {
         transform: translateY(-2px);
@@ -810,6 +862,10 @@ html:not(.dark) .orbit-loading-line {
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
+    }
+
+    .orbit-cursor-trail {
+        display: none;
     }
 
     .orbit-skip-link,

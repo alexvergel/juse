@@ -21,7 +21,7 @@ class RoleResource extends Resource
 
     protected static ?string $slug = 'roles';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
     protected static ?string $navigationLabel = 'Roles';
 

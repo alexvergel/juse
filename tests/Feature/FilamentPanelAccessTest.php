@@ -41,6 +41,7 @@ class FilamentPanelAccessTest extends TestCase
         $this->get('/cotizacion/reportes')->assertOk();
         $this->get('/cotizacion/clientes')
             ->assertOk()
+            ->assertSee('fi-ta fi-loading', false)
             ->assertSeeText('Volver a ORBIT')
             ->assertDontSeeText('Inicio');
         $this->get('/cotizacion/company-clients')->assertNotFound();
@@ -52,6 +53,71 @@ class FilamentPanelAccessTest extends TestCase
         $this->get('/cotizacion/productos-maestros/crear')->assertNotFound();
         $this->get('/cotizacion/login')->assertNotFound();
         $this->get('/admin')->assertNotFound();
+    }
+
+    public function test_administration_tables_render_a_skeleton_before_loading_records(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $this->actingAs($user);
+
+        $this->get('/administracion/areas')
+            ->assertOk()
+            ->assertSee('data-filament-navigation-skeleton', false)
+            ->assertSee('fi-ta fi-loading', false)
+            ->assertSee('x-intersect.once="$wire.loadTable()"', false)
+            ->assertSee('wire:loading.class.delay', false);
+    }
+
+    public function test_commercial_reports_include_the_shared_navigation_skeleton(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $this->actingAs($user);
+
+        $this->get('/cotizacion/reportes')
+            ->assertOk()
+            ->assertSee('data-filament-navigation-skeleton', false)
+            ->assertSeeText('Cargando vista.')
+            ->assertSee('screen === \'detail\'', false);
+    }
+
+    public function test_both_panels_keep_navigation_and_share_the_content_only_theme_shell(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $this->actingAs($user);
+
+        foreach ([
+            '/cotizacion/clientes' => 'cotizacion',
+            '/administracion/areas' => 'administracion',
+        ] as $path => $panelPrefix) {
+            $this->get($path)
+                ->assertOk()
+                ->assertSee('wire:navigate', false)
+                ->assertSee('data-theme-toggle', false)
+                ->assertSee('data-filament-navigation-skeleton', false)
+                ->assertSee('data-panel-prefix="'.$panelPrefix.'"', false)
+                ->assertDontSee('fi-topbar', false)
+                ->assertDontSee('fi-theme-switcher', false)
+                ->assertDontSee('fi-sidebar-group-collapse-btn', false)
+                ->assertDontSee('CONSULTORÍA INTEGRAL')
+                ->assertDontSee('hidden w-[15rem] shrink-0 border-r', false)
+                ->assertDontSee('h-16 shrink-0 items-center justify-between', false);
+        }
+    }
+
+    public function test_panel_login_pages_render_the_shared_theme_toggle(): void
+    {
+        foreach (['/cotizacion/iniciar-sesion', '/administracion/iniciar-sesion'] as $path) {
+            $this->get($path)
+                ->assertOk()
+                ->assertSee('data-theme-toggle', false)
+                ->assertSeeText('CONSULTORÍA INTEGRAL');
+        }
     }
 
     public function test_cotizacion_role_can_view_clients_but_not_create_or_edit_them(): void

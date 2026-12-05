@@ -16,6 +16,7 @@ use App\Policies\CompanyProductPolicy;
 use App\Policies\MasterProductPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\UserPolicy;
+use Filament\Tables\Table;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -41,5 +42,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(MasterProduct::class, MasterProductPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
         Gate::policy(User::class, UserPolicy::class);
+
+        Table::configureUsing(static function (Table $table): void {
+            $table
+                ->lazyLoaded()
+                ->loadingSkeleton();
+        });
     }
 }

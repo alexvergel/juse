@@ -23,7 +23,7 @@ class CompanyResource extends Resource
 
     protected static ?string $slug = 'empresas';
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice;
 
     protected static ?string $navigationLabel = 'Empresas atendidas';
 
