@@ -1,43 +1,70 @@
 <svg xmlns="http://www.w3.org/2000/svg"
      viewBox="0 0 1254 1254"
      role="img"
-     aria-label="JUSE">
+     aria-label="JUSE"
+     shape-rendering="geometricPrecision">
   <style>
-    .main { fill: #2C495D; }
-    .accent { fill: #01AEF7; }
+    :root {
+      --color-principal: #2C495D;
+      --color-secundario: #01AEF7;
+      --velocidad: 24s;
+    }
 
     @media (prefers-color-scheme: dark) {
-      .main { fill: #FFFFFF; }
-      .accent { fill: #6FDBFF; }
+      :root {
+        --color-principal: #FFFFFF;
+        --color-secundario: #6FDBFF;
+      }
+    }
+
+    .principal { fill: var(--color-principal); }
+    .secundario { fill: var(--color-secundario); }
+
+    .aros {
+      transform-box: view-box;
+      transform-origin: 50% 50%;
+      animation: none;
+    }
+
+    svg:target .aros,
+    svg:has(#animado:target) .aros {
+      animation: rotacion var(--velocidad) linear infinite;
+    }
+
+    @keyframes rotacion {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .aros { animation: none !important; }
     }
   </style>
 
-  <!-- Segmento circular izquierdo -->
-  <path class="main"
-        d="M 476.352 1106.934
-           A 505 505 0 0 1 720.359 128.278
-           L 661.826 191.652
-           A 434 434 0 0 0 533.766 1048.516
-           Z"/>
+  <g id="animado"></g>
 
-  <!-- Segmento circular celeste -->
-  <path class="accent"
-        d="M 754.704 136.207
-           A 505 505 0 0 1 1122.783 702.999
-           L 1034.355 765.297
-           A 434 434 0 0 0 699.363 196.593
-           Z"/>
+  <g class="aros">
+    <path class="principal"
+          d="M 476.352 1106.934
+             A 505 505 0 0 1 720.359 128.278
+             L 661.826 191.652
+             A 434 434 0 0 0 533.766 1048.516
+             Z"/>
+    <path class="secundario"
+          d="M 754.704 136.207
+             A 505 505 0 0 1 1122.783 702.999
+             L 1034.355 765.297
+             A 434 434 0 0 0 699.363 196.593
+             Z"/>
+    <path class="principal"
+          d="M 1113.999 746.171
+             A 505 505 0 0 1 763.197 1109.437
+             L 765.297 1034.355
+             A 434 434 0 0 0 1014.077 814.253
+             Z"/>
+  </g>
 
-  <!-- Segmento circular inferior derecho -->
-  <path class="main"
-        d="M 1113.999 746.171
-           A 505 505 0 0 1 763.197 1109.437
-           L 765.297 1034.355
-           A 434 434 0 0 0 1014.077 814.253
-           Z"/>
-
-  <!-- Letra J -->
-  <path class="main"
+  <path class="principal"
         d="M 675 366
            H 837
            V 746
@@ -53,5 +80,4 @@
            H 640
            Q 675 765 675 730
            Z"/>
-
 </svg>

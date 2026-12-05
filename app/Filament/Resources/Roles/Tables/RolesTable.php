@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Roles\Tables;
 
+use App\Models\Role;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -14,6 +15,7 @@ class RolesTable
             ->columns([
                 TextColumn::make('name')
                     ->label('Rol')
+                    ->formatStateUsing(fn (string $state, Role $record): string => $record->display_name)
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('area.nombre')

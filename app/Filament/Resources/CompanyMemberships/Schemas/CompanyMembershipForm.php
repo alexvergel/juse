@@ -63,8 +63,8 @@ class CompanyMembershipForm
                     )
                     ->getOptionLabelFromRecordUsing(
                         fn (Role $record): string => $record->area === null
-                            ? $record->name
-                            : "{$record->area->nombre} · {$record->name}",
+                            ? $record->display_name
+                            : "{$record->area->nombre} · {$record->display_name}",
                     )
                     ->searchable()
                     ->preload()

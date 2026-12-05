@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\Login;
 use App\Filament\Pages\CommercialReports;
 use App\Filament\Resources\CompanyClients\CompanyClientReadOnlyResource;
 use App\Filament\Resources\CompanyProducts\CompanyProductResource;
@@ -34,6 +35,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('cotizacion')
             ->path('cotizacion')
+            ->favicon(asset('images/orbit-mark.svg'))
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->font('Instrument Sans')
             ->spa()
@@ -41,7 +43,7 @@ class AdminPanelProvider extends PanelProvider
             ->topbar(false)
             ->themeSwitcher(false)
             ->collapsibleNavigationGroups(false)
-            ->login()
+            ->login(Login::class)
             ->loginRouteSlug('iniciar-sesion')
             ->brandLogo(fn () => view('filament.brand-logo'))
             ->brandLogoHeight('2.25rem')
@@ -74,6 +76,10 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
                 fn (): View => view('components.theme-bootstrap'),
+            )
+            ->renderHook(
+                PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
+                fn (): View => view('filament.auth.registration-link'),
             )
             ->renderHook(
                 PanelsRenderHook::SIDEBAR_FOOTER,

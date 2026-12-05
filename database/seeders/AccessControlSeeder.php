@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Area;
 use App\Models\Role;
+use App\Services\PermissionCatalog;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -31,23 +32,7 @@ class AccessControlSeeder extends Seeder
             );
         }
 
-        $permissions = [
-            'companies.view',
-            'companies.create',
-            'companies.update',
-            'companies.users.manage',
-            'catalog.view',
-            'catalog.manage',
-            'company_catalog.view',
-            'company_catalog.manage',
-            'clients.view',
-            'clients.manage',
-            'valuations.view',
-            'valuations.create',
-            'valuations.unlock',
-        ];
-
-        foreach ($permissions as $permission) {
+        foreach (PermissionCatalog::names() as $permission) {
             Permission::firstOrCreate([
                 'name' => $permission,
                 'guard_name' => 'web',
@@ -62,34 +47,38 @@ class AccessControlSeeder extends Seeder
             'name' => 'super_admin',
             'guard_name' => 'web',
         ]);
-        $superAdmin->syncPermissions($allPermissions);
+        $superAdmin->givePermissionTo($allPermissions);
 
         $catalogManager = Role::firstOrCreate([
             'name' => 'catalog_manager',
             'guard_name' => 'web',
         ]);
-        $catalogManager->syncPermissions([
-            'catalog.view',
-            'catalog.manage',
-        ]);
+        if ($catalogManager->wasRecentlyCreated) {
+            $catalogManager->syncPermissions([
+                'catalog.view',
+                'catalog.manage',
+            ]);
+        }
 
         $companyAdmin = Role::firstOrCreate([
             'name' => 'admin_empresa',
             'guard_name' => 'web',
         ]);
-        $companyAdmin->syncPermissions([
-            'companies.view',
-            'companies.update',
-            'companies.users.manage',
-            'catalog.view',
-            'company_catalog.view',
-            'company_catalog.manage',
-            'clients.view',
-            'clients.manage',
-            'valuations.view',
-            'valuations.create',
-            'valuations.unlock',
-        ]);
+        if ($companyAdmin->wasRecentlyCreated) {
+            $companyAdmin->syncPermissions([
+                'companies.view',
+                'companies.update',
+                'companies.users.manage',
+                'catalog.view',
+                'company_catalog.view',
+                'company_catalog.manage',
+                'clients.view',
+                'clients.manage',
+                'valuations.view',
+                'valuations.create',
+                'valuations.unlock',
+            ]);
+        }
 
         $rolePermissions = [
             'ventas' => [
@@ -125,18 +114,22 @@ class AccessControlSeeder extends Seeder
                 'name' => $roleName,
                 'guard_name' => 'web',
             ]);
-            $role->syncPermissions($rolePermissionNames);
+            if ($role->wasRecentlyCreated) {
+                $role->syncPermissions($rolePermissionNames);
+            }
         }
 
         $readOnly = Role::firstOrCreate([
             'name' => 'solo_lectura',
             'guard_name' => 'web',
         ]);
-        $readOnly->syncPermissions([
-            'companies.view',
-            'catalog.view',
-            'company_catalog.view',
-        ]);
+        if ($readOnly->wasRecentlyCreated) {
+            $readOnly->syncPermissions([
+                'companies.view',
+                'catalog.view',
+                'company_catalog.view',
+            ]);
+        }
 
         $roleAreas = [
             'super_admin' => 'Administración',
@@ -153,6 +146,7 @@ class AccessControlSeeder extends Seeder
             Role::query()
                 ->where('name', $roleName)
                 ->where('guard_name', 'web')
+                ->whereNull('area_id')
                 ->update([
                     'area_id' => Area::query()
                         ->where('nombre', $areaName)

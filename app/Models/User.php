@@ -11,23 +11,36 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'username', 'first_names', 'paternal_surname', 'maternal_surname'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, LogsActivity, Notifiable;
+    use HasFactory, HasRoles, LogsActivity, Notifiable, SoftDeletes;
+
+    protected $attributes = [
+        'is_approved' => true,
+    ];
 
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'email'])
+            ->logOnly([
+                'name',
+                'email',
+                'username',
+                'first_names',
+                'paternal_surname',
+                'maternal_surname',
+                'is_approved',
+            ])
             ->logOnlyDirty();
     }
 
@@ -100,6 +113,10 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
+        if (! $this->is_approved) {
+            return false;
+        }
+
         return match ($panel->getId()) {
             'administracion' => $this->hasRole('super_admin')
                 || $this->hasRole('catalog_manager'),
@@ -129,6 +146,7 @@ class User extends Authenticatable implements FilamentUser
     {
         return [
             'email_verified_at' => 'datetime',
+            'is_approved' => 'boolean',
             'password' => 'hashed',
         ];
     }

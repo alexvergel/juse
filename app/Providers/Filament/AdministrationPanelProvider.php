@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\Login;
 use App\Filament\Resources\Areas\AreaResource;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Filament\Resources\CompanyClients\CompanyClientResource;
@@ -36,6 +37,7 @@ class AdministrationPanelProvider extends PanelProvider
         return $panel
             ->id('administracion')
             ->path('administracion')
+            ->favicon(asset('images/orbit-mark.svg'))
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->font('Instrument Sans')
             ->spa()
@@ -43,8 +45,9 @@ class AdministrationPanelProvider extends PanelProvider
             ->topbar(false)
             ->themeSwitcher(false)
             ->collapsibleNavigationGroups(false)
-            ->login()
+            ->login(Login::class)
             ->loginRouteSlug('iniciar-sesion')
+            ->databaseNotifications()
             ->brandLogo(fn () => view('filament.brand-logo'))
             ->brandLogoHeight('2.25rem')
             ->brandName('ORBIT · Administración')
@@ -79,6 +82,10 @@ class AdministrationPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
                 fn (): View => view('components.theme-bootstrap'),
+            )
+            ->renderHook(
+                PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
+                fn (): View => view('filament.auth.registration-link'),
             )
             ->renderHook(
                 PanelsRenderHook::SIDEBAR_FOOTER,

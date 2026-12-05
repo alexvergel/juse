@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="ORBIT reúne Operaciones, Reportes y Base Integral de Trabajo para las áreas de JUSE.">
     <meta name="theme-color" content="#071321">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/orbit-mark.svg') }}" sizes="any">
     <title>ORBIT | Operaciones, Reportes y Base Integral de Trabajo</title>
 
     @include('components.theme-bootstrap')
@@ -16,6 +17,8 @@
     <a class="orbit-skip-link" href="#contenido">Saltar al contenido</a>
 
     <div class="orbit-shell flex flex-col overflow-hidden">
+        <canvas class="orbit-starfield" data-orbit-starfield aria-hidden="true"></canvas>
+
         <header class="orbit-header">
             <a href="{{ route('home') }}" aria-label="ORBIT, inicio" class="orbit-brand">
                 <x-juse-mark alt="" class="orbit-brand__mark" />
@@ -30,6 +33,14 @@
                     <span class="orbit-environment__signal" aria-hidden="true"></span>
                     Entorno central
                 </span>
+                <a
+                    href="{{ route('registration.create') }}"
+                    aria-label="Solicitar acceso a ORBIT"
+                    class="orbit-access-link"
+                >
+                    <span class="orbit-access-link__full">Solicitar acceso</span>
+                    <span class="orbit-access-link__compact" aria-hidden="true">Registro</span>
+                </a>
                 <button
                     type="button"
                     data-theme-toggle
@@ -152,7 +163,10 @@
         </main>
     </div>
 
-    <span class="orbit-cursor-trail" data-orbit-cursor-trail aria-hidden="true"></span>
+    <span class="orbit-cursor" data-orbit-cursor aria-hidden="true">
+        <span class="orbit-cursor__ring"></span>
+        <span class="orbit-cursor__dot"></span>
+    </span>
 
     <div class="orbit-loading-screen" data-orbit-loading-screen aria-hidden="true">
         <div class="orbit-loading-panel" role="status" aria-live="polite">

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Permission\Models\Role as SpatieRole;
@@ -11,6 +12,35 @@ use Spatie\Permission\Models\Role as SpatieRole;
  */
 class Role extends SpatieRole
 {
+    public function isSystemRole(): bool
+    {
+        return in_array($this->name, [
+            'super_admin',
+            'catalog_manager',
+            'admin_empresa',
+            'ventas',
+            'compras',
+            'logistica',
+            'contador',
+            'solo_lectura',
+        ], true);
+    }
+
+    protected function displayName(): Attribute
+    {
+        return Attribute::get(fn (): string => match ($this->name) {
+            'super_admin' => 'Administrador principal',
+            'catalog_manager' => 'Administrador del catálogo',
+            'admin_empresa' => 'Administrador de empresa',
+            'ventas' => 'Ventas',
+            'compras' => 'Compras',
+            'logistica' => 'Logística',
+            'contador' => 'Contabilidad',
+            'solo_lectura' => 'Solo lectura',
+            default => $this->name,
+        });
+    }
+
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class);

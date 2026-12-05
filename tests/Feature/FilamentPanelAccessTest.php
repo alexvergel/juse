@@ -26,7 +26,7 @@ class FilamentPanelAccessTest extends TestCase
 
         $this->get('/cotizacion')
             ->assertRedirectToRoute('filament.cotizacion.resources.valorizaciones.index');
-        $this->get('/administracion/usuarios/crear')->assertOk();
+        $this->get('/administracion/usuarios/crear')->assertNotFound();
         $this->get('/administracion/empresas/crear')->assertOk();
         $this->get('/administracion/accesos-empresas/crear')->assertOk();
         $this->get('/administracion/areas')

@@ -4,13 +4,14 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Areas\Pages\CreateArea;
 use App\Filament\Resources\Roles\Pages\CreateRole;
-use App\Filament\Resources\Users\Pages\CreateUser;
+use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Area;
 use App\Models\Company;
 use App\Models\CompanyMembership;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -37,8 +38,10 @@ class FilamentAdministrationTest extends TestCase
         $this->get('/administracion/roles/crear')
             ->assertOk()
             ->assertSeeText('Nombre del rol')
-            ->assertSeeText('Permisos');
-        $this->get('/administracion/usuarios/crear')->assertOk();
+            ->assertSeeText('Permisos')
+            ->assertSeeText('Ver empresas')
+            ->assertSeeText('Desbloquear productos');
+        $this->get('/administracion/usuarios/crear')->assertNotFound();
     }
 
     public function test_super_admin_can_create_an_area_from_its_form(): void
@@ -64,7 +67,7 @@ class FilamentAdministrationTest extends TestCase
         ]);
     }
 
-    public function test_super_admin_can_create_a_user_from_the_administration_panel(): void
+    public function test_users_are_registered_by_employees_instead_of_created_by_administrators(): void
     {
         $this->seed(AccessControlSeeder::class);
         $user = User::factory()->create();
@@ -72,20 +75,47 @@ class FilamentAdministrationTest extends TestCase
         $this->actingAs($user);
         Filament::setCurrentPanel('administracion');
 
-        Livewire::test(CreateUser::class)
-            ->fillForm([
-                'name' => 'Nuevo trabajador',
-                'email' => 'nuevo.trabajador@example.test',
-                'password' => 'temporary-password',
+        $this->get('/administracion/usuarios/crear')->assertNotFound();
+        $this->get('/registro')->assertOk()->assertSeeText('Nombres completos');
+    }
+
+    public function test_super_admin_can_activate_a_pending_user_with_a_company_role(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $user = User::factory()->create([
+            'username' => 'alexverg',
+            'email' => 'alexverg@juseci.com',
+            'is_approved' => false,
+        ]);
+        $company = Company::query()->create(['legal_name' => 'Empresa habilitada']);
+        $role = Role::query()->where('name', 'ventas')->firstOrFail();
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(ListUsers::class)
+            ->callAction(TestAction::make('activate')->table($user), data: [
+                'company_id' => $company->getKey(),
+                'role_id' => $role->getKey(),
             ])
-            ->call('create')
-            ->assertHasNoFormErrors()
-            ->assertRedirect();
+            ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('users', [
-            'name' => 'Nuevo trabajador',
-            'email' => 'nuevo.trabajador@example.test',
+            'id' => $user->getKey(),
+            'is_approved' => true,
         ]);
+        $this->assertDatabaseHas('company_user', [
+            'user_id' => $user->getKey(),
+            'company_id' => $company->getKey(),
+            'role_id' => $role->getKey(),
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user->fresh())
+            ->get('/cotizacion')
+            ->assertRedirectToRoute('filament.cotizacion.resources.valorizaciones.index');
     }
 
     public function test_super_admin_can_create_a_role_with_an_area_and_permissions(): void
@@ -150,6 +180,30 @@ class FilamentAdministrationTest extends TestCase
         $this->assertSame(false, $salesRole->hasPermissionTo('clients.manage'));
     }
 
+    public function test_access_control_seeder_preserves_custom_role_permissions_and_area(): void
+    {
+        $customArea = Area::query()->create([
+            'nombre' => 'Área personalizada',
+            'descripcion' => 'Área definida por la administración.',
+        ]);
+        $this->seed(AccessControlSeeder::class);
+        $role = Role::query()->where('name', 'ventas')->firstOrFail();
+        $permission = Permission::findByName('clients.manage', 'web');
+        $role->syncPermissions([$permission]);
+        $role->update(['area_id' => $customArea->getKey()]);
+        $areaCount = Area::query()->count();
+
+        $this->seed(AccessControlSeeder::class);
+        $role->refresh();
+
+        $this->assertSame($customArea->getKey(), $role->getAttribute('area_id'));
+        $this->assertSame($areaCount, Area::query()->count());
+        $this->assertSame(
+            ['clients.manage'],
+            $role->permissions()->orderBy('name')->pluck('name')->all(),
+        );
+    }
+
     public function test_area_and_role_cannot_be_deleted_while_assigned(): void
     {
         $this->seed(AccessControlSeeder::class);
@@ -177,5 +231,76 @@ class FilamentAdministrationTest extends TestCase
 
         $this->assertSame(false, $admin->can('delete', $area));
         $this->assertSame(false, $admin->can('delete', $role));
+    }
+
+    public function test_super_admin_can_soft_delete_another_admin_after_confirming_their_password(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create(['password' => 'admin-password']);
+        $admin->assignRole('super_admin');
+        $target = User::factory()->create(['password' => 'target-password']);
+        $target->assignRole('super_admin');
+        $company = Company::query()->create(['legal_name' => 'Empresa con historial']);
+        $salesRole = Role::query()->where('name', 'ventas')->firstOrFail();
+
+        CompanyMembership::query()->create([
+            'company_id' => $company->getKey(),
+            'user_id' => $target->getKey(),
+            'role_id' => $salesRole->getKey(),
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(ListUsers::class)
+            ->callAction(TestAction::make('delete')->table($target), data: [
+                'confirmation_password' => 'target-password',
+            ])
+            ->assertHasNoFormErrors();
+
+        $this->assertSoftDeleted($target);
+        $this->assertDatabaseHas('company_user', [
+            'company_id' => $company->getKey(),
+            'user_id' => $target->getKey(),
+        ]);
+        $this->assertSame(1, User::query()->whereHas('roles', fn ($query) => $query
+            ->where('name', 'super_admin')
+            ->where('guard_name', 'web'))->count());
+    }
+
+    public function test_user_cannot_be_soft_deleted_with_an_incorrect_password(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $target = User::factory()->create(['password' => 'target-password']);
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(ListUsers::class)
+            ->callAction(TestAction::make('delete')->table($target), data: [
+                'confirmation_password' => 'wrong-password',
+            ])
+            ->assertHasFormErrors(['confirmation_password']);
+
+        $this->assertDatabaseHas('users', [
+            'id' => $target->getKey(),
+            'deleted_at' => null,
+        ]);
+    }
+
+    public function test_only_super_admin_can_delete_another_user_and_cannot_delete_themselves(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $otherAdmin = User::factory()->create();
+        $otherAdmin->assignRole('super_admin');
+        $user = User::factory()->create();
+
+        $this->assertFalse($admin->can('delete', $admin));
+        $this->assertTrue($admin->can('delete', $otherAdmin));
+        $this->assertFalse($user->can('delete', $otherAdmin));
     }
 }

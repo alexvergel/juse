@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Models\Role;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -36,6 +37,9 @@ class UserForm
                         modifyQueryUsing: fn (Builder $query) => $query
                             ->where('guard_name', 'web')
                             ->whereIn('name', ['super_admin', 'catalog_manager']),
+                    )
+                    ->getOptionLabelFromRecordUsing(
+                        fn (Role $record): string => $record->display_name,
                     )
                     ->multiple()
                     ->preload(),

@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\Roles\Schemas;
 
+use App\Models\Role;
+use App\Services\PermissionCatalog;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -18,6 +21,8 @@ class RoleForm
                     ->label('Nombre del rol')
                     ->required()
                     ->maxLength(125)
+                    ->disabled(fn (?Role $record): bool => $record?->isSystemRole() ?? false)
+                    ->helperText('Los nombres internos de roles predefinidos se mantienen para no afectar accesos existentes.')
                     ->unique(ignoreRecord: true),
                 Select::make('area_id')
                     ->label('Área')
@@ -25,7 +30,7 @@ class RoleForm
                     ->searchable()
                     ->preload()
                     ->required(),
-                Select::make('permissions')
+                CheckboxList::make('permissions')
                     ->label('Permisos')
                     ->relationship(
                         'permissions',
@@ -34,34 +39,16 @@ class RoleForm
                             ->where('guard_name', 'web'),
                     )
                     ->getOptionLabelFromRecordUsing(
-                        fn (Permission $record): string => self::permissionLabel($record->name),
+                        fn (Permission $record): string => PermissionCatalog::label($record->name),
                     )
-                    ->multiple()
+                    ->getOptionDescriptionFromRecordUsing(
+                        fn (Permission $record): string => PermissionCatalog::description($record->name),
+                    )
+                    ->helperText('Marca cada permiso que tendrá este rol. Los permisos disponibles corresponden a funciones que el sistema valida en el código.')
+                    ->columns(2)
                     ->searchable()
-                    ->preload()
-                    ->required()
-                    ->minItems(1)
+                    ->bulkToggleable()
                     ->columnSpanFull(),
             ]);
-    }
-
-    private static function permissionLabel(string $permission): string
-    {
-        return match ($permission) {
-            'companies.view' => 'Ver empresas',
-            'companies.create' => 'Crear empresas',
-            'companies.update' => 'Editar empresas',
-            'companies.users.manage' => 'Gestionar accesos a empresas',
-            'catalog.view' => 'Consultar catálogo maestro',
-            'catalog.manage' => 'Gestionar catálogo maestro',
-            'company_catalog.view' => 'Ver productos asignados',
-            'company_catalog.manage' => 'Gestionar productos asignados',
-            'clients.view' => 'Ver clientes',
-            'clients.manage' => 'Gestionar clientes',
-            'valuations.view' => 'Ver valorizaciones y cotizaciones',
-            'valuations.create' => 'Crear valorizaciones',
-            'valuations.unlock' => 'Desbloquear productos',
-            default => $permission,
-        };
     }
 }
