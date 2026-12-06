@@ -29,6 +29,7 @@ class ExampleTest extends TestCase
             ->assertDontSee(asset('images/orbit-mark.svg').'#animado', false)
             ->assertSee('data-orbit-navigation')
             ->assertSee('data-orbit-loading-screen')
+            ->assertSee('aria-label="Iniciar sesión en ORBIT"', false)
             ->assertSee(route('login'))
             ->assertDontSee(route('filament.cotizacion.auth.login'))
             ->assertDontSee(route('filament.administracion.auth.login'))
@@ -94,7 +95,26 @@ class ExampleTest extends TestCase
             ->assertOk()
             ->assertSee('href="'.route('filament.cotizacion.home').'"', false)
             ->assertSee('href="'.route('filament.administracion.home').'"', false)
+            ->assertDontSee(route('registration.create'))
+            ->assertDontSee(route('login'))
+            ->assertDontSeeText('Solicitar acceso')
+            ->assertDontSeeText('Iniciar sesión')
             ->assertDontSee('filament.cotizacion.pages.dashboard');
+    }
+
+    public function test_authenticated_users_are_redirected_from_login_and_registration_routes(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        foreach ([
+            ['get', '/iniciar-sesion'],
+            ['post', '/iniciar-sesion'],
+            ['get', '/registro'],
+            ['post', '/registro'],
+            ['get', '/registro/pendiente'],
+        ] as [$method, $uri]) {
+            $this->{$method}($uri)->assertRedirectToRoute('home');
+        }
     }
 
     public function test_logged_in_user_only_sees_the_panel_allowed_by_their_membership_role(): void

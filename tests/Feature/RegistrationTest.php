@@ -30,12 +30,23 @@ class RegistrationTest extends TestCase
     {
         $this->get('/registro')
             ->assertOk()
+            ->assertSeeText('Solicita tu acceso a ORBIT')
+            ->assertSeeText('Completa tus datos. Un administrador revisará tu solicitud y asignará tu empresa y rol.')
+            ->assertDontSeeText('Datos del trabajador')
+            ->assertDontSeeText('Completa la información que se mostrará en el sistema.')
             ->assertSeeText('Nombres completos')
             ->assertSeeText('Apellido paterno')
             ->assertSeeText('Apellido materno')
+            ->assertSee('data-registration-email-domain', false)
             ->assertSeeText('@juseci.com')
-            ->assertSee('placeholder="usuario@juseci.com"', false)
-            ->assertSee('aria-readonly="true"', false)
+            ->assertSee('<output', false)
+            ->assertDontSeeText('Dominio fijo:')
+            ->assertSeeText('La disponibilidad se valida al enviar.')
+            ->assertSeeText('8 letras, sin números.')
+            ->assertSeeText('Usuarios recomendados')
+            ->assertSee('pattern="[a-z]{8}"', false)
+            ->assertDontSee('aria-readonly="true"', false)
+            ->assertDontSeeText('Generamos 5 opciones con tus datos.')
             ->assertSee(route('login'), false)
             ->assertDontSeeText('Qué sucede después');
     }
@@ -59,10 +70,10 @@ class RegistrationTest extends TestCase
         $administrator->assignRole('super_admin');
 
         $response = $this->post('/registro', [
-            'first_names' => 'Alex',
+            'first_names' => 'Alex Jhair',
             'paternal_surname' => 'Vergel',
-            'maternal_surname' => '',
-            'username' => 'alexverg',
+            'maternal_surname' => 'Rebaza',
+            'username' => 'alexjhai',
             'password' => 'secure-password',
             'password_confirmation' => 'secure-password',
             'email' => 'attacker@example.test',
@@ -71,16 +82,16 @@ class RegistrationTest extends TestCase
         ]);
 
         $response->assertRedirectToRoute('registration.pending')
-            ->assertSessionHas('registration_email', 'alexverg@juseci.com');
+            ->assertSessionHas('registration_email', 'alexjhai@juseci.com');
         $this->assertGuest();
 
-        $user = User::query()->where('username', 'alexverg')->firstOrFail();
+        $user = User::query()->where('username', 'alexjhai')->firstOrFail();
 
-        $this->assertSame('Alex Vergel', $user->name);
-        $this->assertSame('Alex', $user->first_names);
+        $this->assertSame('Alex Jhair Vergel Rebaza', $user->name);
+        $this->assertSame('Alex Jhair', $user->first_names);
         $this->assertSame('Vergel', $user->paternal_surname);
-        $this->assertNull($user->maternal_surname);
-        $this->assertSame('alexverg@juseci.com', $user->email);
+        $this->assertSame('Rebaza', $user->maternal_surname);
+        $this->assertSame('alexjhai@juseci.com', $user->email);
         $this->assertFalse($user->is_approved);
         $this->assertFalse($user->hasRole('super_admin'));
 
@@ -130,7 +141,7 @@ class RegistrationTest extends TestCase
         ])
             ->assertRedirect('/registro')
             ->assertSessionHasErrors([
-                'username' => 'Ese usuario ya está ocupado. Elige otra sugerencia.',
+                'username' => 'Ese usuario ya está ocupado. Prueba con otro usuario.',
             ]);
 
         $this->assertModelExists($existingUser);

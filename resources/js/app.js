@@ -462,19 +462,19 @@ if (registrationForm instanceof HTMLFormElement) {
     const maternalSurnameInput = registrationForm.querySelector('[data-registration-maternal-surname]');
     const usernameInput = registrationForm.querySelector('[data-registration-username]');
     const emailPreview = registrationForm.querySelector('[data-registration-email]');
+    const emailUsername = emailPreview?.querySelector('[data-registration-email-username]');
     const suggestionsList = registrationForm.querySelector('[data-registration-suggestions]');
-    const feedback = registrationForm.querySelector('[data-registration-feedback]');
     const submitButton = registrationForm.querySelector('[data-registration-submit]');
-    const emailDomain = registrationForm.dataset.emailDomain;
+    let usernameWasManuallyEdited = usernameInput instanceof HTMLInputElement && usernameInput.value.length > 0;
 
     if (firstNamesInput instanceof HTMLInputElement
         && paternalSurnameInput instanceof HTMLInputElement
         && maternalSurnameInput instanceof HTMLInputElement
         && usernameInput instanceof HTMLInputElement
-        && emailPreview instanceof HTMLInputElement
+        && emailPreview instanceof HTMLOutputElement
+        && emailUsername instanceof HTMLSpanElement
         && suggestionsList instanceof HTMLElement
-        && feedback instanceof HTMLElement
-        && emailDomain) {
+    ) {
 
         const normalizeUsernameLetters = (value) => value
             .normalize('NFD')
@@ -494,26 +494,33 @@ if (registrationForm instanceof HTMLFormElement) {
         };
 
         const generateUsernameSuggestions = () => {
-            const firstNames = normalizeUsernameLetters(firstNamesInput.value);
+            const firstName = normalizeUsernameLetters(firstNamesInput.value.trim().split(/\s+/)[0] ?? '');
             const paternalSurname = normalizeUsernameLetters(paternalSurnameInput.value);
             const maternalSurname = normalizeUsernameLetters(maternalSurnameInput.value);
-            const source = `${firstNames}${paternalSurname}${maternalSurname}`;
+            const source = `${normalizeUsernameLetters(firstNamesInput.value)}${paternalSurname}${maternalSurname}`;
 
-            if (!firstNames || !paternalSurname) {
+            if (!firstName || !paternalSurname) {
                 return [];
             }
 
             const candidates = [
-                fitUsername(`${firstNames.slice(0, 4)}${paternalSurname.slice(0, 4)}`, source),
-                fitUsername(`${firstNames.slice(0, 3)}${paternalSurname.slice(0, 5)}`, source),
-                fitUsername(`${firstNames.slice(0, 1)}${paternalSurname.slice(0, 6)}${firstNames.slice(1, 2)}`, source),
-                fitUsername(`${paternalSurname.slice(0, 4)}${firstNames.slice(0, 4)}`, source),
-                fitUsername(`${firstNames.slice(0, 2)}${paternalSurname.slice(0, 3)}${maternalSurname.slice(0, 3)}`, source),
+                fitUsername(`${firstName.slice(0, 4)}${paternalSurname.slice(0, 3)}${maternalSurname.slice(0, 1)}`, source),
+                fitUsername(`${paternalSurname.slice(0, 3)}${firstName.slice(0, 4)}${maternalSurname.slice(0, 1)}`, source),
+                fitUsername(`${paternalSurname.slice(0, 1)}${firstName.slice(0, 4)}${maternalSurname.slice(0, 3)}`, source),
+                fitUsername(`${firstName.slice(0, 3)}${paternalSurname.slice(0, 4)}${maternalSurname.slice(0, 1)}`, source),
+                fitUsername(`${firstName.slice(0, 4)}${paternalSurname.slice(0, 2)}${maternalSurname.slice(0, 2)}`, source),
             ];
-            const base = fitUsername(source, source);
-            const suffixes = [];
+            const usernames = [];
 
-            for (let attempt = 0; attempt < 64; attempt += 1) {
+            candidates.forEach((candidate) => {
+                if (/^[a-z]{8}$/.test(candidate) && !usernames.includes(candidate)) {
+                    usernames.push(candidate);
+                }
+            });
+
+            const base = fitUsername(firstName, source).slice(0, 4);
+
+            for (let attempt = 0; usernames.length < 5 && attempt < 676; attempt += 1) {
                 let suffix = '';
                 let suffixNumber = attempt;
 
@@ -522,16 +529,21 @@ if (registrationForm instanceof HTMLFormElement) {
                     suffixNumber = Math.floor(suffixNumber / 26);
                 }
 
-                suffixes.push(`${base.slice(0, 4)}${suffix}`);
+                const candidate = `${base}${suffix}`;
+
+                if (!usernames.includes(candidate)) {
+                    usernames.push(candidate);
+                }
             }
 
-            return [...new Set([...candidates, ...suffixes])].slice(0, 5);
+            return usernames;
         };
 
         const updateEmailPreview = () => {
-            emailPreview.value = usernameInput.value
-                ? `${usernameInput.value}@${emailDomain}`
-                : '';
+            const username = usernameInput.value;
+
+            emailUsername.textContent = username || 'usuario';
+            emailUsername.dataset.empty = String(!username);
         };
 
         const updateSubmitAvailability = () => {
@@ -561,6 +573,7 @@ if (registrationForm instanceof HTMLFormElement) {
                 choice.setAttribute('data-registration-choice', '');
                 choice.addEventListener('click', () => {
                     usernameInput.value = username;
+                    usernameWasManuallyEdited = false;
                     updateEmailPreview();
                     updateSubmitAvailability();
                     updateSelectedSuggestion();
@@ -571,20 +584,23 @@ if (registrationForm instanceof HTMLFormElement) {
 
         const updateUsernameSuggestions = () => {
             const localSuggestions = generateUsernameSuggestions();
-            const firstNames = normalizeUsernameLetters(firstNamesInput.value);
+            const firstName = normalizeUsernameLetters(firstNamesInput.value.trim().split(/\s+/)[0] ?? '');
             const paternalSurname = normalizeUsernameLetters(paternalSurnameInput.value);
 
-            if (!firstNames || !paternalSurname) {
-                usernameInput.value = '';
+            if (!firstName || !paternalSurname) {
                 renderSuggestions([]);
-                feedback.textContent = 'Completa tus nombres y apellido paterno para generar cinco opciones.';
+
+                if (!usernameWasManuallyEdited) {
+                    usernameInput.value = '';
+                }
+
                 updateEmailPreview();
                 updateSubmitAvailability();
 
                 return;
             }
 
-            if (!localSuggestions.includes(usernameInput.value)) {
+            if (!usernameWasManuallyEdited) {
                 usernameInput.value = localSuggestions[0] ?? '';
             }
 
@@ -592,12 +608,23 @@ if (registrationForm instanceof HTMLFormElement) {
             updateEmailPreview();
             updateSubmitAvailability();
             updateSelectedSuggestion();
-            feedback.textContent = `Generamos ${localSuggestions.length} opciones con tus datos. La disponibilidad se valida al enviar la solicitud.`;
         };
 
         firstNamesInput.addEventListener('input', updateUsernameSuggestions);
         paternalSurnameInput.addEventListener('input', updateUsernameSuggestions);
         maternalSurnameInput.addEventListener('input', updateUsernameSuggestions);
+        usernameInput.addEventListener('input', () => {
+            const username = normalizeUsernameLetters(usernameInput.value).slice(0, 8);
+
+            if (usernameInput.value !== username) {
+                usernameInput.value = username;
+            }
+
+            usernameWasManuallyEdited = true;
+            updateEmailPreview();
+            updateSubmitAvailability();
+            updateSelectedSuggestion();
+        });
 
         registrationForm.addEventListener('submit', () => {
             if (submitButton instanceof HTMLButtonElement) {

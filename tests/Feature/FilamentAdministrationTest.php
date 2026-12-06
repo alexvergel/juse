@@ -67,7 +67,7 @@ class FilamentAdministrationTest extends TestCase
         ]);
     }
 
-    public function test_users_are_registered_by_employees_instead_of_created_by_administrators(): void
+    public function test_administrators_cannot_create_users_directly_or_open_employee_registration(): void
     {
         $this->seed(AccessControlSeeder::class);
         $user = User::factory()->create();
@@ -76,7 +76,7 @@ class FilamentAdministrationTest extends TestCase
         Filament::setCurrentPanel('administracion');
 
         $this->get('/administracion/usuarios/crear')->assertNotFound();
-        $this->get('/registro')->assertOk()->assertSeeText('Nombres completos');
+        $this->get('/registro')->assertRedirectToRoute('home');
     }
 
     public function test_super_admin_can_activate_a_pending_user_with_a_company_role(): void

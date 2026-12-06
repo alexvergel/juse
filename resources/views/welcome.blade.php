@@ -45,14 +45,24 @@
                     <span class="orbit-environment__signal" aria-hidden="true"></span>
                     Entorno central
                 </span>
-                <a
-                    href="{{ route('registration.create') }}"
-                    aria-label="Solicitar acceso a ORBIT"
-                    class="orbit-access-link"
-                >
-                    <span class="orbit-access-link__full">Solicitar acceso</span>
-                    <span class="orbit-access-link__compact" aria-hidden="true">Registro</span>
-                </a>
+                @if (! $user)
+                    <a
+                        href="{{ route('registration.create') }}"
+                        aria-label="Solicitar acceso a ORBIT"
+                        class="orbit-access-link"
+                    >
+                        <span class="orbit-access-link__full">Solicitar acceso</span>
+                        <span class="orbit-access-link__compact" aria-hidden="true">Registro</span>
+                    </a>
+                    <a
+                        href="{{ route('login') }}"
+                        aria-label="Iniciar sesión en ORBIT"
+                        class="orbit-access-link orbit-access-link--quiet"
+                    >
+                        <span class="orbit-access-link__full">Iniciar sesión</span>
+                        <span class="orbit-access-link__compact" aria-hidden="true">Entrar</span>
+                    </a>
+                @endif
                 <button
                     type="button"
                     data-theme-toggle

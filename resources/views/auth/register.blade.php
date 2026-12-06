@@ -35,6 +35,13 @@
         </header>
 
         <main id="contenido" class="orbit-registration">
+            <div class="orbit-registration__intro">
+                <h1>Solicita tu acceso a ORBIT</h1>
+                <p>
+                    Completa tus datos. Un administrador revisará tu solicitud y asignará tu empresa y rol.
+                </p>
+            </div>
+
             <div class="orbit-registration__form-column">
                 <form
                     method="POST"
@@ -45,13 +52,8 @@
                 >
                     @csrf
 
-                    <div class="orbit-registration__form-heading">
-                        <h2>Datos del trabajador</h2>
-                        <p>Completa la información que se mostrará en el sistema.</p>
-                    </div>
-
                     <div class="orbit-registration__fields">
-                        <div class="orbit-registration__field">
+                        <div class="orbit-registration__field orbit-registration__field--wide">
                             <label for="first_names">Nombres completos</label>
                             <input
                                 id="first_names"
@@ -87,7 +89,7 @@
                             @enderror
                         </div>
 
-                        <div class="orbit-registration__field orbit-registration__field--wide">
+                        <div class="orbit-registration__field">
                             <label for="maternal_surname">Apellido materno <span>(opcional)</span></label>
                             <input
                                 id="maternal_surname"
@@ -113,19 +115,17 @@
                                 value="{{ old('username') }}"
                                 minlength="8"
                                 maxlength="8"
-                                pattern="[A-Za-z]{8}"
+                                pattern="[a-z]{8}"
                                 autocapitalize="none"
                                 autocomplete="username"
                                 spellcheck="false"
                                 aria-describedby="username-help{{ $errors->has('username') ? ' username-error' : '' }}"
                                 required
-                                readonly
-                                aria-readonly="true"
                                 data-registration-username
                                 @class(['is-invalid' => $errors->has('username')])
                             >
                             <span id="username-help" class="orbit-registration__hint">
-                                Se completa automáticamente; puedes elegir otra opción de las sugerencias.
+                                8 letras, sin números.
                             </span>
                             @error('username')
                                 <span id="username-error" class="orbit-registration__error">{{ $message }}</span>
@@ -133,27 +133,22 @@
                         </div>
 
                         <div class="orbit-registration__field">
-                            <label for="email-preview">Correo institucional</label>
-                            <input
+                            <span id="email-preview-label" class="orbit-registration__field-label">Correo institucional</span>
+                            <output
                                 id="email-preview"
-                                type="email"
-                                value="{{ old('username') ? old('username').'@'.$emailDomain : '' }}"
-                                placeholder="{{ 'usuario@'.$emailDomain }}"
-                                readonly
-                                aria-describedby="email-help"
+                                class="orbit-registration__email-preview"
+                                aria-labelledby="email-preview-label"
+                                aria-live="polite"
                                 data-registration-email
                             >
-                            <span id="email-help" class="orbit-registration__hint">
-                                Dominio fijo: {{ '@'.$emailDomain }}.
-                            </span>
+                                <span data-registration-email-username data-empty="{{ old('username') ? 'false' : 'true' }}">{{ old('username') ?: 'usuario' }}</span><span class="orbit-registration__email-domain" data-registration-email-domain>{{ '@'.$emailDomain }}</span>
+                            </output>
                         </div>
 
                         <div class="orbit-registration__suggestions orbit-registration__field--wide">
-                            <p class="orbit-registration__suggestions-title">Elige un usuario</p>
+                            <p class="orbit-registration__suggestions-title">Usuarios recomendados</p>
                             <div class="orbit-registration__suggestion-list" data-registration-suggestions></div>
-                            <p class="orbit-registration__hint" role="status" aria-live="polite" data-registration-feedback>
-                                Escribe tus nombres y apellido paterno para generar cinco opciones.
-                            </p>
+                            <p class="orbit-registration__hint">La disponibilidad se valida al enviar.</p>
                         </div>
 
                         <div class="orbit-registration__field">
@@ -193,13 +188,6 @@
                 <p class="orbit-registration__login">
                     ¿Ya tienes acceso?
                     <a href="{{ route('login') }}">Inicia sesión</a>
-                </p>
-            </div>
-
-            <div class="orbit-registration__intro">
-                <h1>Solicita tu acceso a ORBIT</h1>
-                <p>
-                    Registra tus datos. Un administrador verificará tu solicitud y asignará tu empresa y rol antes de habilitar el ingreso.
                 </p>
             </div>
         </main>

@@ -56,7 +56,7 @@ class StoreRegistrationRequest extends FormRequest
             'paternal_surname.required' => 'Ingresa tu apellido paterno.',
             'username.size' => 'El usuario debe tener exactamente 8 letras.',
             'username.regex' => 'El usuario debe tener exactamente 8 letras minúsculas, sin espacios ni números.',
-            'username.unique' => 'Ese usuario ya está ocupado. Elige otra sugerencia.',
+            'username.unique' => 'Ese usuario ya está ocupado. Prueba con otro usuario.',
             'password.confirmed' => 'Las contraseñas no coinciden.',
         ];
     }
