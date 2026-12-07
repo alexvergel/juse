@@ -38,7 +38,7 @@
             <div class="orbit-registration__intro">
                 <h1>Solicita tu acceso a ORBIT</h1>
                 <p>
-                    Completa tus datos. Un administrador revisará tu solicitud y asignará tu empresa y rol.
+                    Completa tus datos. Un administrador revisará tu solicitud y asignará tu rol.
                 </p>
             </div>
 
@@ -60,6 +60,7 @@
                                 name="first_names"
                                 type="text"
                                 value="{{ old('first_names') }}"
+                                placeholder="Ej. Juan Luis"
                                 maxlength="120"
                                 autocomplete="given-name"
                                 required
@@ -78,6 +79,7 @@
                                 name="paternal_surname"
                                 type="text"
                                 value="{{ old('paternal_surname') }}"
+                                placeholder="Ej. Quispe"
                                 maxlength="65"
                                 autocomplete="family-name"
                                 required
@@ -96,6 +98,7 @@
                                 name="maternal_surname"
                                 type="text"
                                 value="{{ old('maternal_surname') }}"
+                                placeholder="Ej. Mamani"
                                 maxlength="65"
                                 autocomplete="additional-name"
                                 data-registration-maternal-surname
@@ -113,6 +116,7 @@
                                 name="username"
                                 type="text"
                                 value="{{ old('username') }}"
+                                placeholder="Ej. juanquma"
                                 minlength="8"
                                 maxlength="8"
                                 pattern="[a-z]{8}"
@@ -133,7 +137,7 @@
                         </div>
 
                         <div class="orbit-registration__field">
-                            <span id="email-preview-label" class="orbit-registration__field-label">Correo institucional</span>
+                            <span id="email-preview-label" class="orbit-registration__field-label">Correo empresarial</span>
                             <output
                                 id="email-preview"
                                 class="orbit-registration__email-preview"
@@ -157,6 +161,7 @@
                                 id="password"
                                 name="password"
                                 type="password"
+                                placeholder="Mínimo 8 caracteres"
                                 minlength="8"
                                 autocomplete="new-password"
                                 required
@@ -173,6 +178,7 @@
                                 id="password_confirmation"
                                 name="password_confirmation"
                                 type="password"
+                                placeholder="Repite tu contraseña"
                                 minlength="8"
                                 autocomplete="new-password"
                                 required

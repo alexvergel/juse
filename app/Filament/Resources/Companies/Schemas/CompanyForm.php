@@ -2,11 +2,16 @@
 
 namespace App\Filament\Resources\Companies\Schemas;
 
+use App\Services\CompanyLogoProcessor;
+use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use RuntimeException;
 
 class CompanyForm
 {
@@ -36,33 +41,57 @@ class CompanyForm
                 FileUpload::make('logo_path')
                     ->label('Logotipo')
                     ->image()
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(5120)
                     ->disk('public')
                     ->directory('company-logos')
+                    ->helperText('Se optimiza y guarda como WebP. Al cargarlo se sugieren los colores del logotipo.')
+                    ->saveUploadedFileUsing(function (
+                        TemporaryUploadedFile $file,
+                        CompanyLogoProcessor $processor,
+                    ): string {
+                        $imageContents = file_get_contents($file->getRealPath());
+
+                        if ($imageContents === false) {
+                            throw new RuntimeException('No se pudo leer el logotipo cargado.');
+                        }
+
+                        return $processor->storeWebp($imageContents);
+                    })
+                    ->afterStateUpdated(function (
+                        Set $set,
+                        mixed $state,
+                        CompanyLogoProcessor $processor,
+                    ): void {
+                        if (! $state instanceof TemporaryUploadedFile) {
+                            return;
+                        }
+
+                        $imageContents = file_get_contents($state->getRealPath());
+
+                        if ($imageContents === false) {
+                            throw new RuntimeException('No se pudo leer el logotipo cargado.');
+                        }
+
+                        $suggestedColors = $processor->suggestColors($imageContents);
+                        $set('primary_color', $suggestedColors['primary']);
+                        $set('secondary_color', $suggestedColors['secondary']);
+                    })
                     ->default(null),
-                TextInput::make('primary_color')
+                ColorPicker::make('primary_color')
                     ->label('Color principal')
-                    ->maxLength(7)
+                    ->hex()
+                    ->nullable()
+                    ->regex('/^#[A-Fa-f0-9]{6}$/D')
+                    ->helperText('Puedes escribir un valor hexadecimal o ajustar la sugerencia del logotipo.')
                     ->default(null),
-                TextInput::make('secondary_color')
+                ColorPicker::make('secondary_color')
                     ->label('Color secundario')
-                    ->maxLength(7)
+                    ->hex()
+                    ->nullable()
+                    ->regex('/^#[A-Fa-f0-9]{6}$/D')
+                    ->helperText('Puedes escribir un valor hexadecimal o ajustar la sugerencia del logotipo.')
                     ->default(null),
-                TextInput::make('quotation_layout')
-                    ->label('Distribución de cotización')
-                    ->default(null),
-                TextInput::make('tax_rate')
-                    ->label('IGV (%)')
-                    ->numeric()
-                    ->minValue(0)
-                    ->maxValue(100)
-                    ->default(18)
-                    ->required(),
-                TextInput::make('product_block_days')
-                    ->label('Días de bloqueo por cliente y producto')
-                    ->integer()
-                    ->minValue(1)
-                    ->default(10)
-                    ->required(),
                 Toggle::make('is_active')
                     ->label('Activa')
                     ->default(true)

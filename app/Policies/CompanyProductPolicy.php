@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\CompanyProduct;
+use App\Models\ProductUnlock;
 use App\Models\User;
 
 class CompanyProductPolicy
@@ -39,6 +40,10 @@ class CompanyProductPolicy
 
     public function delete(User $user, CompanyProduct $companyProduct): bool
     {
-        return false;
+        return $user->hasCompanyPermission($companyProduct->company, 'company_catalog.manage')
+            && ! $companyProduct->valuationItems()->exists()
+            && ! ProductUnlock::query()
+                ->where('company_product_id', $companyProduct->getKey())
+                ->exists();
     }
 }

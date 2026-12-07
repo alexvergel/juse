@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\CompanyProducts\Tables;
 
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Facades\Filament;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -53,6 +55,8 @@ class CompanyProductsTable
             ])
             ->recordActions([
                 EditAction::make(),
+                DeleteAction::make()
+                    ->visible(fn (): bool => Filament::getCurrentPanel()?->getId() === 'administracion'),
             ]);
     }
 }

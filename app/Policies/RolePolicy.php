@@ -24,7 +24,7 @@ class RolePolicy
 
     public function update(User $user, Role $role): bool
     {
-        return $user->hasRole('super_admin') && $role->name !== 'super_admin';
+        return $user->hasRole('super_admin') && $role->exists;
     }
 
     public function delete(User $user, Role $role): bool

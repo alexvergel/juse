@@ -6,7 +6,7 @@
     <meta name="description" content="ORBIT reúne Operaciones, Reportes y Base Integral de Trabajo para las áreas de JUSE.">
     <meta name="theme-color" content="#071321">
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/orbit-mark.svg') }}" sizes="any">
-    <title>ORBIT | Operaciones, Reportes y Base Integral de Trabajo</title>
+    <title>ORBIT</title>
 
     @include('components.theme-bootstrap')
 
@@ -41,10 +41,6 @@
             </a>
 
             <div class="orbit-header__actions">
-                <span class="orbit-environment">
-                    <span class="orbit-environment__signal" aria-hidden="true"></span>
-                    Entorno central
-                </span>
                 @if (! $user)
                     <a
                         href="{{ route('registration.create') }}"

@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Auth\Login;
+use App\Filament\Pages\GlobalQuotationSettings;
 use App\Filament\Resources\Areas\AreaResource;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Filament\Resources\CompanyClients\CompanyClientResource;
@@ -45,6 +46,8 @@ class AdministrationPanelProvider extends PanelProvider
             ->topbar(false)
             ->themeSwitcher(false)
             ->collapsibleNavigationGroups(false)
+            ->resourceCreatePageRedirect('index')
+            ->resourceEditPageRedirect('index')
             ->login(Login::class)
             ->loginRouteSlug('iniciar-sesion')
             ->databaseNotifications()
@@ -55,6 +58,7 @@ class AdministrationPanelProvider extends PanelProvider
                 'primary' => Color::Cyan,
             ])
             ->navigationGroups([
+                'Configuración',
                 'Organización',
                 'Datos maestros',
                 'Accesos',
@@ -69,6 +73,9 @@ class AdministrationPanelProvider extends PanelProvider
                 MasterProductResource::class,
                 RoleResource::class,
                 UserResource::class,
+            ])
+            ->pages([
+                GlobalQuotationSettings::class,
             ])
             ->navigationItems([
                 NavigationItem::make('Volver a ORBIT')

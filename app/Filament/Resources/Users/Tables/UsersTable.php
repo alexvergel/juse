@@ -42,9 +42,6 @@ class UsersTable
                     ->formatStateUsing(fn (bool $state): string => $state ? 'Activo' : 'Pendiente de activación')
                     ->badge()
                     ->color(fn (bool $state): string => $state ? 'success' : 'warning'),
-                TextColumn::make('name')
-                    ->label('Nombre mostrado')
-                    ->searchable(),
                 TextColumn::make('email')
                     ->label('Correo')
                     ->searchable(),

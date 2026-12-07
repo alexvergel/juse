@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\CompanyClient;
+use App\Models\ProductUnlock;
 use App\Models\User;
 
 class CompanyClientPolicy
@@ -29,7 +30,11 @@ class CompanyClientPolicy
 
     public function delete(User $user, CompanyClient $companyClient): bool
     {
-        return false;
+        return $user->hasCompanyPermission($companyClient->company, 'clients.manage')
+            && ! $companyClient->valuations()->exists()
+            && ! ProductUnlock::query()
+                ->where('company_client_id', $companyClient->getKey())
+                ->exists();
     }
 
     public function deleteAny(User $user): bool

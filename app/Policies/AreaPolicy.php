@@ -29,6 +29,6 @@ class AreaPolicy
 
     public function delete(User $user, Area $area): bool
     {
-        return $user->hasRole('super_admin') && ! $area->roles()->exists();
+        return $user->hasRole('super_admin') && $area->exists;
     }
 }

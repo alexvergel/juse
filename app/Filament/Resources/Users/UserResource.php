@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users;
 
+use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Schemas\UserForm;
@@ -32,11 +33,6 @@ class UserResource extends Resource
     protected static ?string $pluralModelLabel = 'usuarios';
 
     public static function canDeleteAny(): bool
-    {
-        return false;
-    }
-
-    public static function canCreate(): bool
     {
         return false;
     }
@@ -74,6 +70,7 @@ class UserResource extends Resource
     {
         return [
             'index' => ListUsers::route('/'),
+            'create' => CreateUser::route('/crear'),
             'edit' => EditUser::route('/{record}/editar'),
         ];
     }

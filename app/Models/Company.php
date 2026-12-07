@@ -27,6 +27,13 @@ class Company extends Model
 {
     use LogsActivity;
 
+    protected static function booted(): void
+    {
+        static::creating(function (Company $company): void {
+            $company->fill(QuotationSetting::current()->companyAttributes());
+        });
+    }
+
     protected $attributes = [
         'tax_rate' => 18.00,
         'product_block_days' => 10,

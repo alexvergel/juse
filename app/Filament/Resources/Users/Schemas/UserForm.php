@@ -14,10 +14,23 @@ class UserForm
     {
         return $schema
             ->components([
-                TextInput::make('name')
-                    ->label('Nombre')
-                    ->maxLength(255)
+                TextInput::make('first_names')
+                    ->label('Nombres completos')
+                    ->maxLength(120)
                     ->required(),
+                TextInput::make('paternal_surname')
+                    ->label('Apellido paterno')
+                    ->maxLength(65)
+                    ->required(),
+                TextInput::make('maternal_surname')
+                    ->label('Apellido materno')
+                    ->maxLength(65),
+                TextInput::make('username')
+                    ->label('Usuario')
+                    ->maxLength(8)
+                    ->required()
+                    ->rules(['size:8', 'regex:/\A[a-z]{8}\z/'])
+                    ->unique(ignoreRecord: true),
                 TextInput::make('email')
                     ->label('Correo')
                     ->email()

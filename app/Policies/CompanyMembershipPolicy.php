@@ -29,6 +29,6 @@ class CompanyMembershipPolicy
 
     public function delete(User $user, CompanyMembership $membership): bool
     {
-        return false;
+        return $user->hasCompanyPermission($membership->company, 'companies.users.manage');
     }
 }

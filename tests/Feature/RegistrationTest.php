@@ -11,6 +11,7 @@ use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -37,6 +38,12 @@ class RegistrationTest extends TestCase
             ->assertSeeText('Nombres completos')
             ->assertSeeText('Apellido paterno')
             ->assertSeeText('Apellido materno')
+            ->assertSee('placeholder="Ej. Alex Jhair"', false)
+            ->assertSee('placeholder="Ej. Vergel"', false)
+            ->assertSee('placeholder="Ej. Rebaza"', false)
+            ->assertSee('placeholder="Ej. alexverg"', false)
+            ->assertSee('placeholder="Mínimo 8 caracteres"', false)
+            ->assertSee('placeholder="Repite tu contraseña"', false)
             ->assertSee('data-registration-email-domain', false)
             ->assertSeeText('@juseci.com')
             ->assertSee('<output', false)
@@ -87,7 +94,8 @@ class RegistrationTest extends TestCase
 
         $user = User::query()->where('username', 'alexjhai')->firstOrFail();
 
-        $this->assertSame('Alex Jhair Vergel Rebaza', $user->name);
+        $this->assertSame('Alex Jhair Vergel', $user->name);
+        $this->assertFalse(Schema::hasColumn('users', 'name'));
         $this->assertSame('Alex Jhair', $user->first_names);
         $this->assertSame('Vergel', $user->paternal_surname);
         $this->assertSame('Rebaza', $user->maternal_surname);
@@ -110,6 +118,43 @@ class RegistrationTest extends TestCase
             'too short' => ['alexver'],
             'contains a number' => ['alexver1'],
         ];
+    }
+
+    public static function surnameFieldsWithSpaces(): array
+    {
+        return [
+            'paternal surname' => [
+                'paternal_surname',
+                'Vergel Rebaza',
+                'El apellido paterno debe escribirse sin espacios.',
+            ],
+            'maternal surname' => [
+                'maternal_surname',
+                'De la Cruz',
+                'El apellido materno debe escribirse sin espacios.',
+            ],
+        ];
+    }
+
+    #[DataProvider('surnameFieldsWithSpaces')]
+    public function test_registration_rejects_spaces_in_surname_fields(string $field, string $value, string $message): void
+    {
+        $payload = [
+            'first_names' => 'Alex Jhair',
+            'paternal_surname' => 'Vergel',
+            'maternal_surname' => 'Rebaza',
+            'username' => 'alexverg',
+            'password' => 'secure-password',
+            'password_confirmation' => 'secure-password',
+        ];
+        $payload[$field] = $value;
+
+        $this->from('/registro')
+            ->post('/registro', $payload)
+            ->assertRedirect('/registro')
+            ->assertSessionHasErrors([$field => $message]);
+
+        $this->assertDatabaseMissing('users', ['username' => 'alexverg']);
     }
 
     #[DataProvider('invalidUsernames')]
@@ -267,7 +312,7 @@ class RegistrationTest extends TestCase
         ])
             ->assertRedirect('/iniciar-sesion')
             ->assertSessionHasErrors([
-                'identity' => 'Tu solicitud está pendiente. Espera a que un administrador active tu usuario.',
+                'auth' => 'Tu solicitud está pendiente. Espera a que un administrador active tu usuario.',
             ]);
 
         $this->assertGuest();
@@ -287,7 +332,7 @@ class RegistrationTest extends TestCase
         ])
             ->assertRedirect('/iniciar-sesion')
             ->assertSessionHasErrors([
-                'identity' => 'Tu usuario no tiene un rol con acceso asignado. Solicita permisos a un administrador.',
+                'auth' => 'Tu usuario no tiene un rol con acceso asignado. Solicita permisos a un administrador.',
             ]);
 
         $this->assertGuest();
@@ -301,14 +346,16 @@ class RegistrationTest extends TestCase
             'password' => 'secure-password',
         ]);
 
-        $this->from('/iniciar-sesion')->post('/iniciar-sesion', [
-            'identity' => 'alexverg',
-            'password' => 'incorrect-password',
-        ])
-            ->assertRedirect('/iniciar-sesion')
-            ->assertSessionHasErrors([
-                'identity' => 'El usuario o la contraseña no son correctos.',
-            ]);
+        $this->followingRedirects()
+            ->from('/iniciar-sesion')
+            ->post('/iniciar-sesion', [
+                'identity' => 'alexverg',
+                'password' => 'incorrect-password',
+            ])
+            ->assertOk()
+            ->assertSeeText('El usuario o la contraseña no son correctos.')
+            ->assertSee('id="auth-error"', false)
+            ->assertDontSee('is-invalid', false);
 
         $this->assertGuest();
     }

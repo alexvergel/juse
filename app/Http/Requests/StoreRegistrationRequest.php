@@ -24,8 +24,8 @@ class StoreRegistrationRequest extends FormRequest
     {
         return [
             'first_names' => ['required', 'string', 'max:120'],
-            'paternal_surname' => ['required', 'string', 'max:65'],
-            'maternal_surname' => ['nullable', 'string', 'max:65'],
+            'paternal_surname' => ['required', 'string', 'max:65', 'regex:/\A[^\s]+\z/u'],
+            'maternal_surname' => ['nullable', 'string', 'max:65', 'regex:/\A[^\s]+\z/u'],
             'username' => [
                 'required',
                 'string',
@@ -54,6 +54,8 @@ class StoreRegistrationRequest extends FormRequest
         return [
             'first_names.required' => 'Ingresa tus nombres completos.',
             'paternal_surname.required' => 'Ingresa tu apellido paterno.',
+            'paternal_surname.regex' => 'El apellido paterno debe escribirse sin espacios.',
+            'maternal_surname.regex' => 'El apellido materno debe escribirse sin espacios.',
             'username.size' => 'El usuario debe tener exactamente 8 letras.',
             'username.regex' => 'El usuario debe tener exactamente 8 letras minúsculas, sin espacios ni números.',
             'username.unique' => 'Ese usuario ya está ocupado. Prueba con otro usuario.',

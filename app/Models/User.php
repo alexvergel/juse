@@ -8,17 +8,19 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'username', 'first_names', 'paternal_surname', 'maternal_surname'])]
+#[Fillable(['email', 'password', 'username', 'first_names', 'paternal_surname', 'maternal_surname'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -29,11 +31,17 @@ class User extends Authenticatable implements FilamentUser
         'is_approved' => true,
     ];
 
+    protected function name(): Attribute
+    {
+        return Attribute::get(fn (): string => Str::squish(
+            "{$this->first_names} {$this->paternal_surname}",
+        ));
+    }
+
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
             ->logOnly([
-                'name',
                 'email',
                 'username',
                 'first_names',

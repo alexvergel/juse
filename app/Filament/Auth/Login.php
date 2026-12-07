@@ -16,6 +16,11 @@ class Login extends FilamentLogin
 
     protected bool $isAccessDenied = false;
 
+    public function mount(): void
+    {
+        $this->redirectRoute('login');
+    }
+
     protected function getEmailFormComponent(): Component
     {
         return TextInput::make('email')

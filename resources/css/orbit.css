@@ -370,7 +370,8 @@ html:not(.dark) {
         transition:
             transform 200ms var(--orbit-ease),
             border-color 200ms ease,
-            background-color 200ms ease;
+            background-color 200ms ease,
+            box-shadow 200ms var(--orbit-ease);
     }
 
     .orbit-cursor__dot {
@@ -402,6 +403,18 @@ html:not(.dark) .orbit-cursor__ring {
 html:not(.dark) .orbit-cursor__dot {
     border-color: #fff;
     background: #075775;
+}
+
+.orbit-cursor.is-primary-action .orbit-cursor__ring {
+    border-color: #041522;
+    background: rgb(4 21 34 / 16%);
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 88%);
+}
+
+html:not(.dark) .orbit-cursor.is-primary-action .orbit-cursor__ring {
+    border-color: #fff;
+    background: rgb(255 255 255 / 14%);
+    box-shadow: 0 0 0 2px rgb(8 52 85 / 78%);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -906,6 +919,38 @@ html:not(.dark) .orbit-loading-line {
     color: #fff;
 }
 
+.orbit-access-link:not(.orbit-access-link--quiet) {
+    min-height: 3.1rem;
+    border-color: var(--orbit-cyan);
+    background: var(--orbit-cyan);
+    padding: 0.7rem 1rem;
+    color: #041522;
+    font-size: 0.9rem;
+    font-weight: 750;
+    box-shadow: 0 8px 18px -8px rgb(25 197 232 / 55%);
+    transition:
+        transform 160ms var(--orbit-ease),
+        border-color 160ms ease,
+        background-color 160ms ease,
+        box-shadow 160ms var(--orbit-ease),
+        color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .orbit-access-link:not(.orbit-access-link--quiet):hover {
+        transform: translateY(-2px);
+        border-color: #69def5;
+        background: #69def5;
+        color: #041522;
+        box-shadow: 0 12px 22px -8px rgb(25 197 232 / 62%);
+    }
+}
+
+.orbit-access-link:not(.orbit-access-link--quiet):active {
+    transform: translateY(0) scale(0.97);
+    box-shadow: 0 3px 8px -4px rgb(25 197 232 / 55%);
+}
+
 .orbit-access-link:focus-visible {
     outline: 3px solid var(--orbit-cyan);
     outline-offset: 3px;
@@ -974,7 +1019,224 @@ html:not(.dark) .orbit-loading-line {
 }
 
 .orbit-auth__form {
-    max-width: 39rem;
+    max-width: 26rem;
+    padding-block: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.orbit-auth__form .orbit-registration__intro {
+    margin-bottom: 2.5rem;
+}
+
+.orbit-auth-page {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    gap: 1.75rem;
+    width: min(100% - 3rem, 52rem);
+    min-height: calc(100svh - 5.25rem);
+}
+
+.orbit-auth-page .orbit-registration__intro {
+    max-width: 42rem;
+    text-align: center;
+}
+
+.orbit-auth-page .orbit-registration__intro h1 {
+    font-size: clamp(1.7rem, 3.4vw, 2.25rem);
+}
+
+.orbit-auth__title-brand {
+    display: block;
+    margin-top: 0.12em;
+    color: var(--orbit-cyan);
+    font-size: 0.8em;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+}
+
+.orbit-auth-page .orbit-registration__intro p {
+    margin: 0.7rem auto 0;
+    max-width: 30ch;
+}
+
+.orbit-auth-page .orbit-registration__intro .orbit-auth__role-note {
+    margin-top: 0.35rem;
+    font-size: 0.88rem;
+}
+
+.orbit-auth__form .orbit-registration__fields {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2.3rem;
+}
+
+.orbit-auth__form .orbit-registration__field--wide {
+    grid-column: auto;
+}
+
+.orbit-auth__field--floating {
+    gap: 0.45rem;
+}
+
+.orbit-auth__field-control {
+    position: relative;
+}
+
+.orbit-auth__form-error {
+    margin-top: 0.9rem;
+    border: 1px solid rgb(255 143 134 / 32%);
+    border-radius: 0.625rem;
+    background: rgb(255 143 134 / 8%);
+    padding: 0.7rem 0.85rem;
+    text-align: left;
+}
+
+.orbit-auth__field-icon {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 0.85rem;
+    display: grid;
+    width: 1.25rem;
+    height: 1.25rem;
+    place-items: center;
+    transform: translateY(-50%);
+    color: var(--orbit-muted);
+    pointer-events: none;
+    transition: color 160ms ease;
+}
+
+.orbit-auth__field-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.orbit-auth__field-divider {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 2.75rem;
+    width: 1px;
+    height: 1.35rem;
+    transform: translateY(-50%);
+    background: rgb(158 189 216 / 38%);
+    pointer-events: none;
+}
+
+.orbit-auth__form .orbit-auth__field--floating input {
+    min-height: 3.2rem;
+    padding: 0.45rem 0.85rem 0.45rem 3.1rem;
+    font-size: 0.96rem;
+    line-height: 1.4;
+}
+
+.orbit-auth__form .orbit-auth__field--password input {
+    padding-right: 3rem;
+}
+
+.orbit-auth__field--floating label {
+    position: absolute;
+    top: 50%;
+    left: 3.1rem;
+    transform: translateY(-50%);
+    transform-origin: left center;
+    color: var(--orbit-muted);
+    font-size: 0.96rem;
+    font-weight: 600;
+    pointer-events: none;
+    white-space: nowrap;
+    transition:
+        transform 160ms var(--orbit-ease),
+        color 160ms ease;
+}
+
+.orbit-auth__field--floating input:focus + label,
+.orbit-auth__field--floating input:not(:placeholder-shown) + label {
+    z-index: 1;
+    transform: translate(-2.25rem, calc(-50% - 2.9rem)) scale(0.86);
+    color: var(--orbit-cyan);
+}
+
+.orbit-auth__required {
+    color: var(--orbit-cyan);
+    font-size: 0.82em;
+}
+
+.orbit-auth__field--floating:focus-within .orbit-auth__field-icon {
+    color: var(--orbit-cyan);
+}
+
+.orbit-auth__field--floating input:focus {
+    border-color: var(--orbit-cyan);
+    box-shadow: 0 0 0 3px rgb(25 197 232 / 16%);
+}
+
+.orbit-auth__password-toggle {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    right: 0.45rem;
+    display: grid;
+    width: 2.35rem;
+    height: 2.35rem;
+    place-items: center;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    padding: 0;
+    color: var(--orbit-muted);
+    cursor: pointer;
+    transition: color 160ms ease, background-color 160ms ease;
+}
+
+.orbit-auth__password-toggle svg {
+    width: 1.2rem;
+    height: 1.2rem;
+}
+
+.orbit-auth__password-toggle[hidden] {
+    display: none;
+}
+
+.orbit-auth__password-toggle:focus-visible {
+    outline: 3px solid var(--orbit-cyan);
+    outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .orbit-auth__password-toggle:hover {
+        background: rgb(25 197 232 / 10%);
+        color: var(--orbit-cyan);
+    }
+}
+
+.orbit-auth__form .orbit-registration__submit {
+    width: 100%;
+    min-height: 3.1rem;
+    margin-top: 1.35rem;
+    border-radius: 0.75rem;
+    box-shadow: 0 8px 18px -8px rgb(25 197 232 / 55%);
+    transition:
+        transform 160ms var(--orbit-ease),
+        background-color 160ms ease,
+        border-color 160ms ease,
+        box-shadow 160ms var(--orbit-ease),
+        color 160ms ease,
+        opacity 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .orbit-auth__form .orbit-registration__submit:hover:not(:disabled) {
+        transform: translateY(-2px);
+        border-color: #69def5;
+        background: #69def5;
+        box-shadow: 0 12px 22px -8px rgb(25 197 232 / 62%);
+    }
+}
+
+.orbit-auth__form .orbit-registration__submit:active:not(:disabled) {
+    transform: translateY(0) scale(0.97);
+    box-shadow: 0 3px 8px -4px rgb(25 197 232 / 55%);
 }
 
 .orbit-registration__form-heading {
@@ -1151,15 +1413,16 @@ html:not(.dark) .orbit-loading-line {
 
 .orbit-registration__submit {
     display: inline-flex;
-    min-height: 2.95rem;
+    min-height: 3.1rem;
     align-items: center;
     justify-content: center;
     margin-top: 1.5rem;
     border: 1px solid var(--orbit-cyan);
-    border-radius: 0.7rem;
+    border-radius: 0.75rem;
     background: var(--orbit-cyan);
     padding: 0.7rem 1rem;
     color: #041522;
+    box-shadow: 0 8px 18px -8px rgb(25 197 232 / 55%);
     font: inherit;
     font-size: 0.9rem;
     font-weight: 750;
@@ -1167,19 +1430,40 @@ html:not(.dark) .orbit-loading-line {
     text-decoration: none;
     cursor: pointer;
     transition:
+        transform 160ms var(--orbit-ease),
         background-color 160ms ease,
         border-color 160ms ease,
+        box-shadow 160ms var(--orbit-ease),
+        color 160ms ease,
         opacity 160ms ease;
 }
 
-.orbit-registration__submit:hover {
-    border-color: #69def5;
-    background: #69def5;
+.orbit-registration__form[data-orbit-registration] .orbit-registration__submit {
+    width: 100%;
+    margin-top: 1.35rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .orbit-registration__submit:hover:not(:disabled) {
+        transform: translateY(-2px);
+        border-color: #69def5;
+        background: #69def5;
+        box-shadow: 0 12px 22px -8px rgb(25 197 232 / 62%);
+    }
+}
+
+.orbit-registration__submit:active:not(:disabled) {
+    transform: translateY(0) scale(0.97);
+    box-shadow: 0 3px 8px -4px rgb(25 197 232 / 55%);
 }
 
 .orbit-registration__submit:disabled {
-    cursor: wait;
+    cursor: not-allowed;
     opacity: 0.65;
+}
+
+.orbit-registration__form[data-orbit-registration] .orbit-registration__submit:disabled {
+    opacity: 1;
 }
 
 .orbit-registration__login {
@@ -1199,6 +1483,7 @@ html:not(.dark) .orbit-loading-line {
     z-index: 20;
     inset: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     width: auto;
     min-height: 0;
     margin: 0;
@@ -1246,10 +1531,30 @@ html:not(.dark) .orbit-access-link {
     color: #174467;
 }
 
+html:not(.dark) .orbit-access-link:not(.orbit-access-link--quiet) {
+    border-color: #1677d2;
+    background: #1677d2;
+    color: #fff;
+    box-shadow: 0 8px 18px -8px rgb(22 119 210 / 55%);
+}
+
 html:not(.dark) .orbit-access-link:hover {
     border-color: #1677d2;
     background: rgb(22 119 210 / 13%);
     color: #0c3455;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    html:not(.dark) .orbit-access-link:not(.orbit-access-link--quiet):hover {
+        border-color: #0f62b0;
+        background: #0f62b0;
+        color: #fff;
+        box-shadow: 0 12px 22px -8px rgb(22 119 210 / 62%);
+    }
+}
+
+html:not(.dark) .orbit-access-link:not(.orbit-access-link--quiet):active {
+    box-shadow: 0 3px 8px -4px rgb(22 119 210 / 55%);
 }
 
 html:not(.dark) .orbit-access-link--quiet {
@@ -1313,12 +1618,89 @@ html:not(.dark) .orbit-registration__field input[readonly] {
     color: #17354e;
 }
 
+html:not(.dark) .orbit-auth__title-brand,
+html:not(.dark) .orbit-auth__required {
+    color: #087c9d;
+}
+
+html:not(.dark) .orbit-auth__field--floating label {
+    color: #48647c;
+}
+
+html:not(.dark) .orbit-auth__field-icon,
+html:not(.dark) .orbit-auth__password-toggle {
+    color: #48647c;
+}
+
+html:not(.dark) .orbit-auth__field-divider {
+    background: rgb(45 83 112 / 32%);
+}
+
+html:not(.dark) .orbit-auth__field--floating input:focus + label,
+html:not(.dark) .orbit-auth__field--floating input:not(:placeholder-shown) + label {
+    color: #087c9d;
+}
+
+html:not(.dark) .orbit-auth__field--floating:focus-within .orbit-auth__field-icon {
+    color: #087c9d;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    html:not(.dark) .orbit-auth__password-toggle:hover {
+        background: rgb(22 119 210 / 9%);
+        color: #087c9d;
+    }
+}
+
+html:not(.dark) .orbit-auth__form .orbit-registration__submit {
+    border-color: #1677d2;
+    background: #1677d2;
+    color: #fff;
+    box-shadow: 0 8px 18px -8px rgb(22 119 210 / 55%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    html:not(.dark) .orbit-auth__form .orbit-registration__submit:hover:not(:disabled) {
+        border-color: #0f62b0;
+        background: #0f62b0;
+        box-shadow: 0 12px 22px -8px rgb(22 119 210 / 62%);
+    }
+}
+
+html:not(.dark) .orbit-auth__form .orbit-registration__submit:active:not(:disabled) {
+    box-shadow: 0 3px 8px -4px rgb(22 119 210 / 55%);
+}
+
+html:not(.dark) .orbit-registration__form[data-orbit-registration] .orbit-registration__submit {
+    border-color: #1677d2;
+    background: #1677d2;
+    color: #fff;
+    box-shadow: 0 8px 18px -8px rgb(22 119 210 / 55%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    html:not(.dark) .orbit-registration__form[data-orbit-registration] .orbit-registration__submit:hover:not(:disabled) {
+        border-color: #0f62b0;
+        background: #0f62b0;
+        box-shadow: 0 12px 22px -8px rgb(22 119 210 / 62%);
+    }
+}
+
+html:not(.dark) .orbit-registration__form[data-orbit-registration] .orbit-registration__submit:active:not(:disabled) {
+    box-shadow: 0 3px 8px -4px rgb(22 119 210 / 55%);
+}
+
 html:not(.dark) .orbit-registration__field input.is-invalid {
     border-color: #b42318;
 }
 
 html:not(.dark) .orbit-registration__error {
     color: #a3211a;
+}
+
+html:not(.dark) .orbit-auth__form-error {
+    border-color: rgb(164 37 26 / 24%);
+    background: rgb(180 35 24 / 6%);
 }
 
 html:not(.dark) .orbit-registration__suggestion {
@@ -1350,9 +1732,19 @@ html:not(.dark) .orbit-registration__confirmation-email strong {
         font-size: 0.72rem;
     }
 
+    .orbit-access-link:not(.orbit-access-link--quiet) {
+        min-height: 2.625rem;
+        padding: 0.45rem 0.65rem;
+        font-size: 0.72rem;
+    }
+
     .orbit-registration {
         width: min(100% - 2rem, 38rem);
         padding-block: 2rem 2.75rem;
+    }
+
+    .orbit-registration--pending {
+        width: auto;
     }
 
     .orbit-registration__fields {
@@ -1391,11 +1783,61 @@ html:not(.dark) .orbit-registration__confirmation-email strong {
     }
 }
 
+@media (max-height: 40rem) {
+    .orbit-auth-page {
+        min-height: auto;
+        padding-block: 1rem;
+    }
+
+    .orbit-auth__form {
+        padding-block: 1.5rem;
+    }
+
+    .orbit-auth__form .orbit-registration__fields {
+        row-gap: 1.75rem;
+    }
+
+    .orbit-auth__form .orbit-registration__submit {
+        margin-top: 1rem;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .orbit-access-link,
+    .orbit-access-link:not(.orbit-access-link--quiet),
     .orbit-registration__field input,
     .orbit-registration__suggestion,
     .orbit-registration__submit {
         transition: none;
+    }
+
+    .orbit-access-link:not(.orbit-access-link--quiet):hover,
+    .orbit-access-link:not(.orbit-access-link--quiet):active,
+    .orbit-registration__submit:hover:not(:disabled),
+    .orbit-registration__submit:active:not(:disabled) {
+        transform: none;
+    }
+
+    .orbit-auth__field--floating label {
+        transition: none;
+    }
+
+    .orbit-auth__field-icon,
+    .orbit-auth__password-toggle {
+        transition: none;
+    }
+
+    .orbit-auth__form .orbit-registration__submit {
+        transition:
+            background-color 160ms ease,
+            border-color 160ms ease,
+            box-shadow 160ms ease,
+            color 160ms ease,
+            opacity 160ms ease;
+    }
+
+    .orbit-auth__form .orbit-registration__submit:hover:not(:disabled),
+    .orbit-auth__form .orbit-registration__submit:active:not(:disabled) {
+        transform: none;
     }
 }

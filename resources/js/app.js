@@ -148,7 +148,7 @@ if (orbitStarfield instanceof HTMLCanvasElement
 
         const clearCustomCursor = () => {
             pointerPosition = null;
-            orbitCursor.classList.remove('is-visible', 'is-interactive');
+            orbitCursor.classList.remove('is-visible', 'is-interactive', 'is-primary-action');
             scheduleStarfieldDraw();
         };
 
@@ -179,10 +179,14 @@ if (orbitStarfield instanceof HTMLCanvasElement
             pointerPosition = { x: event.clientX, y: event.clientY };
             orbitCursor.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
             orbitCursor.classList.add('is-visible');
+            const targetElement = event.target instanceof Element ? event.target : null;
             orbitCursor.classList.toggle(
                 'is-interactive',
-                event.target instanceof Element
-                    && Boolean(event.target.closest('a, button, [role="button"], input, select, textarea, [data-orbit-draggable], .orbit-system__tracks ellipse')),
+                Boolean(targetElement?.closest('a, button, [role="button"], input, select, textarea, [data-orbit-draggable], .orbit-system__tracks ellipse')),
+            );
+            orbitCursor.classList.toggle(
+                'is-primary-action',
+                Boolean(targetElement?.closest('.orbit-access-link:not(.orbit-access-link--quiet)')),
             );
             scheduleStarfieldDraw();
         });
@@ -421,6 +425,31 @@ if (orbitSystem instanceof HTMLElement) {
 const orbitLoadingScreen = document.querySelector('[data-orbit-loading-screen]');
 const orbitLoadingLabel = document.querySelector('[data-orbit-loading-label]');
 
+document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
+    if (!(toggle instanceof HTMLButtonElement)) {
+        return;
+    }
+
+    const inputId = toggle.getAttribute('aria-controls');
+    const passwordInput = inputId ? document.getElementById(inputId) : null;
+    const showIcon = toggle.querySelector('[data-password-icon="show"]');
+    const hideIcon = toggle.querySelector('[data-password-icon="hide"]');
+
+    if (!(passwordInput instanceof HTMLInputElement)) {
+        return;
+    }
+
+    toggle.addEventListener('click', () => {
+        const isVisible = passwordInput.type === 'text';
+
+        passwordInput.type = isVisible ? 'password' : 'text';
+        toggle.setAttribute('aria-pressed', String(!isVisible));
+        toggle.setAttribute('aria-label', isVisible ? 'Mostrar contraseña' : 'Ocultar contraseña');
+        showIcon?.toggleAttribute('hidden', !isVisible);
+        hideIcon?.toggleAttribute('hidden', isVisible);
+    });
+});
+
 document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) {
         return;
@@ -611,8 +640,38 @@ if (registrationForm instanceof HTMLFormElement) {
         };
 
         firstNamesInput.addEventListener('input', updateUsernameSuggestions);
-        paternalSurnameInput.addEventListener('input', updateUsernameSuggestions);
-        maternalSurnameInput.addEventListener('input', updateUsernameSuggestions);
+
+        const preventSurnameSpaces = (event) => {
+            if (event.key === ' ' || event.code === 'Space') {
+                event.preventDefault();
+            }
+        };
+
+        const removeSurnameSpaces = (event) => {
+            const input = event.currentTarget;
+
+            if (!(input instanceof HTMLInputElement)) {
+                return;
+            }
+
+            const cursorPosition = input.selectionStart ?? input.value.length;
+            const sanitizedValue = input.value.replace(/\s/g, '');
+
+            if (input.value !== sanitizedValue) {
+                const sanitizedCursorPosition = input.value.slice(0, cursorPosition).replace(/\s/g, '').length;
+
+                input.value = sanitizedValue;
+                input.setSelectionRange(sanitizedCursorPosition, sanitizedCursorPosition);
+            }
+
+            updateUsernameSuggestions();
+        };
+
+        [paternalSurnameInput, maternalSurnameInput].forEach((input) => {
+            input.addEventListener('keydown', preventSurnameSpaces);
+            input.addEventListener('input', removeSurnameSpaces);
+        });
+
         usernameInput.addEventListener('input', () => {
             const username = normalizeUsernameLetters(usernameInput.value).slice(0, 8);
 

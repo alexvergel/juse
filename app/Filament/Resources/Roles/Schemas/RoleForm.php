@@ -18,12 +18,20 @@ class RoleForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label(fn (?Role $record): string => $record?->isSystemRole()
+                        ? 'Clave interna del rol'
+                        : 'Nombre del rol')
+                    ->required(fn (?Role $record): bool => ! ($record?->isSystemRole() ?? false))
+                    ->maxLength(125)
+                    ->disabled(fn (?Role $record): bool => $record?->isSystemRole() ?? false)
+                    ->helperText('La clave interna de los roles predefinidos se conserva para mantener sus accesos.')
+                    ->unique(ignoreRecord: true),
+                TextInput::make('display_name')
                     ->label('Nombre del rol')
                     ->required()
                     ->maxLength(125)
-                    ->disabled(fn (?Role $record): bool => $record?->isSystemRole() ?? false)
-                    ->helperText('Los nombres internos de roles predefinidos se mantienen para no afectar accesos existentes.')
-                    ->unique(ignoreRecord: true),
+                    ->visible(fn (?Role $record): bool => $record?->isSystemRole() ?? false)
+                    ->helperText('Este es el nombre visible. Cambiarlo no modifica la clave interna ni los permisos del sistema.'),
                 Select::make('area_id')
                     ->label('Área')
                     ->relationship('area', 'nombre')

@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\MasterProduct;
 use App\Models\User;
+use App\Models\ValuationItem;
 
 class MasterProductPolicy
 {
@@ -32,6 +33,15 @@ class MasterProductPolicy
 
     public function delete(User $user, MasterProduct $masterProduct): bool
     {
-        return false;
+        if (! $user->hasRole('super_admin') && ! $user->hasPermissionTo('catalog.manage')) {
+            return false;
+        }
+
+        return ! $masterProduct->companyCatalogEntries()->exists()
+            && ! $masterProduct->spareParts()->exists()
+            && ! $masterProduct->usedInMasterProducts()->exists()
+            && ! ValuationItem::query()
+                ->where('master_product_id', $masterProduct->getKey())
+                ->exists();
     }
 }

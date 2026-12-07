@@ -26,7 +26,7 @@ class FilamentPanelAccessTest extends TestCase
 
         $this->get('/cotizacion')
             ->assertRedirectToRoute('filament.cotizacion.resources.valorizaciones.index');
-        $this->get('/administracion/usuarios/crear')->assertNotFound();
+        $this->get('/administracion/usuarios/crear')->assertOk();
         $this->get('/administracion/empresas/crear')->assertOk();
         $this->get('/administracion/accesos-empresas/crear')->assertOk();
         $this->get('/administracion/areas')
@@ -110,13 +110,11 @@ class FilamentPanelAccessTest extends TestCase
         }
     }
 
-    public function test_panel_login_pages_render_the_shared_theme_toggle(): void
+    public function test_panel_login_pages_redirect_to_the_shared_login(): void
     {
         foreach (['/cotizacion/iniciar-sesion', '/administracion/iniciar-sesion'] as $path) {
             $this->get($path)
-                ->assertOk()
-                ->assertSee('data-theme-toggle', false)
-                ->assertSeeText('CONSULTORÍA INTEGRAL');
+                ->assertRedirectToRoute('login');
         }
     }
 

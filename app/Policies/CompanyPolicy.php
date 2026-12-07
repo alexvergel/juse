@@ -3,7 +3,10 @@
 namespace App\Policies;
 
 use App\Models\Company;
+use App\Models\ProductUnlock;
+use App\Models\Quotation;
 use App\Models\User;
+use App\Models\ValuationItem;
 
 class CompanyPolicy
 {
@@ -33,6 +36,16 @@ class CompanyPolicy
 
     public function delete(User $user, Company $company): bool
     {
-        return false;
+        if (! $user->hasRole('super_admin')) {
+            return false;
+        }
+
+        return ! $company->memberships()->exists()
+            && ! $company->catalogProducts()->exists()
+            && ! $company->clients()->exists()
+            && ! $company->valuations()->exists()
+            && ! ValuationItem::query()->where('company_id', $company->getKey())->exists()
+            && ! ProductUnlock::query()->where('company_id', $company->getKey())->exists()
+            && ! Quotation::query()->where('company_id', $company->getKey())->exists();
     }
 }

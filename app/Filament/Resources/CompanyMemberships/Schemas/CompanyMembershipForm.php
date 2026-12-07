@@ -47,8 +47,9 @@ class CompanyMembershipForm
                     ->required(),
                 Select::make('user_id')
                     ->label('Usuario')
-                    ->relationship('user', 'name')
-                    ->searchable()
+                    ->relationship('user', 'first_names')
+                    ->getOptionLabelFromRecordUsing(fn (User $record): string => $record->name)
+                    ->searchable(['first_names', 'paternal_surname'])
                     ->preload()
                     ->required(),
                 Select::make('role_id')

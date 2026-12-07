@@ -9,6 +9,7 @@ use Spatie\Permission\Models\Role as SpatieRole;
 
 /**
  * @property int|null $area_id
+ * @property-read string $display_name
  */
 class Role extends SpatieRole
 {
@@ -28,7 +29,7 @@ class Role extends SpatieRole
 
     protected function displayName(): Attribute
     {
-        return Attribute::get(fn (): string => match ($this->name) {
+        return Attribute::get(fn (?string $value): string => $value ?? match ($this->name) {
             'super_admin' => 'Administrador principal',
             'catalog_manager' => 'Administrador del catálogo',
             'admin_empresa' => 'Administrador de empresa',

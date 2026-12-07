@@ -45,7 +45,7 @@ class LoginController extends Controller
             'password' => $validated['password'],
         ])) {
             return back()
-                ->withErrors(['identity' => 'El usuario o la contraseña no son correctos.'])
+                ->withErrors(['auth' => 'El usuario o la contraseña no son correctos.'])
                 ->withInput(['identity' => $identity]);
         }
 
@@ -53,13 +53,13 @@ class LoginController extends Controller
 
         if (! $user instanceof User) {
             return back()
-                ->withErrors(['identity' => 'El usuario o la contraseña no son correctos.'])
+                ->withErrors(['auth' => 'El usuario o la contraseña no son correctos.'])
                 ->withInput(['identity' => $identity]);
         }
 
         if (! $user->is_approved) {
             return back()
-                ->withErrors(['identity' => 'Tu solicitud está pendiente. Espera a que un administrador active tu usuario.'])
+                ->withErrors(['auth' => 'Tu solicitud está pendiente. Espera a que un administrador active tu usuario.'])
                 ->withInput(['identity' => $identity]);
         }
 
@@ -67,7 +67,7 @@ class LoginController extends Controller
 
         if ($destination === null) {
             return back()
-                ->withErrors(['identity' => 'Tu usuario no tiene un rol con acceso asignado. Solicita permisos a un administrador.'])
+                ->withErrors(['auth' => 'Tu usuario no tiene un rol con acceso asignado. Solicita permisos a un administrador.'])
                 ->withInput(['identity' => $identity]);
         }
 

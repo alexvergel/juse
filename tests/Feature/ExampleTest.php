@@ -40,19 +40,22 @@ class ExampleTest extends TestCase
         $this->get('/iniciar-sesion')
             ->assertOk()
             ->assertSeeText('Iniciar sesión en ORBIT')
-            ->assertSeeText('tu rol y permisos');
+            ->assertSeeText('Ingresa tus credenciales para continuar.')
+            ->assertSeeText('Tu espacio de trabajo se abrirá según tu rol.')
+            ->assertSee('orbit-auth-page', false)
+            ->assertSee('name="identity"', false)
+            ->assertSee('name="password"', false)
+            ->assertSee('placeholder=" "', false)
+            ->assertSee('data-password-toggle', false)
+            ->assertSee('aria-label="Mostrar contraseña"', false)
+            ->assertSeeText('Usuario')
+            ->assertSeeText('Contraseña')
+            ->assertDontSeeText('Usuario o correo')
+            ->assertDontSeeText('Acceso a tu cuenta');
 
         $this->get('/cotizacion')->assertRedirect('/cotizacion/iniciar-sesion');
-        $this->get('/cotizacion/iniciar-sesion')
-            ->assertOk()
-            ->assertSeeText('ORBIT · Cotización')
-            ->assertSee(asset('images/orbit-mark.svg'), false)
-            ->assertDontSee(asset('images/orbit-mark.svg').'#animado', false);
-
-        $this->get('/administracion/iniciar-sesion')
-            ->assertOk()
-            ->assertSee(asset('images/orbit-mark.svg'), false)
-            ->assertDontSee(asset('images/orbit-mark.svg').'#animado', false);
+        $this->get('/cotizacion/iniciar-sesion')->assertRedirectToRoute('login');
+        $this->get('/administracion/iniciar-sesion')->assertRedirectToRoute('login');
     }
 
     public function test_homepage_displays_the_vector_logo_and_official_orbit_meaning(): void

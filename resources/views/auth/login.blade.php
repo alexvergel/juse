@@ -34,54 +34,82 @@
             </div>
         </header>
 
-        <main id="contenido" class="orbit-registration orbit-auth">
-            <div class="orbit-registration__intro">
-                <h1>Iniciar sesión en ORBIT</h1>
-                <p>ORBIT te dirigirá al espacio de trabajo que corresponde a tu rol y permisos.</p>
-            </div>
-
+        <main id="contenido" class="orbit-registration orbit-auth orbit-auth-page">
             <form method="POST" action="{{ route('login.store') }}" class="orbit-registration__form orbit-auth__form">
                 @csrf
 
-                <div class="orbit-registration__form-heading">
-                    <h2>Acceso a tu cuenta</h2>
-                    <p>Ingresa tu usuario o correo institucional.</p>
+                <div class="orbit-registration__intro">
+                    <h1>Iniciar sesión <span class="orbit-auth__title-brand">en ORBIT</span></h1>
+                    <p>Ingresa tus credenciales para continuar.</p>
+                    <p class="orbit-auth__role-note">Tu espacio de trabajo se abrirá según tu rol.</p>
+                    @if ($errors->has('auth'))
+                        <div id="auth-error" class="orbit-registration__error orbit-auth__form-error" role="alert">
+                            {{ $errors->first('auth') }}
+                        </div>
+                    @endif
                 </div>
 
                 <div class="orbit-registration__fields">
-                    <div class="orbit-registration__field orbit-registration__field--wide">
-                        <label for="identity">Usuario o correo</label>
-                        <input
-                            id="identity"
-                            name="identity"
-                            type="text"
-                            value="{{ old('identity') }}"
-                            autocomplete="username"
-                            autocapitalize="none"
-                            spellcheck="false"
-                            aria-describedby="{{ $errors->has('identity') ? 'identity-error' : 'identity-help' }}"
-                            required
-                            autofocus
-                            @class(['is-invalid' => $errors->has('identity')])
-                        >
+                    <div class="orbit-registration__field orbit-registration__field--wide orbit-auth__field--floating">
+                        <div class="orbit-auth__field-control">
+                            <span class="orbit-auth__field-icon" aria-hidden="true">
+                                <x-filament::icon icon="heroicon-o-user" />
+                            </span>
+                            <span class="orbit-auth__field-divider" aria-hidden="true"></span>
+                            <input
+                                id="identity"
+                                name="identity"
+                                type="text"
+                                placeholder=" "
+                                value="{{ old('identity') }}"
+                                autocomplete="username"
+                                autocapitalize="none"
+                                spellcheck="false"
+                                @if ($errors->has('identity')) aria-describedby="identity-error" @endif
+                                required
+                                @class(['is-invalid' => $errors->has('identity')])
+                            >
+                            <label for="identity">Usuario <span class="orbit-auth__required" aria-hidden="true">*</span></label>
+                        </div>
                         @error('identity')
                             <span id="identity-error" class="orbit-registration__error">{{ $message }}</span>
-                        @else
-                            <span id="identity-help" class="orbit-registration__hint">El acceso se define según el rol asignado a tu usuario.</span>
                         @enderror
                     </div>
 
-                    <div class="orbit-registration__field orbit-registration__field--wide">
-                        <label for="password">Contraseña</label>
-                        <input
-                            id="password"
-                            name="password"
-                            type="password"
-                            autocomplete="current-password"
-                            required
-                        >
+                    <div class="orbit-registration__field orbit-registration__field--wide orbit-auth__field--floating orbit-auth__field--password">
+                        <div class="orbit-auth__field-control">
+                            <span class="orbit-auth__field-icon" aria-hidden="true">
+                                <x-filament::icon icon="heroicon-o-key" />
+                            </span>
+                            <span class="orbit-auth__field-divider" aria-hidden="true"></span>
+                            <input
+                                id="password"
+                                name="password"
+                                type="password"
+                                placeholder=" "
+                                autocomplete="current-password"
+                                @if ($errors->has('password')) aria-describedby="password-error" @endif
+                                required
+                            >
+                            <label for="password">Contraseña <span class="orbit-auth__required" aria-hidden="true">*</span></label>
+                            <button
+                                class="orbit-auth__password-toggle"
+                                type="button"
+                                aria-label="Mostrar contraseña"
+                                aria-controls="password"
+                                aria-pressed="false"
+                                data-password-toggle
+                            >
+                                <span data-password-icon="show" aria-hidden="true">
+                                    <x-filament::icon icon="heroicon-o-eye" />
+                                </span>
+                                <span data-password-icon="hide" aria-hidden="true" hidden>
+                                    <x-filament::icon icon="heroicon-o-eye-slash" />
+                                </span>
+                            </button>
+                        </div>
                         @error('password')
-                            <span class="orbit-registration__error">{{ $message }}</span>
+                            <span id="password-error" class="orbit-registration__error">{{ $message }}</span>
                         @enderror
                     </div>
                 </div>

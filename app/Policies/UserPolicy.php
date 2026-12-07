@@ -19,7 +19,7 @@ class UserPolicy
 
     public function create(User $user): bool
     {
-        return false;
+        return $user->hasRole('super_admin');
     }
 
     public function update(User $user, User $record): bool

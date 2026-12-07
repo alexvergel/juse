@@ -43,6 +43,8 @@ class AdminPanelProvider extends PanelProvider
             ->topbar(false)
             ->themeSwitcher(false)
             ->collapsibleNavigationGroups(false)
+            ->resourceCreatePageRedirect('index')
+            ->resourceEditPageRedirect('index')
             ->login(Login::class)
             ->loginRouteSlug('iniciar-sesion')
             ->brandLogo(fn () => view('filament.brand-logo'))

@@ -37,22 +37,15 @@ class RegistrationController extends Controller
         $maternalSurname = filled($validated['maternal_surname'] ?? null)
             ? Str::squish($validated['maternal_surname'])
             : null;
-        $fullName = implode(' ', array_filter([
-            $firstNames,
-            $paternalSurname,
-            $maternalSurname,
-        ]));
 
         $user = DB::transaction(function () use (
             $administrators,
             $firstNames,
-            $fullName,
             $maternalSurname,
             $paternalSurname,
             $validated,
         ): User {
             $user = new User([
-                'name' => $fullName,
                 'first_names' => $firstNames,
                 'paternal_surname' => $paternalSurname,
                 'maternal_surname' => $maternalSurname,

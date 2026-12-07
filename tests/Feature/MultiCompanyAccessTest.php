@@ -195,7 +195,8 @@ class MultiCompanyAccessTest extends TestCase
         $this->actingAs($user);
 
         $user->update([
-            'name' => 'Updated name',
+            'first_names' => 'Updated',
+            'paternal_surname' => 'Name',
             'password' => 'changed-password',
         ]);
 
@@ -205,7 +206,7 @@ class MultiCompanyAccessTest extends TestCase
             ->latest('id')
             ->firstOrFail();
 
-        $this->assertSame('Updated name', $activity->properties['attributes']['name']);
+        $this->assertSame('Updated', $activity->properties['attributes']['first_names']);
         $this->assertArrayNotHasKey('password', $activity->properties['attributes']);
         $this->assertArrayNotHasKey('password', $activity->properties['old']);
     }
