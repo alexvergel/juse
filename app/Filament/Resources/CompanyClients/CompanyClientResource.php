@@ -56,11 +56,7 @@ class CompanyClientResource extends Resource
 
         return $query->whereIn(
             'company_clients.company_id',
-            $user->companyMemberships()
-                ->where('is_active', true)
-                ->whereHas('company', fn (Builder $companyQuery) => $companyQuery->where('is_active', true))
-                ->whereHas('role.permissions', fn (Builder $roleQuery) => $roleQuery->where('name', 'clients.view'))
-                ->select('company_id'),
+            $user->accessibleCompanies(['clients.view'])->select('companies.id'),
         );
     }
 

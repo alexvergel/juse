@@ -123,7 +123,7 @@
 
                     @if ($canAccessQuotation)
                         <a
-                            href="{{ $user ? route('filament.cotizacion.home') : route('login') }}"
+                            href="{{ $user ? route('filament.cotizacion.resources.valorizaciones.index') : route('login') }}"
                             data-orbit-navigation
                             data-orbit-draggable
                             draggable="false"
@@ -152,7 +152,7 @@
 
                     @if ($canAccessAdministration)
                         <a
-                            href="{{ $user ? route('filament.administracion.home') : route('login') }}"
+                            href="{{ $user ? route('filament.administracion.pages.administration-dashboard') : route('login') }}"
                             data-orbit-navigation
                             data-orbit-draggable
                             draggable="false"

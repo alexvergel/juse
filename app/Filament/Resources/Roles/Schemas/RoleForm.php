@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Roles\Schemas;
 
 use App\Models\Role;
+use App\Services\PanelCatalog;
 use App\Services\PermissionCatalog;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
@@ -38,6 +39,12 @@ class RoleForm
                     ->searchable()
                     ->preload()
                     ->required(),
+                CheckboxList::make('panel_ids')
+                    ->label('Paneles disponibles')
+                    ->options(PanelCatalog::options())
+                    ->helperText('Los usuarios con este rol solo podrán ingresar a los paneles seleccionados. Sus permisos determinan las funciones disponibles dentro de cada panel.')
+                    ->columns(2)
+                    ->columnSpanFull(),
                 CheckboxList::make('permissions')
                     ->label('Permisos')
                     ->relationship(

@@ -9,18 +9,45 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
-#[Fillable(['type', 'code', 'unit_of_measure', 'description', 'unit_weight', 'is_active'])]
+#[Fillable([
+    'type',
+    'code',
+    'rubro',
+    'family',
+    'subfamily',
+    'product_category',
+    'price_pen',
+    'unit_of_measure',
+    'description',
+    'unit_weight',
+    'is_active',
+])]
 class MasterProduct extends Model
 {
+    public const array RUBROS = [
+        'ferreteria' => 'Ferretería',
+        'construccion' => 'Construcción',
+        'mineria' => 'Minería',
+        'tecnologia_ti' => 'Tecnología TI',
+        'abarrotes' => 'Abarrotes',
+        'repuestos_automotrices' => 'Repuestos automotrices',
+        'libreria' => 'Librería',
+        'otros' => 'Otros',
+    ];
+
+    public const string DEFAULT_RUBRO = 'ferreteria';
+
     use LogsActivity;
 
     protected $attributes = [
         'is_active' => true,
+        'rubro' => self::DEFAULT_RUBRO,
     ];
 
     protected function casts(): array
     {
         return [
+            'price_pen' => 'decimal:4',
             'unit_weight' => 'decimal:4',
             'is_active' => 'boolean',
         ];

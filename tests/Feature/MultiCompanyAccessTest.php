@@ -5,23 +5,24 @@ namespace Tests\Feature;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Filament\Resources\CompanyMemberships\CompanyMembershipResource;
 use App\Filament\Resources\CompanyProducts\CompanyProductResource;
+use App\Models\Area;
 use App\Models\Company;
 use App\Models\CompanyMembership;
 use App\Models\CompanyProduct;
 use App\Models\MasterProduct;
+use App\Models\Role;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class MultiCompanyAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_user_can_only_access_companies_with_an_active_membership(): void
+    public function test_approved_users_can_view_the_shared_company_directory_without_company_memberships(): void
     {
         $user = User::factory()->create();
         $company = Company::query()->create(['legal_name' => 'Empresa A']);
@@ -37,18 +38,21 @@ class MultiCompanyAccessTest extends TestCase
         $this->assertTrue($user->hasCompanyAccess($company));
         $this->assertFalse($user->hasCompanyAccess($otherCompany));
         $this->assertTrue($user->can('view', $company));
-        $this->assertFalse($user->can('view', $otherCompany));
+        $this->assertTrue($user->can('view', $otherCompany));
 
         $this->actingAs($user);
         Filament::setCurrentPanel('admin');
 
         $visibleCompanyIds = CompanyResource::getEloquentQuery()->pluck('id')->all();
-        $this->assertSame([$company->id], $visibleCompanyIds);
+        $this->assertEqualsCanonicalizing([$company->id, $otherCompany->id], $visibleCompanyIds);
 
         $user->companyMemberships()->where('company_id', $company->id)->update(['is_active' => false]);
 
         $this->assertFalse($user->hasCompanyAccess($company));
-        $this->assertSame([], CompanyResource::getEloquentQuery()->pluck('id')->all());
+        $this->assertEqualsCanonicalizing(
+            [$company->id, $otherCompany->id],
+            CompanyResource::getEloquentQuery()->pluck('id')->all(),
+        );
     }
 
     public function test_company_permissions_come_from_the_role_assigned_in_that_company(): void
@@ -70,6 +74,54 @@ class MultiCompanyAccessTest extends TestCase
         $this->assertFalse($user->hasCompanyPermission($otherCompany, 'companies.update'));
         $this->assertTrue($user->can('update', $company));
         $this->assertFalse($user->can('update', $otherCompany));
+    }
+
+    public function test_global_role_permissions_are_limited_to_companies_assigned_to_the_role_area(): void
+    {
+        $user = User::factory()->create();
+        $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $otherArea = Area::query()->where('nombre', 'Compras')->firstOrFail();
+        $company = Company::query()->create(['legal_name' => 'Empresa de ventas']);
+        $otherCompany = Company::query()->create(['legal_name' => 'Empresa de compras']);
+        $role = Role::query()->create([
+            'name' => 'ventas_area_scope',
+            'guard_name' => 'web',
+            'area_id' => $area->getKey(),
+        ]);
+        $role->givePermissionTo(
+            Permission::query()->create(['name' => 'company_catalog.view', 'guard_name' => 'web']),
+        );
+        $area->companies()->attach($company);
+        $otherArea->companies()->attach($otherCompany);
+        $user->assignRole($role);
+
+        $this->assertTrue($user->hasCompanyPermission($company, 'company_catalog.view'));
+        $this->assertFalse($user->hasCompanyPermission($otherCompany, 'company_catalog.view'));
+        $this->assertEqualsCanonicalizing(
+            [$company->getKey()],
+            $user->accessibleCompanies(['company_catalog.view'])->pluck('id')->all(),
+        );
+        $this->assertTrue($user->hasAnyCompanyPermission('company_catalog.view'));
+    }
+
+    public function test_global_role_has_no_company_access_until_its_area_is_assigned_a_company(): void
+    {
+        $user = User::factory()->create();
+        $area = Area::query()->where('nombre', 'Logística')->firstOrFail();
+        $company = Company::query()->create(['legal_name' => 'Empresa sin asignación al área']);
+        $role = Role::query()->create([
+            'name' => 'logistica_area_scope',
+            'guard_name' => 'web',
+            'area_id' => $area->getKey(),
+        ]);
+        $role->givePermissionTo(
+            Permission::query()->create(['name' => 'clients.view', 'guard_name' => 'web']),
+        );
+        $user->assignRole($role);
+
+        $this->assertFalse($user->hasCompanyPermission($company, 'clients.view'));
+        $this->assertFalse($user->hasAnyCompanyPermission('clients.view'));
+        $this->assertSame([], $user->accessibleCompanies(['clients.view'])->pluck('id')->all());
     }
 
     public function test_each_company_sees_only_its_own_catalog_selection_and_price(): void

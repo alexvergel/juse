@@ -20,17 +20,17 @@ use Illuminate\Support\Facades\DB;
  */
 class GlobalQuotationSettings extends Page
 {
-    protected static ?string $slug = 'configuracion-cotizacion';
+    protected static ?string $slug = 'configuracion';
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
-    protected static ?string $navigationLabel = 'Configuración de cotización';
+    protected static ?string $navigationLabel = 'Configuración';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Configuración';
 
     protected static ?int $navigationSort = 1;
 
-    protected static ?string $title = 'Configuración de cotización';
+    protected static ?string $title = 'Configuración';
 
     protected string $view = 'filament.pages.global-quotation-settings';
 

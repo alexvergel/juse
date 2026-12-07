@@ -48,6 +48,9 @@ class AccessControlSeeder extends Seeder
             'guard_name' => 'web',
         ]);
         $superAdmin->givePermissionTo($allPermissions);
+        if ($superAdmin->wasRecentlyCreated) {
+            $superAdmin->update(['panel_ids' => ['administracion', 'cotizacion']]);
+        }
 
         $catalogManager = Role::firstOrCreate([
             'name' => 'catalog_manager',
@@ -58,6 +61,7 @@ class AccessControlSeeder extends Seeder
                 'catalog.view',
                 'catalog.manage',
             ]);
+            $catalogManager->update(['panel_ids' => ['administracion']]);
         }
 
         $companyAdmin = Role::firstOrCreate([
@@ -78,6 +82,7 @@ class AccessControlSeeder extends Seeder
                 'valuations.create',
                 'valuations.unlock',
             ]);
+            $companyAdmin->update(['panel_ids' => ['administracion', 'cotizacion']]);
         }
 
         $rolePermissions = [
@@ -116,6 +121,7 @@ class AccessControlSeeder extends Seeder
             ]);
             if ($role->wasRecentlyCreated) {
                 $role->syncPermissions($rolePermissionNames);
+                $role->update(['panel_ids' => ['cotizacion']]);
             }
         }
 
@@ -129,6 +135,7 @@ class AccessControlSeeder extends Seeder
                 'catalog.view',
                 'company_catalog.view',
             ]);
+            $readOnly->update(['panel_ids' => ['cotizacion']]);
         }
 
         $roleAreas = [

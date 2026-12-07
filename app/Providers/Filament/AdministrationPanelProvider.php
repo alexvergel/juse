@@ -3,7 +3,9 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Auth\Login;
+use App\Filament\Pages\AdministrationDashboard;
 use App\Filament\Pages\GlobalQuotationSettings;
+use App\Filament\Resources\AreaCompanyAssignments\AreaCompanyAssignmentResource;
 use App\Filament\Resources\Areas\AreaResource;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Filament\Resources\CompanyClients\CompanyClientResource;
@@ -17,10 +19,12 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationBuilder;
 use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\View\View;
@@ -38,6 +42,7 @@ class AdministrationPanelProvider extends PanelProvider
         return $panel
             ->id('administracion')
             ->path('administracion')
+            ->maxContentWidth(Width::Full)
             ->favicon(asset('images/orbit-mark.svg'))
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->font('Instrument Sans')
@@ -57,15 +62,108 @@ class AdministrationPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Cyan,
             ])
-            ->navigationGroups([
-                'Configuración',
-                'Organización',
-                'Datos maestros',
-                'Accesos',
-                'ORBIT',
-            ])
+            ->navigation(function (NavigationBuilder $navigation): NavigationBuilder {
+                if (request()->segment(1) === 'cotizacion') {
+                    return $navigation->groups(AdminPanelProvider::cotizacionNavigationGroups());
+                }
+
+                return $navigation->items([
+                    NavigationItem::make('Dashboard')
+                        ->key(AdministrationDashboard::class)
+                        ->icon(Heroicon::OutlinedHome)
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.pages.administration-dashboard'))
+                        ->url(fn (): string => route('filament.administracion.pages.administration-dashboard'))
+                        ->group(null)
+                        ->sort(0)
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && AdministrationDashboard::canAccess()),
+                    NavigationItem::make('Empresas')
+                        ->key(CompanyResource::class)
+                        ->icon(CompanyResource::getNavigationIcon())
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.empresas.*'))
+                        ->url(fn (): string => route('filament.administracion.resources.empresas.index'))
+                        ->group(null)
+                        ->sort(1)
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && CompanyResource::canAccess()),
+                    NavigationItem::make('Clientes')
+                        ->key(CompanyClientResource::class)
+                        ->icon(CompanyClientResource::getNavigationIcon())
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.clientes.*'))
+                        ->url(fn (): string => route('filament.administracion.resources.clientes.index'))
+                        ->group(null)
+                        ->sort(2)
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && CompanyClientResource::canAccess()),
+                    NavigationItem::make('Productos')
+                        ->key(MasterProductResource::class)
+                        ->icon(MasterProductResource::getNavigationIcon())
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.productos-maestros.*'))
+                        ->url(fn (): string => route('filament.administracion.resources.productos-maestros.index'))
+                        ->group(null)
+                        ->sort(3)
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && MasterProductResource::canAccess()),
+                    NavigationItem::make('Asignacion productos')
+                        ->key(CompanyProductResource::class)
+                        ->icon(CompanyProductResource::getNavigationIcon())
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.productos.*'))
+                        ->url(fn (): string => route('filament.administracion.resources.productos.index'))
+                        ->group(null)
+                        ->sort(4)
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && CompanyProductResource::canAccess()),
+                    NavigationItem::make('Asignación empresas')
+                        ->key(AreaCompanyAssignmentResource::class)
+                        ->icon(AreaCompanyAssignmentResource::getNavigationIcon())
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.asignacion-empresas.*'))
+                        ->url(fn (): string => route('filament.administracion.resources.asignacion-empresas.index'))
+                        ->group(null)
+                        ->sort(5)
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && AreaCompanyAssignmentResource::canAccess()),
+                    NavigationItem::make('Áreas')
+                        ->key(AreaResource::class)
+                        ->icon(AreaResource::getNavigationIcon())
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.areas.*'))
+                        ->url(fn (): string => route('filament.administracion.resources.areas.index'))
+                        ->group(null)
+                        ->sort(6)
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && AreaResource::canAccess()),
+                    NavigationItem::make('Roles')
+                        ->key(RoleResource::class)
+                        ->icon(RoleResource::getNavigationIcon())
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.roles.*'))
+                        ->url(fn (): string => route('filament.administracion.resources.roles.index'))
+                        ->group(null)
+                        ->sort(7)
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && RoleResource::canAccess()),
+                    NavigationItem::make('Usuarios')
+                        ->key(UserResource::class)
+                        ->icon(UserResource::getNavigationIcon())
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.usuarios.*'))
+                        ->url(fn (): string => route('filament.administracion.resources.usuarios.index'))
+                        ->group(null)
+                        ->sort(8)
+                        ->badge(fn (): ?string => UserResource::getNavigationBadge(), color: UserResource::getNavigationBadgeColor())
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && UserResource::canAccess()),
+                    NavigationItem::make('Configuración')
+                        ->key(GlobalQuotationSettings::class)
+                        ->icon(Heroicon::OutlinedCog6Tooth)
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.pages.configuracion'))
+                        ->url(fn (): string => route('filament.administracion.pages.configuracion'))
+                        ->group(null)
+                        ->sort(9)
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && GlobalQuotationSettings::canAccess()),
+                ]);
+            })
             ->resources([
                 AreaResource::class,
+                AreaCompanyAssignmentResource::class,
                 CompanyClientResource::class,
                 CompanyMembershipResource::class,
                 CompanyProductResource::class,
@@ -75,15 +173,8 @@ class AdministrationPanelProvider extends PanelProvider
                 UserResource::class,
             ])
             ->pages([
+                AdministrationDashboard::class,
                 GlobalQuotationSettings::class,
-            ])
-            ->navigationItems([
-                NavigationItem::make('Volver a ORBIT')
-                    ->label('Volver a ORBIT')
-                    ->icon(Heroicon::OutlinedHome)
-                    ->group('ORBIT')
-                    ->url(fn (): string => route('home'))
-                    ->sort(1),
             ])
             ->userMenu(position: UserMenuPosition::Sidebar)
             ->renderHook(
@@ -93,10 +184,6 @@ class AdministrationPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
                 fn (): View => view('filament.auth.registration-link'),
-            )
-            ->renderHook(
-                PanelsRenderHook::SIDEBAR_FOOTER,
-                fn (): View => view('filament.components.theme-toggle'),
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,

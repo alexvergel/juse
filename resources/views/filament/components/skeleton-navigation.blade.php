@@ -56,7 +56,7 @@
 
     <div class="flex min-h-dvh w-full">
         <div class="flex min-w-0 flex-1 flex-col">
-            <div aria-hidden="true" class="mx-auto w-full max-w-[88rem] flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
+            <div aria-hidden="true" class="w-full flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
                 <div class="flex items-center justify-between gap-4">
                     <div class="h-7 w-40 max-w-[45%] animate-pulse rounded bg-slate-200 dark:bg-slate-800"></div>
                     <div class="h-10 w-28 shrink-0 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800 sm:w-36"></div>

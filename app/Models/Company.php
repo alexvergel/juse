@@ -10,11 +10,14 @@ use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 #[Fillable([
+    'company_code',
     'legal_name',
     'tax_id',
     'fiscal_address',
+    'local_address',
     'email',
     'phone',
+    'sales_contact',
     'logo_path',
     'primary_color',
     'secondary_color',
@@ -59,6 +62,11 @@ class Company extends Model
     public function memberships(): HasMany
     {
         return $this->hasMany(CompanyMembership::class);
+    }
+
+    public function areas(): BelongsToMany
+    {
+        return $this->belongsToMany(Area::class)->withTimestamps();
     }
 
     public function users(): BelongsToMany

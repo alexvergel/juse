@@ -4,7 +4,6 @@ namespace App\Filament\Widgets;
 
 use App\Models\Company;
 use App\Models\CompanyClient;
-use App\Models\CompanyMembership;
 use App\Models\CompanyProduct;
 use App\Models\MasterProduct;
 use App\Models\Quotation;
@@ -94,12 +93,7 @@ class OverviewStats extends StatsOverviewWidget
 
         $query->whereIn(
             $companyColumn,
-            CompanyMembership::query()
-                ->where('user_id', $user->id)
-                ->where('is_active', true)
-                ->whereHas('company', fn (Builder $companyQuery) => $companyQuery->where('is_active', true))
-                ->whereHas('role.permissions', fn (Builder $roleQuery) => $roleQuery->where('name', $permission))
-                ->select('company_id'),
+            $user->accessibleCompanies([$permission])->select('companies.id'),
         );
     }
 }

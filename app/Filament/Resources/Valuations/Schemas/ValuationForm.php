@@ -192,20 +192,10 @@ class ValuationForm
             return [];
         }
 
-        $companies = Company::query()->where('is_active', true);
-
-        if (! $user->hasRole('super_admin')) {
-            $companies->whereIn(
-                'companies.id',
-                $user->companyMemberships()
-                    ->where('is_active', true)
-                    ->whereHas('company', fn (Builder $query) => $query->where('is_active', true))
-                    ->whereHas('role.permissions', fn (Builder $query) => $query->where('name', 'valuations.create'))
-                    ->select('company_id'),
-            );
-        }
-
-        return $companies->orderBy('legal_name')->pluck('legal_name', 'id')->all();
+        return $user->accessibleCompanies(['valuations.create'])
+            ->orderBy('legal_name')
+            ->pluck('legal_name', 'id')
+            ->all();
     }
 
     /**

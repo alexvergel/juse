@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Auth\Login as LoginPage;
+use App\Models\Area;
 use App\Models\Company;
 use App\Models\CompanyMembership;
 use App\Models\Role;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -273,9 +275,69 @@ class RegistrationTest extends TestCase
             'identity' => 'alexverg',
             'password' => 'secure-password',
         ])
-            ->assertRedirectToRoute('filament.cotizacion.home');
+            ->assertRedirectToRoute('filament.cotizacion.resources.valorizaciones.index');
 
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_central_login_explains_that_a_quotation_area_needs_an_assigned_company(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $role = Role::query()->create([
+            'name' => 'cotizador_sin_empresa',
+            'guard_name' => 'web',
+            'area_id' => $area->getKey(),
+            'panel_ids' => ['cotizacion'],
+        ]);
+        $role->givePermissionTo(Permission::findByName('valuations.view', 'web'));
+        $user = User::factory()->create([
+            'username' => 'alexverg',
+            'email' => 'alexverg@juseci.com',
+            'password' => 'secure-password',
+        ]);
+        $user->assignRole($role);
+
+        $this->from('/iniciar-sesion')->post('/iniciar-sesion', [
+            'identity' => 'alexverg',
+            'password' => 'secure-password',
+        ])
+            ->assertRedirect('/iniciar-sesion')
+            ->assertSessionHasErrors([
+                'auth' => 'Tu rol tiene acceso al panel Cotización, pero no hay una función habilitada en una empresa asignada a tu área. Solicita al administrador que revise los permisos del rol y la asignación de empresas del área.',
+            ]);
+
+        $this->assertGuest();
+    }
+
+    public function test_central_login_enters_quotation_for_a_global_role_with_an_area_company_assignment(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $company = Company::query()->create(['legal_name' => 'Empresa asignada al área']);
+        $area->companies()->attach($company);
+        $role = Role::query()->create([
+            'name' => 'cotizador_area_empresa',
+            'guard_name' => 'web',
+            'area_id' => $area->getKey(),
+            'panel_ids' => ['cotizacion'],
+        ]);
+        $role->givePermissionTo(Permission::findByName('valuations.view', 'web'));
+        $user = User::factory()->create([
+            'username' => 'alexverg',
+            'email' => 'alexverg@juseci.com',
+            'password' => 'secure-password',
+        ]);
+        $user->assignRole($role);
+
+        $this->post('/iniciar-sesion', [
+            'identity' => 'alexverg',
+            'password' => 'secure-password',
+        ])
+            ->assertRedirectToRoute('filament.cotizacion.resources.valorizaciones.index');
+
+        $this->assertAuthenticatedAs($user);
+        $this->get('/cotizacion/valorizaciones')->assertOk();
     }
 
     public function test_central_login_accepts_email_and_routes_an_administrator_to_the_admin_panel(): void
@@ -292,7 +354,7 @@ class RegistrationTest extends TestCase
             'identity' => 'adminone@juseci.com',
             'password' => 'secure-password',
         ])
-            ->assertRedirectToRoute('filament.administracion.home');
+            ->assertRedirectToRoute('filament.administracion.pages.administration-dashboard');
 
         $this->assertAuthenticatedAs($user);
     }

@@ -96,8 +96,8 @@ class ExampleTest extends TestCase
         $this->actingAs($user)
             ->get('/')
             ->assertOk()
-            ->assertSee('href="'.route('filament.cotizacion.home').'"', false)
-            ->assertSee('href="'.route('filament.administracion.home').'"', false)
+            ->assertSee('href="'.route('filament.cotizacion.resources.valorizaciones.index').'"', false)
+            ->assertSee('href="'.route('filament.administracion.pages.administration-dashboard').'"', false)
             ->assertDontSee(route('registration.create'))
             ->assertDontSee(route('login'))
             ->assertDontSeeText('Solicitar acceso')
@@ -139,7 +139,7 @@ class ExampleTest extends TestCase
         $this->actingAs($user)
             ->get('/')
             ->assertOk()
-            ->assertSee('href="'.route('filament.cotizacion.home').'"', false)
-            ->assertDontSee('href="'.route('filament.administracion.home').'"', false);
+            ->assertSee('href="'.route('filament.cotizacion.resources.valorizaciones.index').'"', false)
+            ->assertDontSee('href="'.route('filament.administracion.pages.administration-dashboard').'"', false);
     }
 }

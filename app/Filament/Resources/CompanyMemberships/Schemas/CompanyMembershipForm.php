@@ -27,17 +27,9 @@ class CompanyMembershipForm
                                 return $query->whereRaw('1 = 0');
                             }
 
-                            if ($user->hasRole('super_admin')) {
-                                return $query->where('is_active', true);
-                            }
-
                             return $query->whereIn(
                                 'companies.id',
-                                $user->companyMemberships()
-                                    ->where('is_active', true)
-                                    ->whereHas('company', fn (Builder $companyQuery) => $companyQuery->where('is_active', true))
-                                    ->whereHas('role.permissions', fn (Builder $roleQuery) => $roleQuery->where('name', 'companies.users.manage'))
-                                    ->select('company_id'),
+                                $user->accessibleCompanies(['companies.users.manage'])->select('companies.id'),
                             );
                         },
                     )

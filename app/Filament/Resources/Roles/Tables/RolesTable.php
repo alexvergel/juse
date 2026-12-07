@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Roles\Tables;
 
 use App\Models\Role;
+use App\Services\PanelCatalog;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
@@ -26,9 +27,9 @@ class RolesTable
                     ->label('Permisos')
                     ->counts('permissions')
                     ->sortable(),
-                TextColumn::make('company_memberships_count')
-                    ->label('Asignaciones a empresas')
-                    ->sortable(),
+                TextColumn::make('panel_ids')
+                    ->label('Paneles habilitados')
+                    ->formatStateUsing(fn (Role $record): string => PanelCatalog::labels($record->panel_ids) ?: 'Sin panel asignado'),
                 TextColumn::make('users_count')
                     ->label('Usuarios')
                     ->sortable(),

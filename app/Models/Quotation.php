@@ -65,11 +65,7 @@ class Quotation extends Model
 
         return $query->whereIn(
             'quotations.company_id',
-            $user->companyMemberships()
-                ->where('is_active', true)
-                ->whereHas('company', fn (Builder $companyQuery) => $companyQuery->where('is_active', true))
-                ->whereHas('role.permissions', fn (Builder $roleQuery) => $roleQuery->where('name', 'valuations.view'))
-                ->select('company_id'),
+            $user->accessibleCompanies(['valuations.view'])->select('companies.id'),
         );
     }
 }

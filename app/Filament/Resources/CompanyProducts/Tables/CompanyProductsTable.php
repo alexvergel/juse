@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CompanyProducts\Tables;
 
+use App\Models\MasterProduct;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
@@ -17,6 +18,10 @@ class CompanyProductsTable
             ->columns([
                 TextColumn::make('company.legal_name')
                     ->label('Empresa')
+                    ->searchable(),
+                TextColumn::make('masterProduct.rubro')
+                    ->label('Rubro')
+                    ->formatStateUsing(fn (string $state): string => MasterProduct::RUBROS[$state] ?? $state)
                     ->searchable(),
                 TextColumn::make('masterProduct.type')
                     ->label('Tipo')

@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Roles\Pages\ListRoles;
+use App\Models\Area;
 use App\Models\Company;
 use App\Models\CompanyMembership;
 use App\Models\CompanyProduct;
@@ -9,7 +11,10 @@ use App\Models\MasterProduct;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class FilamentPanelAccessTest extends TestCase
@@ -31,7 +36,10 @@ class FilamentPanelAccessTest extends TestCase
         $this->get('/administracion/accesos-empresas/crear')->assertOk();
         $this->get('/administracion/areas')
             ->assertOk()
-            ->assertSeeText('Volver a ORBIT');
+            ->assertSee('fi-sidebar-orbit-return', false)
+            ->assertSee('href="'.route('home').'"', false)
+            ->assertSeeText('Volver a ORBIT')
+            ->assertDontSeeText('Accesos a empresas');
         $this->get('/administracion/roles')->assertOk();
         $this->get('/administracion/areas/crear')->assertOk();
         $this->get('/administracion/roles/crear')->assertOk();
@@ -65,9 +73,26 @@ class FilamentPanelAccessTest extends TestCase
         $this->get('/administracion/areas')
             ->assertOk()
             ->assertSee('data-filament-navigation-skeleton', false)
+            ->assertDontSee('max-w-[88rem]', false)
             ->assertSee('fi-ta fi-loading', false)
             ->assertSee('x-intersect.once="$wire.loadTable()"', false)
             ->assertSee('wire:loading.class.delay', false);
+    }
+
+    public function test_role_table_displays_panel_assignments_instead_of_company_assignments(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(ListRoles::class)
+            ->call('loadTable')
+            ->assertSeeText('Paneles habilitados')
+            ->assertSeeText('ORBIT · Administración')
+            ->assertSeeText('ORBIT · Cotización')
+            ->assertDontSeeText('Asignaciones a empresas');
     }
 
     public function test_commercial_reports_include_the_shared_navigation_skeleton(): void
@@ -92,22 +117,34 @@ class FilamentPanelAccessTest extends TestCase
         $this->actingAs($user);
 
         foreach ([
-            '/cotizacion/clientes' => 'cotizacion',
-            '/administracion/areas' => 'administracion',
-        ] as $path => $panelPrefix) {
-            $this->get($path)
+            '/cotizacion/clientes' => ['prefix' => 'cotizacion', 'themeToggle' => true],
+            '/administracion/areas' => ['prefix' => 'administracion', 'themeToggle' => false],
+        ] as $path => $panel) {
+            $response = $this->get($path)
                 ->assertOk()
+                ->assertSee('fi-width-full', false)
                 ->assertSee('wire:navigate', false)
-                ->assertSee('data-theme-toggle', false)
                 ->assertSee('data-filament-navigation-skeleton', false)
-                ->assertSee('data-panel-prefix="'.$panelPrefix.'"', false)
+                ->assertSee('data-panel-prefix="'.$panel['prefix'].'"', false)
                 ->assertDontSee('fi-topbar', false)
                 ->assertDontSee('fi-theme-switcher', false)
                 ->assertDontSee('fi-sidebar-group-collapse-btn', false)
                 ->assertDontSee('CONSULTORÍA INTEGRAL')
                 ->assertDontSee('hidden w-[15rem] shrink-0 border-r', false)
                 ->assertDontSee('h-16 shrink-0 items-center justify-between', false);
+
+            if ($panel['themeToggle']) {
+                $response->assertSee('fi-sidebar-theme-toggle', false);
+            } else {
+                $response->assertDontSee('fi-sidebar-theme-toggle', false);
+            }
         }
+
+        $this->get('/administracion/configuracion')
+            ->assertOk()
+            ->assertSeeText('Apariencia')
+            ->assertSeeText('Cotización')
+            ->assertSee('fi-sidebar-theme-toggle', false);
     }
 
     public function test_panel_login_pages_redirect_to_the_shared_login(): void
@@ -198,5 +235,28 @@ class FilamentPanelAccessTest extends TestCase
         $this->actingAs($user)
             ->get('/cotizacion')
             ->assertForbidden();
+    }
+
+    public function test_catalog_area_role_can_enter_administration_but_not_cotizacion_without_company_membership(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $area = Area::query()->where('nombre', 'Catálogo')->firstOrFail();
+        $role = Role::query()->create([
+            'name' => 'catalog_reader',
+            'guard_name' => 'web',
+            'area_id' => $area->getKey(),
+            'panel_ids' => ['administracion'],
+        ]);
+        $role->givePermissionTo(Permission::findByName('catalog.view', 'web'));
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $this->actingAs($user);
+
+        $this->get('/administracion')->assertOk();
+        $this->get('/cotizacion')->assertForbidden();
+        $this->assertDatabaseMissing('company_user', [
+            'user_id' => $user->getKey(),
+        ]);
     }
 }

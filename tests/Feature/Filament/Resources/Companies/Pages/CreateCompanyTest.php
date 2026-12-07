@@ -70,6 +70,28 @@ class CreateCompanyTest extends TestCase
         ]);
     }
 
+    public function test_super_admin_can_select_de_baja_as_the_company_state(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(CreateCompany::class)
+            ->fillForm([
+                'legal_name' => 'Empresa dada de baja',
+                'is_active' => false,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('companies', [
+            'legal_name' => 'Empresa dada de baja',
+            'is_active' => false,
+        ]);
+    }
+
     public function test_super_admin_cannot_save_a_color_that_is_not_six_digit_hex(): void
     {
         $this->seed(AccessControlSeeder::class);

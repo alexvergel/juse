@@ -5,7 +5,9 @@ namespace App\Filament\Resources\Companies;
 use App\Filament\Resources\Companies\Pages\CreateCompany;
 use App\Filament\Resources\Companies\Pages\EditCompany;
 use App\Filament\Resources\Companies\Pages\ListCompanies;
+use App\Filament\Resources\Companies\Pages\ViewCompany;
 use App\Filament\Resources\Companies\Schemas\CompanyForm;
+use App\Filament\Resources\Companies\Schemas\CompanyInfolist;
 use App\Filament\Resources\Companies\Tables\CompaniesTable;
 use App\Models\Company;
 use App\Models\User;
@@ -49,22 +51,17 @@ class CompanyResource extends Resource
             return $query->whereRaw('1 = 0');
         }
 
-        if ($user->hasRole('super_admin')) {
-            return $query;
-        }
-
-        return $query->whereIn(
-            'companies.id',
-            $user->companyMemberships()
-                ->where('is_active', true)
-                ->whereHas('company', fn (Builder $companyQuery) => $companyQuery->where('is_active', true))
-                ->select('company_id'),
-        );
+        return $query;
     }
 
     public static function form(Schema $schema): Schema
     {
         return CompanyForm::configure($schema);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return CompanyInfolist::configure($schema);
     }
 
     public static function table(Table $table): Table
@@ -84,6 +81,7 @@ class CompanyResource extends Resource
         return [
             'index' => ListCompanies::route('/'),
             'create' => CreateCompany::route('/crear'),
+            'view' => ViewCompany::route('/{record}'),
             'edit' => EditCompany::route('/{record}/editar'),
         ];
     }

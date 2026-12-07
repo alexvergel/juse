@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CompanyProducts;
 
+use App\Filament\Resources\CompanyProducts\Pages\AssignCompanyProducts;
 use App\Filament\Resources\CompanyProducts\Pages\CreateCompanyProduct;
 use App\Filament\Resources\CompanyProducts\Pages\EditCompanyProduct;
 use App\Filament\Resources\CompanyProducts\Pages\ListCompanyProducts;
@@ -56,11 +57,7 @@ class CompanyProductResource extends Resource
 
         return $query->whereIn(
             'company_products.company_id',
-            $user->companyMemberships()
-                ->where('is_active', true)
-                ->whereHas('company', fn (Builder $companyQuery) => $companyQuery->where('is_active', true))
-                ->whereHas('role.permissions', fn (Builder $roleQuery) => $roleQuery->where('name', 'company_catalog.view'))
-                ->select('company_id'),
+            $user->accessibleCompanies(['company_catalog.view'])->select('companies.id'),
         );
     }
 
@@ -90,6 +87,7 @@ class CompanyProductResource extends Resource
     {
         return [
             'index' => ListCompanyProducts::route('/'),
+            'assign' => AssignCompanyProducts::route('/asignar'),
             'create' => CreateCompanyProduct::route('/crear'),
             'edit' => EditCompanyProduct::route('/{record}/editar'),
         ];

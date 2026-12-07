@@ -38,6 +38,12 @@ class GlobalQuotationSettingsTest extends TestCase
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
 
+        $this->get('/administracion/configuracion')
+            ->assertOk()
+            ->assertSeeText('Apariencia')
+            ->assertSeeText('Cotización')
+            ->assertSee('fi-sidebar-theme-toggle', false);
+
         Livewire::test(GlobalQuotationSettings::class)
             ->assertOk()
             ->fillForm([
@@ -87,7 +93,7 @@ class GlobalQuotationSettingsTest extends TestCase
         $this->actingAs($user);
         Filament::setCurrentPanel('administracion');
 
-        $this->get('/administracion/configuracion-cotizacion')
+        $this->get('/administracion/configuracion')
             ->assertForbidden();
     }
 }

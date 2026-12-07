@@ -38,19 +38,30 @@ class FilamentAdministrationTest extends TestCase
         $this->actingAs($user);
 
         $this->get('/administracion')
-            ->assertRedirectToRoute('filament.administracion.resources.areas.index');
+            ->assertOk()
+            ->assertSeeText('Resumen del sistema');
         $this->get('/administracion/areas/crear')
             ->assertOk()
             ->assertSeeText('Nombre del área');
         $this->get('/administracion/roles/crear')
             ->assertOk()
             ->assertSeeText('Nombre del rol')
+            ->assertSeeText('Paneles disponibles')
             ->assertSeeText('Permisos')
             ->assertSeeText('Ver empresas')
             ->assertSeeText('Desbloquear productos');
         $this->get('/administracion/usuarios/crear')
             ->assertOk()
             ->assertSeeText('Nombres completos');
+        $this->get('/administracion/productos')
+            ->assertOk()
+            ->assertSeeText('Asignar producto')
+            ->assertSeeText('vincular un producto del catálogo maestro con una empresa');
+        $this->get('/administracion/productos/crear')
+            ->assertOk()
+            ->assertSeeText('Empresa')
+            ->assertSeeText('Producto o repuesto maestro')
+            ->assertSeeText('Precio');
     }
 
     public function test_super_admin_can_edit_a_user_profile_and_username(): void
@@ -211,7 +222,7 @@ class FilamentAdministrationTest extends TestCase
         $this->get('/registro')->assertRedirectToRoute('home');
     }
 
-    public function test_super_admin_can_activate_a_pending_user_with_a_company_role(): void
+    public function test_super_admin_can_activate_a_pending_user_with_area_and_role_without_company_assignment(): void
     {
         $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
@@ -221,7 +232,10 @@ class FilamentAdministrationTest extends TestCase
             'email' => 'alexverg@juseci.com',
             'is_approved' => false,
         ]);
-        $company = Company::query()->create(['legal_name' => 'Empresa habilitada']);
+        $company = Company::query()->create(['legal_name' => 'Empresa visible por permisos']);
+        $otherCompany = Company::query()->create(['legal_name' => 'Otra empresa visible por permisos']);
+        $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $area->companies()->attach($company);
         $role = Role::query()->where('name', 'ventas')->firstOrFail();
 
         $this->actingAs($admin);
@@ -229,7 +243,7 @@ class FilamentAdministrationTest extends TestCase
 
         Livewire::test(ListUsers::class)
             ->callAction(TestAction::make('activate')->table($user), data: [
-                'company_id' => $company->getKey(),
+                'area_id' => $area->getKey(),
                 'role_id' => $role->getKey(),
             ])
             ->assertHasNoFormErrors();
@@ -238,16 +252,74 @@ class FilamentAdministrationTest extends TestCase
             'id' => $user->getKey(),
             'is_approved' => true,
         ]);
-        $this->assertDatabaseHas('company_user', [
+        $this->assertDatabaseMissing('company_user', [
             'user_id' => $user->getKey(),
-            'company_id' => $company->getKey(),
-            'role_id' => $role->getKey(),
-            'is_active' => true,
         ]);
+        $this->assertTrue($user->fresh()->hasRole('ventas'));
+        $this->assertTrue($user->fresh()->hasCompanyPermission($company, 'valuations.view'));
+        $this->assertFalse($user->fresh()->hasCompanyPermission($otherCompany, 'valuations.view'));
+        $this->assertEqualsCanonicalizing(
+            [$company->getKey()],
+            $user->fresh()->accessibleCompanies(['valuations.view'])->pluck('id')->all(),
+        );
 
         $this->actingAs($user->fresh())
             ->get('/cotizacion')
             ->assertRedirectToRoute('filament.cotizacion.resources.valorizaciones.index');
+        $this->get('/administracion')->assertForbidden();
+    }
+
+    public function test_activation_rejects_a_role_from_a_different_area(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $user = User::factory()->create([
+            'is_approved' => false,
+        ]);
+        $quotationArea = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $purchasingRole = Role::query()->where('name', 'compras')->firstOrFail();
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(ListUsers::class)
+            ->callAction(TestAction::make('activate')->table($user), data: [
+                'area_id' => $quotationArea->getKey(),
+                'role_id' => $purchasingRole->getKey(),
+            ])
+            ->assertHasFormErrors(['role_id']);
+
+        $this->assertFalse($user->fresh()->is_approved);
+        $this->assertFalse($user->fresh()->hasRole('compras'));
+        $this->assertDatabaseMissing('company_user', [
+            'user_id' => $user->getKey(),
+        ]);
+    }
+
+    public function test_activation_rejects_a_role_without_an_active_panel(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $user = User::factory()->create(['is_approved' => false]);
+        $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $role = Role::query()->where('name', 'ventas')->firstOrFail();
+        $role->update(['panel_ids' => []]);
+        $this->assertSame([], $role->fresh()->panel_ids);
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(ListUsers::class)
+            ->callAction(TestAction::make('activate')->table($user), data: [
+                'area_id' => $area->getKey(),
+                'role_id' => $role->getKey(),
+            ])
+            ->assertHasFormErrors(['role_id']);
+
+        $this->assertFalse($user->fresh()->is_approved);
+        $this->assertFalse($user->fresh()->hasRole('ventas'));
     }
 
     public function test_super_admin_can_create_a_role_with_an_area_and_permissions(): void
@@ -256,6 +328,8 @@ class FilamentAdministrationTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole('super_admin');
         $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $company = Company::query()->create(['legal_name' => 'Empresa de cotización']);
+        $area->companies()->attach($company);
         $permissionIds = Permission::query()
             ->whereIn('name', ['valuations.view', 'valuations.create'])
             ->orderBy('name')
@@ -268,6 +342,7 @@ class FilamentAdministrationTest extends TestCase
             ->fillForm([
                 'name' => 'Cotizador',
                 'area_id' => $area->getKey(),
+                'panel_ids' => ['cotizacion'],
                 'permissions' => $permissionIds,
             ])
             ->call('create')
@@ -277,10 +352,19 @@ class FilamentAdministrationTest extends TestCase
         $role = Role::query()->where('name', 'Cotizador')->firstOrFail();
 
         $this->assertSame($area->getKey(), $role->getAttribute('area_id'));
+        $this->assertSame(['cotizacion'], $role->panel_ids);
         $this->assertSame(
             ['valuations.create', 'valuations.view'],
             $role->permissions()->orderBy('name')->pluck('name')->all(),
         );
+
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $this->actingAs($user)
+            ->get('/cotizacion')
+            ->assertRedirectToRoute('filament.cotizacion.resources.valorizaciones.index');
+        $this->get('/administracion')->assertForbidden();
     }
 
     public function test_catalog_manager_is_limited_to_master_product_management(): void
@@ -292,7 +376,8 @@ class FilamentAdministrationTest extends TestCase
         $this->actingAs($user);
 
         $this->get('/administracion')
-            ->assertRedirectToRoute('filament.administracion.resources.productos-maestros.index');
+            ->assertOk()
+            ->assertSeeText('Resumen del sistema');
         $this->get('/administracion/productos-maestros')->assertOk();
         $this->get('/administracion/usuarios')->assertForbidden();
         $this->get('/administracion/areas')->assertForbidden();

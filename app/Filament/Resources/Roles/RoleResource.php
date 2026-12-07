@@ -37,7 +37,7 @@ class RoleResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with('area')
-            ->withCount(['companyMemberships', 'users']);
+            ->withCount('users');
     }
 
     public static function canDeleteAny(): bool

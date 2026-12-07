@@ -38,18 +38,13 @@ class Dashboard extends BaseDashboard
             throw new AuthorizationException;
         }
 
-        $companies = Company::query()
-            ->where('is_active', true)
-            ->when(
-                ! $user->hasRole('super_admin'),
-                fn (Builder $query) => $query->whereIn(
-                    'companies.id',
-                    $user->companyMemberships()
-                        ->where('is_active', true)
-                        ->whereHas('company', fn (Builder $companyQuery) => $companyQuery->where('is_active', true))
-                        ->select('company_id'),
-                ),
-            )
+        $companies = $user->accessibleCompanies([
+            'companies.view',
+            'clients.view',
+            'company_catalog.view',
+            'valuations.view',
+            'valuations.create',
+        ])
             ->orderBy('legal_name')
             ->get(['id', 'legal_name']);
 

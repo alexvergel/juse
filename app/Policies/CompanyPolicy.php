@@ -12,16 +12,12 @@ class CompanyPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole('super_admin')
-            || $user->companyMemberships()
-                ->where('is_active', true)
-                ->whereHas('company', fn ($query) => $query->where('is_active', true))
-                ->exists();
+        return $user->is_approved;
     }
 
     public function view(User $user, Company $company): bool
     {
-        return $user->hasCompanyAccess($company);
+        return $user->is_approved && $company->exists;
     }
 
     public function create(User $user): bool

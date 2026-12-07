@@ -162,6 +162,21 @@
     border-top-color: var(--panel-sidebar-border);
 }
 
+.fi-sidebar-orbit-return {
+    padding: 0.5rem 1rem 1rem;
+}
+
+.fi-sidebar-orbit-return .fi-sidebar-item-btn {
+    border: 1px solid var(--panel-sidebar-user-border);
+    background: var(--panel-sidebar-user-background);
+}
+
+.fi-sidebar-orbit-return .fi-sidebar-item-btn:hover,
+.fi-sidebar-orbit-return .fi-sidebar-item-btn:focus-visible {
+    border-color: rgb(25 197 232 / 40%);
+    color: var(--panel-sidebar-active-foreground);
+}
+
 .fi-sidebar-theme-control {
     padding: 0.5rem 1rem 1rem;
 }

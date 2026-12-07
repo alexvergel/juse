@@ -13,10 +13,13 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationBuilder;
+use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\View\View;
@@ -35,6 +38,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('cotizacion')
             ->path('cotizacion')
+            ->maxContentWidth(Width::Full)
             ->favicon(asset('images/orbit-mark.svg'))
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->font('Instrument Sans')
@@ -53,10 +57,7 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Cyan,
             ])
-            ->navigationGroups([
-                'Cotización',
-                'ORBIT',
-            ])
+            ->navigation(fn (NavigationBuilder $navigation): NavigationBuilder => $navigation->groups(self::cotizacionNavigationGroups()))
             ->resources([
                 CompanyClientReadOnlyResource::class,
                 CompanyProductResource::class,
@@ -66,14 +67,6 @@ class AdminPanelProvider extends PanelProvider
             ->pages([
                 CommercialReports::class,
             ])
-            ->navigationItems([
-                NavigationItem::make('Volver a ORBIT')
-                    ->label('Volver a ORBIT')
-                    ->icon(Heroicon::OutlinedHome)
-                    ->group('ORBIT')
-                    ->url(fn (): string => route('home'))
-                    ->sort(1),
-            ])
             ->userMenu(position: UserMenuPosition::Sidebar)
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
@@ -82,10 +75,6 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
                 fn (): View => view('filament.auth.registration-link'),
-            )
-            ->renderHook(
-                PanelsRenderHook::SIDEBAR_FOOTER,
-                fn (): View => view('filament.components.theme-toggle'),
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
@@ -105,5 +94,58 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ]);
+    }
+
+    /**
+     * @return array<NavigationGroup>
+     */
+    public static function cotizacionNavigationGroups(): array
+    {
+        return [
+            NavigationGroup::make('Cotización')->items([
+                NavigationItem::make(ValuationResource::getNavigationLabel())
+                    ->key(ValuationResource::class)
+                    ->icon(ValuationResource::getNavigationIcon())
+                    ->activeWhen(fn (): bool => request()->routeIs('filament.cotizacion.resources.valorizaciones.*'))
+                    ->url(fn (): string => route('filament.cotizacion.resources.valorizaciones.index'))
+                    ->sort(1)
+                    ->visible(fn (): bool => ValuationResource::canAccess()),
+                NavigationItem::make(CompanyClientReadOnlyResource::getNavigationLabel())
+                    ->key(CompanyClientReadOnlyResource::class)
+                    ->icon(CompanyClientReadOnlyResource::getNavigationIcon())
+                    ->activeWhen(fn (): bool => request()->routeIs('filament.cotizacion.resources.clientes.*'))
+                    ->url(fn (): string => route('filament.cotizacion.resources.clientes.index'))
+                    ->sort(2)
+                    ->visible(fn (): bool => CompanyClientReadOnlyResource::canAccess()),
+                NavigationItem::make(CompanyProductResource::getNavigationLabel())
+                    ->key(CompanyProductResource::class)
+                    ->icon(CompanyProductResource::getNavigationIcon())
+                    ->activeWhen(fn (): bool => request()->routeIs('filament.cotizacion.resources.productos.*'))
+                    ->url(fn (): string => route('filament.cotizacion.resources.productos.index'))
+                    ->sort(3)
+                    ->visible(fn (): bool => CompanyProductResource::canAccess()),
+                NavigationItem::make(QuotationResource::getNavigationLabel())
+                    ->key(QuotationResource::class)
+                    ->icon(QuotationResource::getNavigationIcon())
+                    ->activeWhen(fn (): bool => request()->routeIs('filament.cotizacion.resources.cotizaciones.*'))
+                    ->url(fn (): string => route('filament.cotizacion.resources.cotizaciones.index'))
+                    ->sort(4)
+                    ->visible(fn (): bool => QuotationResource::canAccess()),
+                NavigationItem::make(CommercialReports::getNavigationLabel())
+                    ->key(CommercialReports::class)
+                    ->icon(CommercialReports::getNavigationIcon())
+                    ->activeWhen(fn (): bool => request()->routeIs('filament.cotizacion.pages.reportes'))
+                    ->url(fn (): string => route('filament.cotizacion.pages.reportes'))
+                    ->sort(5)
+                    ->visible(fn (): bool => CommercialReports::canAccess()),
+            ]),
+            NavigationGroup::make('ORBIT')->items([
+                NavigationItem::make('Volver a ORBIT')
+                    ->label('Volver a ORBIT')
+                    ->icon(Heroicon::OutlinedHome)
+                    ->url(fn (): string => route('home'))
+                    ->sort(1),
+            ]),
+        ];
     }
 }

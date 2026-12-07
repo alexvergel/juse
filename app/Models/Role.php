@@ -9,10 +9,18 @@ use Spatie\Permission\Models\Role as SpatieRole;
 
 /**
  * @property int|null $area_id
+ * @property list<string>|null $panel_ids
  * @property-read string $display_name
  */
 class Role extends SpatieRole
 {
+    protected function casts(): array
+    {
+        return [
+            'panel_ids' => 'array',
+        ];
+    }
+
     public function isSystemRole(): bool
     {
         return in_array($this->name, [
@@ -50,5 +58,10 @@ class Role extends SpatieRole
     public function companyMemberships(): HasMany
     {
         return $this->hasMany(CompanyMembership::class);
+    }
+
+    public function hasPanelAccess(string $panelId): bool
+    {
+        return in_array($panelId, $this->panel_ids ?? [], true);
     }
 }

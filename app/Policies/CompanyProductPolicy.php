@@ -10,12 +10,7 @@ class CompanyProductPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole('super_admin')
-            || $user->companyMemberships()
-                ->where('is_active', true)
-                ->whereHas('company', fn ($query) => $query->where('is_active', true))
-                ->whereHas('role.permissions', fn ($query) => $query->where('name', 'company_catalog.view'))
-                ->exists();
+        return $user->hasAnyCompanyPermission('company_catalog.view');
     }
 
     public function view(User $user, CompanyProduct $companyProduct): bool
@@ -25,12 +20,7 @@ class CompanyProductPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasRole('super_admin')
-            || $user->companyMemberships()
-                ->where('is_active', true)
-                ->whereHas('company', fn ($query) => $query->where('is_active', true))
-                ->whereHas('role.permissions', fn ($query) => $query->where('name', 'company_catalog.manage'))
-                ->exists();
+        return $user->hasAnyCompanyPermission('company_catalog.manage');
     }
 
     public function update(User $user, CompanyProduct $companyProduct): bool

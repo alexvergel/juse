@@ -2,16 +2,18 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
-use App\Models\Company;
-use App\Models\CompanyMembership;
+use App\Models\Area;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\PanelCatalog;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -68,34 +70,40 @@ class UsersTable
                     ->authorize('update')
                     ->visible(fn (User $record): bool => ! $record->is_approved)
                     ->modalHeading('Aprobar acceso del trabajador')
-                    ->modalDescription('Selecciona la empresa y el rol que tendrá. El usuario podrá ingresar después de confirmar esta asignación.')
+                    ->modalDescription('Selecciona el área y el rol. Los paneles configurados en el rol determinan dónde podrá ingresar y sus permisos definen las funciones disponibles.')
                     ->modalSubmitActionLabel('Activar cuenta')
-                    ->successNotificationTitle('Cuenta activada y permisos asignados')
+                    ->successNotificationTitle('Cuenta activada y rol asignado')
                     ->schema([
-                        Select::make('company_id')
-                            ->label('Empresa')
-                            ->options(fn (): array => Company::query()
-                                ->where('is_active', true)
-                                ->orderBy('legal_name')
-                                ->pluck('legal_name', 'id')
+                        Select::make('area_id')
+                            ->label('Área')
+                            ->options(fn (): array => Area::query()
+                                ->orderBy('nombre')
+                                ->pluck('nombre', 'id')
                                 ->all())
+                            ->live()
+                            ->afterStateUpdated(function (Set $set): void {
+                                $set('role_id', null);
+                            })
                             ->searchable()
                             ->required(),
                         Select::make('role_id')
-                            ->label('Rol y permisos')
-                            ->options(fn (): array => Role::query()
+                            ->label('Rol')
+                            ->options(fn (Get $get): array => Role::query()
+                                ->where('area_id', $get('area_id'))
                                 ->where('guard_name', 'web')
                                 ->whereNotIn('name', ['super_admin', 'catalog_manager'])
-                                ->with('area')
                                 ->orderBy('name')
                                 ->get()
+                                ->filter(fn (Role $role): bool => PanelCatalog::hasAvailablePanel($role->panel_ids))
                                 ->mapWithKeys(fn (Role $role): array => [
-                                    $role->getKey() => $role->area === null
-                                        ? $role->display_name
-                                        : "{$role->area->nombre} · {$role->display_name}",
+                                    $role->getKey() => $role->display_name.' · '.(
+                                        PanelCatalog::labels($role->panel_ids) ?: 'Sin panel asignado'
+                                    ),
                                 ])
                                 ->all())
+                            ->helperText('Solo se muestran roles con al menos un panel activo configurado.')
                             ->searchable()
+                            ->disabled(fn (Get $get): bool => blank($get('area_id')))
                             ->required(),
                     ])
                     ->action(function (User $record, array $data): void {
@@ -107,28 +115,37 @@ class UsersTable
 
                             if ($user->is_approved) {
                                 throw ValidationException::withMessages([
-                                    'company_id' => 'Esta cuenta ya fue activada por otro administrador.',
+                                    'area_id' => 'Esta cuenta ya fue activada por otro administrador.',
                                 ]);
                             }
 
-                            $company = Company::query()
-                                ->where('is_active', true)
-                                ->findOrFail($data['company_id']);
+                            $area = Area::query()->find($data['area_id'] ?? null);
+
+                            if (! $area instanceof Area) {
+                                throw ValidationException::withMessages([
+                                    'area_id' => 'Selecciona un área válida.',
+                                ]);
+                            }
+
                             $role = Role::query()
                                 ->where('guard_name', 'web')
+                                ->where('area_id', $area->getKey())
                                 ->whereNotIn('name', ['super_admin', 'catalog_manager'])
-                                ->findOrFail($data['role_id']);
+                                ->find($data['role_id'] ?? null);
 
-                            CompanyMembership::query()->updateOrCreate(
-                                [
-                                    'company_id' => $company->getKey(),
-                                    'user_id' => $user->getKey(),
-                                ],
-                                [
-                                    'role_id' => $role->getKey(),
-                                    'is_active' => true,
-                                ],
-                            );
+                            if (! $role instanceof Role) {
+                                throw ValidationException::withMessages([
+                                    'role_id' => 'Selecciona un rol válido para el área indicada.',
+                                ]);
+                            }
+
+                            if (! PanelCatalog::hasAvailablePanel($role->panel_ids)) {
+                                throw ValidationException::withMessages([
+                                    'role_id' => 'El rol seleccionado no tiene un panel activo. Configura primero los paneles del rol.',
+                                ]);
+                            }
+
+                            $user->syncRoles($role);
 
                             $user->is_approved = true;
                             $user->save();

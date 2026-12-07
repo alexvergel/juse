@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MasterProducts\Schemas;
 
+use App\Models\MasterProduct;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -18,7 +19,7 @@ class MasterProductForm
         return $schema
             ->components([
                 Select::make('type')
-                    ->label('Tipo')
+                    ->label('Tipo de registro')
                     ->options([
                         'product' => 'Producto',
                         'spare_part' => 'Repuesto',
@@ -30,9 +31,31 @@ class MasterProductForm
                         }
                     })
                     ->required(),
+                Select::make('rubro')
+                    ->label('Rubro')
+                    ->options(MasterProduct::RUBROS)
+                    ->default(MasterProduct::DEFAULT_RUBRO)
+                    ->required(),
                 TextInput::make('code')
                     ->label('Código maestro')
                     ->required(),
+                TextInput::make('family')
+                    ->label('Familia')
+                    ->maxLength(255)
+                    ->default(null),
+                TextInput::make('subfamily')
+                    ->label('Subfamilia')
+                    ->maxLength(255)
+                    ->default(null),
+                TextInput::make('product_category')
+                    ->label('Tipo de producto')
+                    ->maxLength(255)
+                    ->default(null),
+                TextInput::make('price_pen')
+                    ->label('Precio en soles (PEN)')
+                    ->numeric()
+                    ->minValue(0)
+                    ->default(null),
                 TextInput::make('unit_of_measure')
                     ->label('Unidad de medida')
                     ->default(null),
