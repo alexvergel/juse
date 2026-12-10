@@ -36,6 +36,10 @@ class FilamentPanelAccessTest extends TestCase
         $this->get('/administracion/accesos-empresas/crear')->assertOk();
         $this->get('/administracion/areas')
             ->assertOk()
+            ->assertSee(asset('images/orbit-v2-mark-light.svg'), false)
+            ->assertSee(asset('images/orbit-v2-mark-dark.svg'), false)
+            ->assertSee('media="(prefers-color-scheme: light)"', false)
+            ->assertSee('media="(prefers-color-scheme: dark)"', false)
             ->assertSee('fi-sidebar-orbit-return', false)
             ->assertSee('href="'.route('home').'"', false)
             ->assertSeeText('Volver a ORBIT')
@@ -49,6 +53,10 @@ class FilamentPanelAccessTest extends TestCase
         $this->get('/cotizacion/reportes')->assertOk();
         $this->get('/cotizacion/clientes')
             ->assertOk()
+            ->assertSee(asset('images/orbit-v2-mark-light.svg'), false)
+            ->assertSee(asset('images/orbit-v2-mark-dark.svg'), false)
+            ->assertSee('media="(prefers-color-scheme: light)"', false)
+            ->assertSee('media="(prefers-color-scheme: dark)"', false)
             ->assertSee('fi-ta fi-loading', false)
             ->assertSeeText('Volver a ORBIT')
             ->assertDontSeeText('Inicio');

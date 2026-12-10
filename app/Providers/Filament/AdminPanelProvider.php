@@ -39,7 +39,6 @@ class AdminPanelProvider extends PanelProvider
             ->id('cotizacion')
             ->path('cotizacion')
             ->maxContentWidth(Width::Full)
-            ->favicon(asset('images/orbit-mark.svg'))
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->font('Instrument Sans')
             ->spa()
@@ -52,7 +51,7 @@ class AdminPanelProvider extends PanelProvider
             ->login(Login::class)
             ->loginRouteSlug('iniciar-sesion')
             ->brandLogo(fn () => view('filament.brand-logo'))
-            ->brandLogoHeight('2.25rem')
+            ->brandLogoHeight('2.75rem')
             ->brandName('ORBIT · Cotización')
             ->colors([
                 'primary' => Color::Cyan,
@@ -68,6 +67,10 @@ class AdminPanelProvider extends PanelProvider
                 CommercialReports::class,
             ])
             ->userMenu(position: UserMenuPosition::Sidebar)
+            ->renderHook(
+                PanelsRenderHook::HEAD_START,
+                fn (): View => view('components.favicon-links'),
+            )
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
                 fn (): View => view('components.theme-bootstrap'),

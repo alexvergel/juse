@@ -24,9 +24,12 @@ class ExampleTest extends TestCase
             ->assertSeeText('JUSE Consultoría Integral')
             ->assertSeeText('Cotización')
             ->assertSeeText('Administración')
-            ->assertSee('rel="icon" type="image/svg+xml"', false)
-            ->assertSee(asset('images/orbit-mark.svg'), false)
-            ->assertDontSee(asset('images/orbit-mark.svg').'#animado', false)
+            ->assertSee('rel="icon"', false)
+            ->assertSee('type="image/svg+xml"', false)
+            ->assertSee(asset('images/orbit-v2-mark-light.svg'), false)
+            ->assertSee(asset('images/orbit-v2-mark-dark.svg'), false)
+            ->assertSee('media="(prefers-color-scheme: light)"', false)
+            ->assertSee('media="(prefers-color-scheme: dark)"', false)
             ->assertSee('data-orbit-navigation')
             ->assertSee('data-orbit-loading-screen')
             ->assertSee('aria-label="Iniciar sesión en ORBIT"', false)
@@ -62,12 +65,31 @@ class ExampleTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('viewBox="0 0 1254 1254"', false)
-            ->assertSee('class="principal"', false)
-            ->assertSee('class="secundario"', false)
-            ->assertSee('animation: orbit-logo-rotacion var(--velocidad) linear infinite', false)
-            ->assertSee('prefers-reduced-motion: reduce', false)
+            ->assertSee('data-orbit-v2-mark', false)
+            ->assertSee('data-orbit-v2-mark-light="'.asset('images/orbit-v2-mark-light.svg').'"', false)
+            ->assertSee('data-orbit-v2-mark-dark="'.asset('images/orbit-v2-mark-dark.svg').'"', false)
             ->assertSeeText('Operaciones, Reportes y Base Integral de Trabajo');
+    }
+
+    public function test_orbit_v2_logo_assets_include_theme_colors_and_reduced_motion_fallback(): void
+    {
+        foreach ([
+            'light' => ['ink' => '#304556', 'blue' => '#00A5E8'],
+            'dark' => ['ink' => '#FFFFFF', 'blue' => '#00C9ED'],
+        ] as $theme => $colors) {
+            $svg = file_get_contents(public_path("images/orbit-v2-mark-{$theme}.svg"));
+
+            $this->assertIsString($svg);
+            $this->assertStringContainsString('<svg id="static"', $svg);
+            $this->assertStringContainsString('<animate', $svg);
+            $this->assertStringContainsString('.moving', $svg);
+            $this->assertStringContainsString('.static', $svg);
+            $this->assertStringContainsString('@media (prefers-reduced-motion:reduce)', $svg);
+            $this->assertStringContainsString(
+                ".ink { fill:{$colors['ink']}; } .blue { fill:{$colors['blue']}; }",
+                $svg,
+            );
+        }
     }
 
     public function test_homepage_exposes_orbit_drag_without_a_pause_play_control(): void

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Filament\Pages\PageHeaderMetadata;
 use App\Models\Area;
 use App\Models\Company;
 use App\Models\CompanyMembership;
@@ -50,6 +51,28 @@ class AppServiceProvider extends ServiceProvider
                     'cotizacion' => view('filament.components.theme-toggle'),
                     default => '',
                 };
+            },
+        );
+
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::PAGE_HEADER_HEADING_BEFORE,
+            static function (array $scopes): View|string {
+                $metadata = PageHeaderMetadata::resolve($scopes);
+
+                return $metadata === null
+                    ? ''
+                    : view('filament.components.page-heading-icon', ['icon' => $metadata['icon']]);
+            },
+        );
+
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::PAGE_HEADER_HEADING_AFTER,
+            static function (array $scopes): View|string {
+                $subheading = PageHeaderMetadata::resolve($scopes)['subheading'] ?? null;
+
+                return $subheading === null
+                    ? ''
+                    : view('filament.components.page-heading-subheading', ['subheading' => $subheading]);
             },
         );
 

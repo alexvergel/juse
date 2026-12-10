@@ -50,6 +50,28 @@
             const isDark = theme === 'dark';
 
             root.classList.toggle('dark', isDark);
+            document.querySelectorAll('img[data-orbit-v2-mark]').forEach((mark) => {
+                if (!(mark instanceof HTMLImageElement)) {
+                    return;
+                }
+
+                const source = isDark ? mark.dataset.orbitV2MarkDark : mark.dataset.orbitV2MarkLight;
+
+                if (source && mark.getAttribute('src') !== source) {
+                    mark.setAttribute('src', source);
+                }
+            });
+            document.querySelectorAll('img[data-juse-brand-mark]').forEach((mark) => {
+                if (!(mark instanceof HTMLImageElement)) {
+                    return;
+                }
+
+                const source = isDark ? mark.dataset.juseBrandMarkDark : mark.dataset.juseBrandMarkLight;
+
+                if (source && mark.getAttribute('src') !== source) {
+                    mark.setAttribute('src', source);
+                }
+            });
             updateThemeControls(theme);
 
             if (persist) {

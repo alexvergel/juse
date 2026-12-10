@@ -13,7 +13,7 @@ class AdministrationDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_super_admin_sees_ordered_navigation_dashboard_metrics_and_recent_activity(): void
+    public function test_super_admin_sees_ordered_navigation_and_dashboard_metrics_without_recent_activity(): void
     {
         $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
@@ -34,7 +34,15 @@ class AdministrationDashboardTest extends TestCase
 
         $this->get('/administracion')
             ->assertOk()
+            ->assertSee('fi-page-heading-icon', false)
+            ->assertSee('fi-page-heading-subheading', false)
             ->assertSeeText('Resumen del sistema')
+            ->assertSeeText('Análisis gráfico')
+            ->assertSee('data-administration-dashboard-chart', false)
+            ->assertSeeText('Productos: 1 registro')
+            ->assertDontSeeText('Actividad comercial')
+            ->assertDontSeeText('Valorizaciones')
+            ->assertDontSeeText('Cotizaciones')
             ->assertSeeTextInOrder([
                 'Dashboard',
                 'Empresas',
@@ -48,11 +56,38 @@ class AdministrationDashboardTest extends TestCase
             ])
             ->assertSeeText('1')
             ->assertSeeText('Empresas')
+            ->assertSeeText('Áreas')
+            ->assertSeeText('Solicitudes pendientes')
+            ->assertSeeText('Clientes')
             ->assertSeeText('Repuestos')
+            ->assertSeeText('Asignaciones')
+            ->assertDontSeeText('Accesos a empresas')
+            ->assertDontSeeText('Cambios recientes')
+            ->assertDontSeeText('Actualizado');
+    }
+
+    public function test_recent_activity_is_shown_in_configuration_instead_of_dashboard(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+
+        MasterProduct::query()->create([
+            'type' => 'product',
+            'code' => 'PROD-02',
+            'description' => 'Producto para cambios recientes',
+        ]);
+
+        $this->get('/administracion')
+            ->assertOk()
+            ->assertDontSeeText('Cambios recientes');
+
+        $this->get('/administracion/configuracion')
+            ->assertOk()
             ->assertSeeText('Cambios recientes')
             ->assertSeeText('creó un producto o repuesto')
-            ->assertSeeText('por '.$admin->name)
-            ->assertDontSeeText('Accesos a empresas');
+            ->assertSeeText('por '.$admin->name);
     }
 
     public function test_catalog_manager_only_sees_metrics_for_accessible_modules(): void
@@ -71,6 +106,6 @@ class AdministrationDashboardTest extends TestCase
             ->assertDontSeeText('Áreas')
             ->assertDontSeeText('Roles')
             ->assertDontSeeText('Usuarios')
-            ->assertSeeText('Cambios recientes');
+            ->assertDontSeeText('Cambios recientes');
     }
 }

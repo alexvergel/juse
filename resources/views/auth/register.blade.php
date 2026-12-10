@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Solicita acceso a ORBIT, la plataforma interna de JUSE Consultoría Integral.">
     <meta name="theme-color" content="#071321">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('images/orbit-mark.svg') }}" sizes="any">
+    @include('components.favicon-links')
     <title>Solicitar acceso | ORBIT</title>
 
     @include('components.theme-bootstrap')

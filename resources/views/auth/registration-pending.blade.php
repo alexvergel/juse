@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#071321">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('images/orbit-mark.svg') }}" sizes="any">
+    @include('components.favicon-links')
     <title>Solicitud recibida | ORBIT</title>
 
     @include('components.theme-bootstrap')

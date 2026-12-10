@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="ORBIT reúne Operaciones, Reportes y Base Integral de Trabajo para las áreas de JUSE.">
     <meta name="theme-color" content="#071321">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('images/orbit-mark.svg') }}" sizes="any">
+    @include('components.favicon-links')
     <title>ORBIT</title>
 
     @include('components.theme-bootstrap')
@@ -117,7 +117,7 @@
                         <circle cx="615" cy="226" r="2" fill="currentColor" fill-opacity=".58"></circle>
                     </svg>
 
-                    <div class="orbit-system__core" role="img" aria-label="Isotipo de JUSE">
+                    <div class="orbit-system__core" role="img" aria-label="Isotipo de ORBIT V2">
                         <x-juse-mark alt="" class="orbit-system__monogram" />
                     </div>
 

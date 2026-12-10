@@ -55,7 +55,7 @@ class CompanyCodeGenerator
 
     public function baseCode(string $legalName): string
     {
-        $normalizedName = Str::ascii(Str::upper($legalName));
+        $normalizedName = Str::ascii(Str::upper(CompanyLegalEntityType::withoutSuffix($legalName)));
         $words = preg_split('/[^A-Z0-9]+/', $normalizedName, -1, PREG_SPLIT_NO_EMPTY);
 
         if (! \is_array($words)) {

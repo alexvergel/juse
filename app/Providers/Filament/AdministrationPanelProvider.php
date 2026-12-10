@@ -43,7 +43,6 @@ class AdministrationPanelProvider extends PanelProvider
             ->id('administracion')
             ->path('administracion')
             ->maxContentWidth(Width::Full)
-            ->favicon(asset('images/orbit-mark.svg'))
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->font('Instrument Sans')
             ->spa()
@@ -57,7 +56,7 @@ class AdministrationPanelProvider extends PanelProvider
             ->loginRouteSlug('iniciar-sesion')
             ->databaseNotifications()
             ->brandLogo(fn () => view('filament.brand-logo'))
-            ->brandLogoHeight('2.25rem')
+            ->brandLogoHeight('2.75rem')
             ->brandName('ORBIT · Administración')
             ->colors([
                 'primary' => Color::Cyan,
@@ -179,6 +178,10 @@ class AdministrationPanelProvider extends PanelProvider
             ->userMenu(position: UserMenuPosition::Sidebar)
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
+                fn (): View => view('components.favicon-links'),
+            )
+            ->renderHook(
+                PanelsRenderHook::HEAD_START,
                 fn (): View => view('components.theme-bootstrap'),
             )
             ->renderHook(
@@ -188,6 +191,10 @@ class AdministrationPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::BODY_END,
                 fn (): View => view('filament.components.skeleton-navigation'),
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): View => view('filament.components.administration-dashboard-charts'),
             )
             ->middleware([
                 EncryptCookies::class,

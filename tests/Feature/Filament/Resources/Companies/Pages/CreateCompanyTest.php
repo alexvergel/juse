@@ -6,6 +6,7 @@ use App\Filament\Resources\Companies\CompanyResource;
 use App\Filament\Resources\Companies\Pages\CreateCompany;
 use App\Models\Company;
 use App\Models\User;
+use App\Services\CompanyCodeGenerator;
 use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -13,6 +14,7 @@ use Illuminate\Http\Testing\File;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CreateCompanyTest extends TestCase
@@ -35,7 +37,7 @@ class CreateCompanyTest extends TestCase
             ->assertHasNoFormErrors()
             ->assertRedirect(CompanyResource::getUrl('index'));
 
-        $company = Company::query()->where('legal_name', 'Industrias Guerra')->firstOrFail();
+        $company = Company::query()->where('legal_name', 'INDUSTRIAS GUERRA')->firstOrFail();
         $logoPath = $company->getAttribute('logo_path');
 
         $this->assertIsString($logoPath);
@@ -64,7 +66,7 @@ class CreateCompanyTest extends TestCase
             ->assertRedirect();
 
         $this->assertDatabaseHas('companies', [
-            'legal_name' => 'Empresa con colores manuales',
+            'legal_name' => 'EMPRESA CON COLORES MANUALES',
             'primary_color' => '#123456',
             'secondary_color' => '#ABCDEF',
         ]);
@@ -87,8 +89,108 @@ class CreateCompanyTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('companies', [
-            'legal_name' => 'Empresa dada de baja',
+            'legal_name' => 'EMPRESA DADA DE BAJA',
             'is_active' => false,
+        ]);
+    }
+
+    public function test_company_form_updates_the_company_code_while_typing_and_omits_legal_suffixes(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(CreateCompany::class)
+            ->set('data.legal_name', 'Servicios del Norte S.A.C.')
+            ->assertSet('data.company_code', 'SN');
+    }
+
+    public function test_super_admin_can_select_a_legal_entity_type_without_adding_it_to_the_company_id(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(CreateCompany::class)
+            ->fillForm([
+                'legal_name' => 'Servicios del Norte SAC',
+                'legal_entity_type' => 'S.A.C.',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('companies', [
+            'legal_name' => 'SERVICIOS DEL NORTE S.A.C.',
+            'company_code' => 'SN',
+        ]);
+    }
+
+    public function test_super_admin_cannot_save_a_legal_name_over_255_characters_with_its_type(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+        $legalName = str_repeat('A', 250);
+
+        Livewire::test(CreateCompany::class)
+            ->fillForm([
+                'legal_name' => $legalName,
+                'legal_entity_type' => 'S.A.C.',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['legal_name']);
+
+        $this->assertDatabaseMissing('companies', ['legal_name' => $legalName]);
+    }
+
+    #[DataProvider('legalEntitySuffixes')]
+    public function test_company_code_omits_each_supported_legal_entity_suffix(string $suffix): void
+    {
+        $codeGenerator = app(CompanyCodeGenerator::class);
+
+        $this->assertSame('SN', $codeGenerator->baseCode("Servicios del Norte {$suffix}"));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function legalEntitySuffixes(): array
+    {
+        return [
+            'sociedad anonima' => ['S.A.'],
+            'sociedad anonima cerrada' => ['S.A.C.'],
+            'sociedad anonima abierta' => ['S.A.A.'],
+            'sociedad de responsabilidad limitada' => ['S.R.L.'],
+            'empresa individual de responsabilidad limitada' => ['E.I.R.L.'],
+            'sociedad por acciones cerrada simplificada' => ['S.A.C.S.'],
+            'sin puntos' => ['SAC'],
+        ];
+    }
+
+    public function test_super_admin_cannot_save_a_ruc_that_does_not_have_eleven_digits(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(CreateCompany::class)
+            ->fillForm([
+                'legal_name' => 'Empresa de prueba',
+                'tax_id' => '1234567890',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['tax_id' => 'regex']);
+
+        $this->assertDatabaseMissing('companies', [
+            'legal_name' => 'EMPRESA DE PRUEBA',
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament\Resources\CompanyProducts;
 
+use App\Filament\Resources\CompanyProducts\CompanyProductResource;
 use App\Filament\Resources\CompanyProducts\Pages\AssignCompanyProducts;
 use App\Models\Company;
 use App\Models\CompanyProduct;
@@ -16,6 +17,21 @@ use Tests\TestCase;
 class AssignCompanyProductsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_product_list_keeps_its_existing_subheading_with_the_page_icon(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        $this->get(CompanyProductResource::getUrl('index'))
+            ->assertOk()
+            ->assertSee('fi-page-heading-icon', false)
+            ->assertSeeText('Distribuye productos al azar entre sus familias, revisa la selección y confirma.')
+            ->assertDontSee('fi-page-heading-subheading', false);
+    }
 
     public function test_admin_can_review_and_assign_products_balanced_by_family_without_changing_master_catalog(): void
     {

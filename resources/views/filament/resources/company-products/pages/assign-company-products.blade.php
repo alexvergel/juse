@@ -1,9 +1,5 @@
 <x-filament-panels::page>
     <div class="space-y-6">
-        <p class="max-w-3xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-            Elige la empresa, el rubro y la cantidad. ORBIT reparte la selección al azar entre las familias del catálogo para que puedas revisarla antes de asignarla.
-        </p>
-
         @if ($companies->isEmpty())
             <p role="status" class="rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-700 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200">
                 No tienes empresas activas con permiso para asignarles productos.

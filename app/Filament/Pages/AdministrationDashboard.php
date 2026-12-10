@@ -12,17 +12,13 @@ use App\Filament\Resources\Users\UserResource;
 use App\Models\Area;
 use App\Models\Company;
 use App\Models\CompanyClient;
-use App\Models\CompanyMembership;
 use App\Models\CompanyProduct;
 use App\Models\MasterProduct;
-use App\Models\Quotation;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\Valuation;
 use Filament\Facades\Filament;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Illuminate\Auth\Access\AuthorizationException;
-use Spatie\Activitylog\Models\Activity;
 
 class AdministrationDashboard extends BaseDashboard
 {
@@ -102,58 +98,26 @@ class AdministrationDashboard extends BaseDashboard
             $addMetric('Catálogo', 'Asignaciones', CompanyProduct::query()->count(), 'Productos vinculados a empresas');
         }
 
-        if ($user->can('viewAny', Valuation::class)) {
-            $addMetric(
-                'Actividad comercial',
-                'Valorizaciones',
-                Valuation::query()->visibleTo($user)->count(),
-                'Registradas en el sistema',
-            );
-            $addMetric(
-                'Actividad comercial',
-                'Cotizaciones',
-                Quotation::query()->visibleTo($user)->count(),
-                'Emitidas en el sistema',
-            );
+        $chartGroups = [];
+
+        foreach ($metricGroups as $group => $metrics) {
+            if (count($metrics) < 2) {
+                continue;
+            }
+
+            $chartGroups[] = [
+                'title' => $group,
+                'labels' => array_column($metrics, 'label'),
+                'values' => array_column($metrics, 'value'),
+            ];
         }
 
-        $activityQuery = Activity::query()
-            ->with('causer')
-            ->latest('created_at')
-            ->latest('id');
-
-        if (! $user->hasRole('super_admin')) {
-            $activityQuery->where('subject_type', MasterProduct::class);
-        }
-
-        $recentActivity = $activityQuery
-            ->limit(8)
-            ->get()
-            ->map(static function (Activity $activity): array {
-                $event = match ($activity->event) {
-                    'created' => 'creó',
-                    'deleted' => 'eliminó',
-                    default => 'actualizó',
-                };
-                $subject = match ($activity->subject_type) {
-                    Company::class => 'una empresa',
-                    CompanyClient::class, CompanyMembership::class => 'un registro de empresa',
-                    CompanyProduct::class => 'una asignación de producto',
-                    MasterProduct::class => 'un producto o repuesto',
-                    User::class => 'un usuario',
-                    default => 'un registro',
-                };
-
-                return [
-                    'description' => "{$event} {$subject}",
-                    'actor' => $activity->causer instanceof User ? $activity->causer->name : 'Sistema',
-                    'created_at' => $activity->created_at,
-                ];
-            });
+        $metrics = array_merge([], ...array_values($metricGroups));
 
         return [
             'metricGroups' => $metricGroups,
-            'recentActivity' => $recentActivity,
+            'metrics' => $metrics,
+            'chartGroups' => $chartGroups,
         ];
     }
 }
