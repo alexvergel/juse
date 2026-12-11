@@ -14,6 +14,7 @@ use Database\Seeders\AccessControlSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\ToggleButtons;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -121,6 +122,42 @@ class CompanyResourceTest extends TestCase
             'sales_contact' => 'PERSONA DE CONTACTO',
             'primary_color' => '#ABC123',
         ]);
+    }
+
+    public function test_company_status_uses_separate_buttons_on_create_and_edit(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(CreateCompany::class)
+            ->assertFormFieldExists(
+                'is_active',
+                fn (ToggleButtons $field): bool => ! $field->isGrouped() && $field->isInline(),
+            )
+            ->fillForm([
+                'legal_name' => 'Empresa inactiva',
+                'is_active' => '0',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $company = Company::query()->where('legal_name', 'EMPRESA INACTIVA')->firstOrFail();
+
+        $this->assertFalse($company->is_active);
+
+        Livewire::test(EditCompany::class, ['record' => $company->getKey()])
+            ->assertFormFieldExists(
+                'is_active',
+                fn (ToggleButtons $field): bool => ! $field->isGrouped() && $field->isInline(),
+            )
+            ->fillForm(['is_active' => '1'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue($company->fresh()->is_active);
     }
 
     public function test_company_logo_preview_uses_a_same_origin_url(): void

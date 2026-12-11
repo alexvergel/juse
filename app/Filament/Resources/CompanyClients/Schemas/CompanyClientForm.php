@@ -2,16 +2,25 @@
 
 namespace App\Filament\Resources\CompanyClients\Schemas;
 
+use App\Filament\Resources\MasterClients\Schemas\MasterClientForm;
 use App\Models\Company;
+use App\Models\CompanyClient;
 use App\Models\MasterClient;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ToggleButtons;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CompanyClientForm
@@ -20,45 +29,129 @@ class CompanyClientForm
     {
         return $schema
             ->components([
-                Select::make('company_id')
-                    ->label('Empresa')
-                    ->options(fn (): array => self::manageableCompanies())
-                    ->searchable()
-                    ->live()
-                    ->required()
-                    ->disabledOn('edit'),
-                Select::make('master_client_id')
-                    ->label('Cliente maestro')
-                    ->searchable()
-                    ->getSearchResultsUsing(fn (string $search, Get $get): array => self::searchMasterClients($search, $get))
-                    ->getOptionLabelUsing(fn ($value, Get $get): ?string => self::selectedMasterClientLabel($value, $get))
-                    ->createOptionForm([
-                        TextInput::make('legal_name')
-                            ->label('Nombre o razón social')
-                            ->required()
-                            ->maxLength(255),
-                        TextInput::make('tax_id')
-                            ->label('RUC / documento')
-                            ->maxLength(20),
-                        Textarea::make('fiscal_address')
-                            ->label('Domicilio fiscal')
-                            ->maxLength(255),
-                        TextInput::make('email')
-                            ->label('Correo')
-                            ->email()
-                            ->maxLength(255),
-                        TextInput::make('phone')
-                            ->label('Teléfono')
-                            ->tel()
-                            ->maxLength(40),
-                    ])
-                    ->createOptionUsing(fn (array $data, Get $get): int => self::createMasterClient($data, $get))
-                    ->required()
-                    ->disabled(fn (Get $get): bool => self::authorizedCompany($get('company_id')) === null),
-                Textarea::make('delivery_address')
-                    ->label('Lugar de entrega')
-                    ->maxLength(255),
+                Hidden::make('company_id')
+                    ->dehydrated(false),
+                Grid::make(['default' => 1, 'xl' => 3])
+                    ->columnSpanFull()
+                    ->schema([
+                        Section::make('Datos del cliente')
+                            ->description('Revisa la ficha del cliente y define su estado para esta empresa.')
+                            ->icon(Heroicon::OutlinedUserGroup)
+                            ->columns(['default' => 1, 'md' => 4])
+                            ->columnSpan(['default' => 'full', 'xl' => 2])
+                            ->schema([
+                                Select::make('master_client_id')
+                                    ->label('Cliente')
+                                    ->placeholder('Busca por nombre o RUC')
+                                    ->searchable()
+                                    ->getSearchResultsUsing(fn (string $search, Get $get): array => self::searchMasterClients($search, $get))
+                                    ->getOptionLabelUsing(fn ($value, Get $get): ?string => self::selectedMasterClientLabel($value, $get))
+                                    ->getSelectedRecordUsing(
+                                        fn (Select $component, Get $get): ?MasterClient => self::availableMasterClient($component->getState(), $get),
+                                    )
+                                    ->createOptionForm(self::masterClientFields())
+                                    ->createOptionModalHeading('Registrar cliente')
+                                    ->createOptionUsing(fn (array $data, Get $get): int => self::createMasterClient($data, $get))
+                                    ->editOptionForm(self::masterClientFields())
+                                    ->editOptionModalHeading('Editar datos del cliente')
+                                    ->fillEditOptionActionFormUsing(
+                                        fn (Select $component): ?array => $component->getSelectedRecord()?->only([
+                                            'legal_name',
+                                            'tax_id',
+                                            'fiscal_address',
+                                            'email',
+                                            'phone',
+                                            'status',
+                                        ]),
+                                    )
+                                    ->updateOptionUsing(
+                                        fn (array $data, Select $component, Get $get): ?MasterClient => self::updateMasterClient($data, $component->getState(), $get),
+                                    )
+                                    ->required()
+                                    ->disabled(fn (Get $get): bool => self::authorizedCompany($get('company_id')) === null)
+                                    ->columnSpan(['default' => 'full', 'md' => 2]),
+                                ToggleButtons::make('status')
+                                    ->label('Estado en esta empresa')
+                                    ->options(CompanyClient::statusOptions())
+                                    ->colors([
+                                        CompanyClient::STATUS_ACTIVE => 'success',
+                                        CompanyClient::STATUS_REVIEW => 'warning',
+                                        CompanyClient::STATUS_INACTIVE => 'gray',
+                                    ])
+                                    ->inline()
+                                    ->grouped()
+                                    ->default(CompanyClient::STATUS_ACTIVE)
+                                    ->required()
+                                    ->rules([Rule::in(array_keys(CompanyClient::statusOptions()))])
+                                    ->columnSpanFull(),
+                                Textarea::make('delivery_address')
+                                    ->label('Lugar de entrega para cotizaciones')
+                                    ->placeholder('Dirección de entrega usada en las cotizaciones')
+                                    ->rows(2)
+                                    ->maxLength(255)
+                                    ->extraInputAttributes(self::uppercaseInputAttributes())
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state))
+                                    ->columnSpanFull(),
+                            ]),
+                        Section::make('Operación y contacto')
+                            ->description('Datos de recepción, logística y coordinación.')
+                            ->icon(Heroicon::OutlinedClipboardDocumentList)
+                            ->columns(1)
+                            ->columnSpan(['default' => 'full', 'xl' => 1])
+                            ->schema([
+                                Textarea::make('productive_site_address')
+                                    ->label('Sede productiva')
+                                    ->placeholder('Dirección de la sede productiva')
+                                    ->rows(2)
+                                    ->maxLength(255)
+                                    ->extraInputAttributes(self::uppercaseInputAttributes())
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
+                                Textarea::make('deposit_address')
+                                    ->label('Depósito')
+                                    ->placeholder('Dirección del depósito')
+                                    ->rows(2)
+                                    ->maxLength(255)
+                                    ->extraInputAttributes(self::uppercaseInputAttributes())
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
+                                TextInput::make('invoice_documents')
+                                    ->label('Factura y documentos')
+                                    ->placeholder('Persona o área de recepción')
+                                    ->maxLength(255)
+                                    ->extraInputAttributes(self::uppercaseInputAttributes())
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
+                                TextInput::make('grr')
+                                    ->label('GRR')
+                                    ->placeholder('Dato de referencia para GRR')
+                                    ->maxLength(255)
+                                    ->extraInputAttributes(self::uppercaseInputAttributes())
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
+                                TextInput::make('requester_area')
+                                    ->label('Solicitante / área')
+                                    ->placeholder('Nombre del solicitante o área')
+                                    ->maxLength(255)
+                                    ->extraInputAttributes(self::uppercaseInputAttributes())
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
+                                TextInput::make('contact_person')
+                                    ->label('Encargado')
+                                    ->placeholder('Persona encargada')
+                                    ->maxLength(255)
+                                    ->extraInputAttributes(self::uppercaseInputAttributes())
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
+                            ]),
+                    ]),
             ]);
+    }
+
+    /**
+     * @return array<int, Section>
+     */
+    private static function masterClientFields(): array
+    {
+        return [
+            Section::make('Datos del cliente')
+                ->columns(2)
+                ->schema(MasterClientForm::fields()),
+        ];
     }
 
     /**
@@ -102,16 +195,23 @@ class CompanyClientForm
 
     private static function selectedMasterClientLabel(mixed $value, Get $get): ?string
     {
-        $company = self::authorizedCompany($get('company_id'));
+        $client = self::availableMasterClient($value, $get);
 
-        if ($company === null || ! is_numeric($value)) {
+        return $client instanceof MasterClient ? self::masterClientLabel($client) : null;
+    }
+
+    private static function availableMasterClient(mixed $value, Get $get): ?MasterClient
+    {
+        $company = self::authorizedCompany($get('company_id'));
+        $user = Filament::auth()->user();
+
+        if ($company === null || ! $user instanceof User || ! is_numeric($value)) {
             return null;
         }
 
-        $user = Filament::auth()->user();
         $client = MasterClient::query()->find($value);
 
-        if (! $user instanceof User || ! $client instanceof MasterClient) {
+        if (! $client instanceof MasterClient) {
             return null;
         }
 
@@ -119,7 +219,7 @@ class CompanyClientForm
             || $client->created_by === $user->id
             || $company->clients()->where('master_client_id', $client->id)->exists();
 
-        return $isAvailable ? self::masterClientLabel($client) : null;
+        return $isAvailable ? $client : null;
     }
 
     /**
@@ -137,27 +237,11 @@ class CompanyClientForm
         }
 
         $taxId = filled($data['tax_id'] ?? null) ? trim((string) $data['tax_id']) : null;
-        $client = $taxId === null
-            ? null
-            : MasterClient::query()->firstOrCreate(
-                ['tax_id' => $taxId],
-                [
-                    'created_by' => $user->id,
-                    'legal_name' => trim((string) $data['legal_name']),
-                    'fiscal_address' => filled($data['fiscal_address'] ?? null) ? trim($data['fiscal_address']) : null,
-                    'email' => filled($data['email'] ?? null) ? trim($data['email']) : null,
-                    'phone' => filled($data['phone'] ?? null) ? trim($data['phone']) : null,
-                ],
-            );
+        $client = $taxId === null ? null : MasterClient::query()->where('tax_id', $taxId)->first();
 
         if (! $client instanceof MasterClient) {
-            $client = MasterClient::query()->create([
+            $client = MasterClient::query()->create(self::masterClientData($data) + [
                 'created_by' => $user->id,
-                'legal_name' => trim((string) $data['legal_name']),
-                'tax_id' => $taxId,
-                'fiscal_address' => filled($data['fiscal_address'] ?? null) ? trim($data['fiscal_address']) : null,
-                'email' => filled($data['email'] ?? null) ? trim($data['email']) : null,
-                'phone' => filled($data['phone'] ?? null) ? trim($data['phone']) : null,
             ]);
         }
 
@@ -172,6 +256,55 @@ class CompanyClientForm
         }
 
         return $client->getKey();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function updateMasterClient(array $data, mixed $value, Get $get): ?MasterClient
+    {
+        $client = self::availableMasterClient($value, $get);
+
+        if (! $client instanceof MasterClient) {
+            throw ValidationException::withMessages([
+                'master_client_id' => 'No tienes permiso para editar los datos de este cliente.',
+            ]);
+        }
+
+        $taxId = filled($data['tax_id'] ?? null) ? trim((string) $data['tax_id']) : null;
+
+        if (
+            $taxId !== null
+            && MasterClient::query()->where('tax_id', $taxId)->whereKeyNot($client->getKey())->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'tax_id' => 'Ya existe un cliente registrado con este RUC.',
+            ]);
+        }
+
+        $client->update(self::masterClientData($data));
+
+        return $client->refresh();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{legal_name: string, tax_id: ?string, fiscal_address: ?string, email: ?string, phone: ?string, status: string}
+     */
+    private static function masterClientData(array $data): array
+    {
+        return [
+            'legal_name' => self::uppercaseState(trim((string) $data['legal_name'])) ?? '',
+            'tax_id' => filled($data['tax_id'] ?? null) ? trim((string) $data['tax_id']) : null,
+            'fiscal_address' => filled($data['fiscal_address'] ?? null)
+                ? self::uppercaseState(trim($data['fiscal_address']))
+                : null,
+            'email' => filled($data['email'] ?? null) ? trim($data['email']) : null,
+            'phone' => filled($data['phone'] ?? null)
+                ? self::uppercaseState(trim($data['phone']))
+                : null,
+            'status' => $data['status'] ?? MasterClient::STATUS_ACTIVE,
+        ];
     }
 
     private static function authorizedCompany(mixed $companyId): ?Company
@@ -195,25 +328,23 @@ class CompanyClientForm
 
     private static function masterClientLabel(MasterClient $client): string
     {
-        return filled($client->tax_id)
-            ? "{$client->legal_name} — {$client->tax_id}"
-            : $client->legal_name;
+        $label = "{$client->client_code} · {$client->legal_name}";
+
+        return filled($client->tax_id) ? "{$label} — {$client->tax_id}" : $label;
     }
 
     /**
-     * @return array<int, string>
+     * @return array<string, string>
      */
-    private static function manageableCompanies(): array
+    private static function uppercaseInputAttributes(): array
     {
-        $user = Filament::auth()->user();
+        return [
+            'x-on:input.capture' => '$el.value = $el.value.toUpperCase()',
+        ];
+    }
 
-        if (! $user instanceof User) {
-            return [];
-        }
-
-        return $user->accessibleCompanies(['clients.manage'])
-            ->orderBy('legal_name')
-            ->pluck('legal_name', 'id')
-            ->all();
+    private static function uppercaseState(?string $state): ?string
+    {
+        return $state === null ? null : Str::upper($state);
     }
 }

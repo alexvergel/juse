@@ -6,6 +6,7 @@ use App\Filament\Resources\Areas\AreaResource;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Filament\Resources\CompanyClients\CompanyClientResource;
 use App\Filament\Resources\CompanyProducts\CompanyProductResource;
+use App\Filament\Resources\Employees\EmployeeResource;
 use App\Filament\Resources\MasterProducts\MasterProductResource;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\UserResource;
@@ -66,11 +67,21 @@ class AdministrationDashboard extends BaseDashboard
         }
 
         if (UserResource::canAccess()) {
-            $addMetric('Organización y accesos', 'Usuarios', User::query()->count(), 'Cuentas registradas');
+            $addMetric(
+                'Organización y accesos',
+                'Administradores',
+                UserResource::getEloquentQuery()->count(),
+                'Cuentas de administración',
+            );
+        }
+
+        if (EmployeeResource::canAccess()) {
+            $employees = EmployeeResource::getEloquentQuery();
+            $addMetric('Organización y accesos', 'Empleados', (clone $employees)->count(), 'Cuentas del equipo');
             $addMetric(
                 'Organización y accesos',
                 'Solicitudes pendientes',
-                User::query()->where('is_approved', false)->count(),
+                $employees->where('is_approved', false)->count(),
                 'Esperan aprobación',
             );
         }

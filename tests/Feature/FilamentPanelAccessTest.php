@@ -31,7 +31,8 @@ class FilamentPanelAccessTest extends TestCase
 
         $this->get('/cotizacion')
             ->assertRedirectToRoute('filament.cotizacion.resources.valorizaciones.index');
-        $this->get('/administracion/usuarios/crear')->assertOk();
+        $this->get('/administracion/administradores/crear')->assertOk();
+        $this->get('/administracion/empleados/crear')->assertOk();
         $this->get('/administracion/empresas/crear')->assertOk();
         $this->get('/administracion/accesos-empresas/crear')->assertOk();
         $this->get('/administracion/areas')
@@ -50,6 +51,9 @@ class FilamentPanelAccessTest extends TestCase
         $this->get('/cotizacion/productos/crear')->assertOk();
         $this->get('/administracion/productos-maestros/crear')->assertOk();
         $this->get('/administracion/clientes/crear')->assertOk();
+        $this->get('/administracion/clientes/asignar')
+            ->assertOk()
+            ->assertSeeText('Asignación clientes');
         $this->get('/cotizacion/reportes')->assertOk();
         $this->get('/cotizacion/clientes')
             ->assertOk()
@@ -117,7 +121,7 @@ class FilamentPanelAccessTest extends TestCase
             ->assertSee('screen === \'detail\'', false);
     }
 
-    public function test_both_panels_keep_navigation_and_share_the_content_only_theme_shell(): void
+    public function test_both_panels_keep_their_navigation_and_separate_theme_shells(): void
     {
         $this->seed(AccessControlSeeder::class);
         $user = User::factory()->create();
@@ -125,8 +129,8 @@ class FilamentPanelAccessTest extends TestCase
         $this->actingAs($user);
 
         foreach ([
-            '/cotizacion/clientes' => ['prefix' => 'cotizacion', 'themeToggle' => true],
-            '/administracion/areas' => ['prefix' => 'administracion', 'themeToggle' => false],
+            '/cotizacion/clientes' => ['prefix' => 'cotizacion', 'topbar' => true],
+            '/administracion/areas' => ['prefix' => 'administracion', 'topbar' => false],
         ] as $path => $panel) {
             $response = $this->get($path)
                 ->assertOk()
@@ -134,17 +138,24 @@ class FilamentPanelAccessTest extends TestCase
                 ->assertSee('wire:navigate', false)
                 ->assertSee('data-filament-navigation-skeleton', false)
                 ->assertSee('data-panel-prefix="'.$panel['prefix'].'"', false)
-                ->assertDontSee('fi-topbar', false)
                 ->assertDontSee('fi-theme-switcher', false)
                 ->assertDontSee('fi-sidebar-group-collapse-btn', false)
                 ->assertDontSee('CONSULTORÍA INTEGRAL')
                 ->assertDontSee('hidden w-[15rem] shrink-0 border-r', false)
                 ->assertDontSee('h-16 shrink-0 items-center justify-between', false);
 
-            if ($panel['themeToggle']) {
-                $response->assertSee('fi-sidebar-theme-toggle', false);
+            if ($panel['topbar']) {
+                $response
+                    ->assertSee('fi-topbar', false)
+                    ->assertSee('cz-topbar-controls', false)
+                    ->assertSee('cz-location', false)
+                    ->assertSee('cz-collapse-btn', false)
+                    ->assertSee('juse-brand-logo--full', false)
+                    ->assertSee('juse-brand-logo--compact', false);
             } else {
-                $response->assertDontSee('fi-sidebar-theme-toggle', false);
+                $response
+                    ->assertDontSee('fi-topbar', false)
+                    ->assertDontSee('cz-topbar-controls', false);
             }
         }
 

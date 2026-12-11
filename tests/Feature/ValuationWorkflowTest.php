@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Actions\Valuations\SaveValuation;
+use App\Filament\Resources\Valuations\Pages\CreateValuation;
 use App\Filament\Resources\Valuations\ValuationResource;
 use App\Models\Company;
 use App\Models\CompanyClient;
@@ -10,13 +11,17 @@ use App\Models\CompanyMembership;
 use App\Models\CompanyProduct;
 use App\Models\MasterClient;
 use App\Models\MasterProduct;
+use App\Models\QuotationSetting;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -86,6 +91,180 @@ class ValuationWorkflowTest extends TestCase
         $this->assertSame('Repuesto para Producto de prueba: Kit de mantenimiento', $spareLine->product_description);
         $this->assertSame('3.0000', $spareLine->quantity);
         $this->assertSame('260.0000', $valuation->total_pen);
+    }
+
+    public function test_valuation_form_loads_active_products_and_associated_spare_parts(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $company = $this->createCompany('Empresa con catálogo');
+        $otherCompany = $this->createCompany('Otra empresa');
+        QuotationSetting::current()->update(['exchange_rate' => '3.750000']);
+        $client = $this->createClient($company);
+        $product = $this->createProduct($company);
+        $this->createProduct($otherCompany);
+        $spareMasterProduct = MasterProduct::query()->create([
+            'type' => 'spare_part',
+            'code' => 'SP-FORM-01',
+            'description' => 'Repuesto de prueba',
+            'unit_of_measure' => 'UND',
+            'unit_weight' => '0.5000',
+        ]);
+        $product->masterProduct->spareParts()->attach($spareMasterProduct);
+        $sparePart = CompanyProduct::query()->create([
+            'company_id' => $company->getKey(),
+            'master_product_id' => $spareMasterProduct->getKey(),
+            'price' => '8.0000',
+            'currency' => 'PEN',
+        ]);
+        CompanyProduct::query()->create([
+            'company_id' => $otherCompany->getKey(),
+            'master_product_id' => $spareMasterProduct->getKey(),
+            'price' => '8.0000',
+            'currency' => 'PEN',
+        ]);
+        $user = $this->userWithCompanyRole($company, 'ventas');
+        $this->actingAs($user);
+        Filament::setCurrentPanel('cotizacion');
+
+        Livewire::test(CreateValuation::class)
+            ->fillForm([
+                'company_id' => $company->getKey(),
+                'company_client_id' => $client->getKey(),
+                'items' => [[
+                    'rubro' => 'ferreteria',
+                    'product_category' => 'GENERAL',
+                    'company_product_id' => $product->getKey(),
+                    'quantity' => '2',
+                    'spare_parts' => [[
+                        'company_product_id' => $sparePart->getKey(),
+                        'quantity' => '1',
+                    ]],
+                ]],
+            ])
+            ->assertFormFieldExists(
+                'exchange_rate',
+                fn (TextInput $field): bool => $field->isReadOnly(),
+            )
+            ->assertSet('data.exchange_rate', '3.750000')
+            ->assertFormFieldExists(
+                'items.0.company_product_id',
+                fn (Select $field): bool => array_keys($field->getSearchResults('Producto de prueba'))
+                    === [$product->getKey()],
+            )
+            ->assertFormFieldExists(
+                'items.0.spare_parts.0.company_product_id',
+                fn (Select $field): bool => array_keys($field->getSearchResults('Repuesto de prueba'))
+                    === [$sparePart->getKey()],
+            );
+    }
+
+    public function test_valuation_form_lists_all_assigned_products_after_rubro_and_category_filters(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $company = $this->createCompany('Empresa con categorías');
+        $otherCompany = $this->createCompany('Otra empresa');
+        QuotationSetting::current()->update(['exchange_rate' => '3.750000']);
+        $client = $this->createClient($company);
+        $firstLens = $this->createCategorizedProduct(
+            $company,
+            'LENS-001',
+            'Lentes de seguridad transparentes',
+            'ferreteria',
+            'LENTES DE SEGURIDAD',
+        );
+        $secondLens = $this->createCategorizedProduct(
+            $company,
+            'LENS-002',
+            'Lentes de seguridad oscuros',
+            'ferreteria',
+            'LENTES DE SEGURIDAD',
+        );
+        $this->createCategorizedProduct(
+            $company,
+            'DRILL-001',
+            'Broca de acero',
+            'ferreteria',
+            'BROCAS',
+        );
+        $this->createCategorizedProduct(
+            $otherCompany,
+            'LENS-OTHER',
+            'Lentes de otra empresa',
+            'ferreteria',
+            'LENTES DE SEGURIDAD',
+        );
+        $user = $this->userWithCompanyRole($company, 'ventas');
+        $this->actingAs($user);
+        Filament::setCurrentPanel('cotizacion');
+
+        Livewire::test(CreateValuation::class)
+            ->fillForm([
+                'company_id' => $company->getKey(),
+                'company_client_id' => $client->getKey(),
+                'items' => [[
+                    'rubro' => 'ferreteria',
+                    'product_category' => 'LENTES DE SEGURIDAD',
+                    'company_product_id' => $firstLens->getKey(),
+                    'quantity' => '1',
+                ]],
+            ])
+            ->assertFormFieldExists(
+                'items.0.rubro',
+                fn (Select $field): bool => $field->getOptions() === [
+                    'ferreteria' => 'Ferretería',
+                ],
+            )
+            ->assertFormFieldExists(
+                'items.0.product_category',
+                fn (Select $field): bool => array_keys($field->getOptions()) === [
+                    'BROCAS',
+                    'LENTES DE SEGURIDAD',
+                ],
+            )
+            ->assertFormFieldExists(
+                'items.0.company_product_id',
+                fn (Select $field): bool => array_keys($field->getOptions()) === [
+                    $firstLens->getKey(),
+                    $secondLens->getKey(),
+                ],
+            );
+    }
+
+    public function test_valuation_form_saves_the_configured_exchange_rate_even_if_its_state_is_changed(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $company = $this->createCompany('Empresa con tipo de cambio');
+        $client = $this->createClient($company);
+        $product = $this->createProduct($company);
+        QuotationSetting::current()->update(['exchange_rate' => '3.810000']);
+        $user = $this->userWithCompanyRole($company, 'ventas');
+        $this->actingAs($user);
+        Filament::setCurrentPanel('cotizacion');
+
+        Livewire::test(CreateValuation::class)
+            ->assertSet('data.exchange_rate', '3.810000')
+            ->assertFormFieldExists(
+                'exchange_rate',
+                fn (TextInput $field): bool => $field->isReadOnly(),
+            )
+            ->fillForm([
+                'company_id' => $company->getKey(),
+                'company_client_id' => $client->getKey(),
+                'exchange_rate' => '99.000000',
+                'items' => [[
+                    'rubro' => 'ferreteria',
+                    'product_category' => 'GENERAL',
+                    'company_product_id' => $product->getKey(),
+                    'quantity' => '1',
+                ]],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('valuations', [
+            'company_id' => $company->getKey(),
+            'exchange_rate' => '3.810000',
+        ]);
     }
 
     public function test_it_rejects_a_spare_part_not_associated_with_the_selected_product(): void
@@ -329,6 +508,8 @@ class ValuationWorkflowTest extends TestCase
         $masterProduct = MasterProduct::query()->create([
             'type' => 'product',
             'code' => 'P-'.$company->id,
+            'rubro' => 'ferreteria',
+            'product_category' => 'GENERAL',
             'description' => 'Producto de prueba',
             'unit_of_measure' => 'UND',
             'unit_weight' => $unitWeight,
@@ -339,6 +520,31 @@ class ValuationWorkflowTest extends TestCase
             'master_product_id' => $masterProduct->id,
             'price' => $price,
             'currency' => $currency,
+        ]);
+    }
+
+    private function createCategorizedProduct(
+        Company $company,
+        string $code,
+        string $description,
+        string $rubro,
+        string $category,
+    ): CompanyProduct {
+        $masterProduct = MasterProduct::query()->create([
+            'type' => 'product',
+            'code' => $code,
+            'rubro' => $rubro,
+            'product_category' => $category,
+            'description' => $description,
+            'unit_of_measure' => 'UND',
+            'unit_weight' => '1.0000',
+        ]);
+
+        return CompanyProduct::query()->create([
+            'company_id' => $company->id,
+            'master_product_id' => $masterProduct->id,
+            'price' => '20.0000',
+            'currency' => 'PEN',
         ]);
     }
 

@@ -1,0 +1,1056 @@
+/*
+ * ORBIT · Cotización — mesa de trabajo
+ * Rediseño de organización y diseño del panel `cotizacion`.
+ * Mantiene Instrument Sans y la paleta existente (cyan ORBIT + slate);
+ * usa las variables --panel-* definidas en theme.css.
+ */
+
+.fi-body.fi-panel-cotizacion {
+    --cz-accent: var(--orbit-cyan, #19c5e8);
+    --cz-accent-strong: #087f99;
+    --cz-accent-soft: #e8f8fb;
+    --cz-accent-border: #b6ecf6;
+    --cz-muted: #64748b;
+    --cz-text: #1e293b;
+    --cz-line: #e2e8f0;
+    --cz-line-soft: #f1f5f9;
+    --cz-row-hover: #f4fbfd;
+    --cz-row-stripe: #fafcfd;
+    --cz-head-bg: #f8fafc;
+    --cz-radius: 1rem;
+    --cz-radius-sm: 0.75rem;
+}
+
+.dark .fi-body.fi-panel-cotizacion,
+.fi-body.fi-panel-cotizacion:is(.dark *) {
+    --cz-accent-strong: #67e8f9;
+    --cz-accent-soft: rgb(25 197 232 / 12%);
+    --cz-accent-border: rgb(25 197 232 / 28%);
+    --cz-muted: #94a3b8;
+    --cz-text: #e2e8f0;
+    --cz-line: rgb(255 255 255 / 9%);
+    --cz-line-soft: rgb(255 255 255 / 5%);
+    --cz-row-hover: rgb(25 197 232 / 7%);
+    --cz-row-stripe: rgb(255 255 255 / 2%);
+    --cz-head-bg: rgb(255 255 255 / 4%);
+}
+
+/* ------------------------------------------------------------------ */
+/* Navegación lateral                                                  */
+/* ------------------------------------------------------------------ */
+
+.fi-body.fi-panel-cotizacion .fi-sidebar-nav {
+    gap: 0.5rem;
+}
+
+.fi-body.fi-panel-cotizacion .fi-sidebar-group {
+    margin-top: 0.75rem;
+}
+
+.fi-body.fi-panel-cotizacion .fi-sidebar-group-label {
+    padding-inline: 0.75rem;
+    margin-bottom: 0.25rem;
+}
+
+.fi-body.fi-panel-cotizacion .fi-sidebar-item-btn {
+    min-height: 2.75rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+}
+
+.fi-body.fi-panel-cotizacion .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    font-weight: 600;
+}
+
+.cz-nav-cta {
+    padding-bottom: 0.25rem;
+}
+
+.cz-nav-cta__btn {
+    display: flex;
+    width: 100%;
+    min-height: 2.875rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.75rem;
+    background: var(--orbit-cyan, #19c5e8);
+    color: #041522;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(8 127 153 / 25%), inset 0 1px 0 rgb(255 255 255 / 25%);
+    transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.cz-nav-cta__btn:hover {
+    background: #3fd3f0;
+    box-shadow: 0 6px 14px -8px rgb(8 127 153 / 55%);
+}
+
+.cz-nav-cta__btn:focus-visible {
+    outline: 2px solid var(--cz-accent-strong, #087f99);
+    outline-offset: 2px;
+}
+
+.cz-nav-cta__icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Encabezado de página                                                */
+/* ------------------------------------------------------------------ */
+
+.fi-body.fi-panel-cotizacion .fi-page-header-main-ctn {
+    row-gap: 1.25rem;
+}
+
+.fi-body.fi-panel-cotizacion .fi-header-heading {
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* Pestañas de filtro rápido (Hoy / Semana / Mes)                      */
+/* ------------------------------------------------------------------ */
+
+.fi-body.fi-panel-cotizacion .fi-sc-tabs.fi-tabs,
+.fi-body.fi-panel-cotizacion .fi-tabs {
+    width: fit-content;
+    max-width: 100%;
+    gap: 0.25rem;
+    border: 1px solid var(--cz-line);
+    border-radius: 0.875rem;
+    background: var(--panel-surface);
+    padding: 0.25rem;
+    box-shadow: none;
+}
+
+.fi-body.fi-panel-cotizacion .fi-tabs-item {
+    min-height: 2.25rem;
+    border-radius: 0.625rem;
+    padding-inline: 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--cz-muted);
+}
+
+.fi-body.fi-panel-cotizacion .fi-tabs-item:hover {
+    background: var(--panel-sidebar-hover-background);
+    color: var(--cz-text);
+}
+
+.fi-body.fi-panel-cotizacion .fi-tabs-item.fi-active {
+    background: var(--cz-accent-soft);
+    color: var(--cz-accent-strong);
+    font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tablas de trabajo                                                   */
+/* ------------------------------------------------------------------ */
+
+.fi-body.fi-panel-cotizacion .fi-ta-ctn {
+    overflow: hidden;
+}
+
+.fi-body.fi-panel-cotizacion .fi-ta-header-ctn {
+    padding-block: 0.75rem;
+}
+
+.fi-body.fi-panel-cotizacion .fi-ta-header-cell {
+    background: var(--cz-head-bg);
+    color: var(--cz-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.fi-body.fi-panel-cotizacion .fi-ta-header-cell-sort-btn {
+    font-size: inherit;
+    font-weight: inherit;
+    color: inherit;
+}
+
+.fi-body.fi-panel-cotizacion .fi-ta-cell {
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.fi-body.fi-panel-cotizacion .fi-ta-cell .fi-ta-text-description {
+    margin-top: 0.125rem;
+    font-size: 0.8125rem;
+    color: var(--cz-muted);
+}
+
+.fi-body.fi-panel-cotizacion .fi-ta-row {
+    transition: background-color 140ms ease;
+}
+
+.fi-body.fi-panel-cotizacion .fi-ta-row:hover {
+    background: var(--cz-row-hover);
+}
+
+.fi-body.fi-panel-cotizacion .fi-ta-row.fi-striped {
+    background: var(--cz-row-stripe);
+}
+
+.fi-body.fi-panel-cotizacion .fi-ta-row.fi-striped:hover {
+    background: var(--cz-row-hover);
+}
+
+.fi-body.fi-panel-cotizacion .cz-cell-code {
+    color: var(--cz-accent-strong);
+}
+
+.fi-body.fi-panel-cotizacion .fi-ta-record-actions .fi-link,
+.fi-body.fi-panel-cotizacion .fi-ta-actions .fi-link {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--cz-accent-strong);
+}
+
+.fi-body.fi-panel-cotizacion .fi-ta-empty-state {
+    padding-block: 3.5rem;
+}
+
+.fi-body.fi-panel-cotizacion .fi-ta-empty-state-heading {
+    font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* Valorizar: mesa de trabajo (formulario + resumen fijo)              */
+/* ------------------------------------------------------------------ */
+
+.fi-body.fi-panel-cotizacion .cz-workbench {
+    align-items: start;
+    gap: 1.5rem;
+}
+
+.fi-body.fi-panel-cotizacion .cz-workbench__main {
+    display: grid;
+    gap: 1.5rem;
+    min-width: 0;
+}
+
+.fi-body.fi-panel-cotizacion .cz-workbench__summary {
+    min-width: 0;
+}
+
+@media (min-width: 80rem) {
+    .fi-body.fi-panel-cotizacion .cz-workbench__summary {
+        position: sticky;
+        top: calc(var(--topbar-height, 4rem) + 1rem);
+        align-self: start;
+    }
+}
+
+.fi-body.fi-panel-cotizacion .cz-workbench__summary .fi-section {
+    border-color: var(--cz-accent-border);
+    background:
+        linear-gradient(180deg, var(--cz-accent-soft), transparent 9rem),
+        var(--panel-surface);
+}
+
+/* Cabecera de cada paso: número + título */
+.fi-body.fi-panel-cotizacion .cz-workbench__main .fi-section-header {
+    padding-block: 1rem;
+}
+
+.fi-body.fi-panel-cotizacion .cz-workbench__main .fi-section-header-heading {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    color: var(--panel-heading);
+}
+
+.fi-body.fi-panel-cotizacion .cz-workbench__main .fi-section-header-description {
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+}
+
+/* Productos: cada ítem como una fila de trabajo numerada */
+.fi-body.fi-panel-cotizacion .cz-items {
+    counter-reset: cz-item;
+}
+
+.fi-body.fi-panel-cotizacion .cz-items > .fi-fo-repeater-items,
+.fi-body.fi-panel-cotizacion .cz-items .fi-fo-repeater-items {
+    gap: 0.875rem;
+}
+
+.fi-body.fi-panel-cotizacion .cz-items > .fi-fo-repeater-items > .fi-fo-repeater-item {
+    position: relative;
+    counter-increment: cz-item;
+    border: 1px solid var(--cz-line);
+    border-radius: var(--cz-radius-sm);
+    background: var(--cz-head-bg);
+    box-shadow: none;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.fi-body.fi-panel-cotizacion .cz-items > .fi-fo-repeater-items > .fi-fo-repeater-item:focus-within {
+    border-color: var(--cz-accent-border);
+    box-shadow: 0 0 0 3px rgb(25 197 232 / 12%);
+}
+
+.fi-body.fi-panel-cotizacion .cz-items > .fi-fo-repeater-items > .fi-fo-repeater-item > .fi-fo-repeater-item-content {
+    padding: 1rem 1rem 1rem 3.25rem;
+}
+
+.fi-body.fi-panel-cotizacion .cz-items > .fi-fo-repeater-items > .fi-fo-repeater-item > .fi-fo-repeater-item-content::before {
+    position: absolute;
+    top: 1rem;
+    inset-inline-start: 0.875rem;
+    display: grid;
+    width: 1.75rem;
+    height: 1.75rem;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--cz-accent-soft);
+    color: var(--cz-accent-strong);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    content: counter(cz-item);
+}
+
+/* Repuestos asociados: sangría visual dentro del producto */
+.fi-body.fi-panel-cotizacion .cz-items .cz-items,
+.fi-body.fi-panel-cotizacion .cz-items .fi-fo-repeater .fi-fo-repeater-item {
+    background: var(--panel-surface);
+}
+
+.fi-body.fi-panel-cotizacion .cz-items .fi-fo-repeater-add .fi-btn,
+.fi-body.fi-panel-cotizacion .cz-items + .fi-fo-repeater-actions .fi-btn {
+    font-weight: 600;
+}
+
+/* Barra de acciones fija en la parte inferior */
+.fi-body.fi-panel-cotizacion .fi-sc-actions.fi-sticky {
+    border-top: 1px solid var(--cz-line);
+    background: color-mix(in srgb, var(--panel-surface) 92%, transparent);
+    backdrop-filter: blur(6px);
+    padding: 0.875rem 1rem;
+    border-radius: var(--cz-radius) var(--cz-radius) 0 0;
+}
+
+/* Totales de la mesa de trabajo */
+.cz-totals {
+    display: grid;
+    gap: 1rem;
+}
+
+.cz-totals--empty {
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    gap: 0.75rem;
+    border: 1px dashed var(--cz-line);
+    border-radius: var(--cz-radius-sm);
+    padding: 1rem;
+    color: var(--cz-muted);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+}
+
+.cz-totals__empty-icon {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    border-radius: 0.625rem;
+    background: var(--cz-accent-soft);
+    color: var(--cz-accent-strong);
+}
+
+.cz-totals__eyebrow {
+    margin: 0;
+    color: var(--cz-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.cz-totals__amount {
+    margin: 0.25rem 0 0;
+    color: var(--panel-heading);
+    font-size: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.cz-totals__lines {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    border-block: 1px solid var(--cz-line);
+    padding-block: 0.75rem;
+}
+
+.cz-totals__lines > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 0.9375rem;
+}
+
+.cz-totals__lines dt {
+    color: var(--cz-muted);
+}
+
+.cz-totals__lines dd {
+    margin: 0;
+    color: var(--cz-text);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.cz-totals__usd {
+    border-radius: var(--cz-radius-sm);
+    background: var(--cz-head-bg);
+    padding: 0.75rem 0.875rem;
+}
+
+.cz-totals__usd-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.cz-totals__usd-amount {
+    margin: 0;
+    color: var(--panel-heading);
+    font-size: 1.25rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.cz-totals__hint {
+    margin: 0.25rem 0 0;
+    color: var(--cz-muted);
+    font-size: 0.8125rem;
+}
+
+.cz-totals__weight {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    color: var(--cz-muted);
+    font-size: 0.875rem;
+}
+
+.cz-totals__weight strong {
+    color: var(--cz-text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ */
+/* Detalle como documento (valorización y cotización)                  */
+/* ------------------------------------------------------------------ */
+
+.fi-body.fi-panel-cotizacion .cz-doc-head {
+    border-inline-start: 4px solid var(--cz-accent);
+}
+
+.fi-body.fi-panel-cotizacion .cz-doc-head .fi-section-content {
+    padding: 1.25rem 1.5rem;
+}
+
+.fi-body.fi-panel-cotizacion .cz-doc-head .fi-in-entry-label {
+    color: var(--cz-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.fi-body.fi-panel-cotizacion .cz-doc {
+    align-items: start;
+    gap: 1.5rem;
+}
+
+.fi-body.fi-panel-cotizacion .cz-doc > .fi-sc-group,
+.fi-body.fi-panel-cotizacion .cz-doc__aside {
+    display: grid;
+    gap: 1.5rem;
+    min-width: 0;
+}
+
+.fi-body.fi-panel-cotizacion .cz-doc .fi-section-header-heading {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--panel-heading);
+}
+
+.fi-body.fi-panel-cotizacion .cz-doc .fi-in-entry-label {
+    color: var(--cz-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.fi-body.fi-panel-cotizacion .cz-doc .fi-in-entry-content {
+    font-size: 0.9375rem;
+    color: var(--cz-text);
+}
+
+/* Tabla de productos dentro del detalle */
+.fi-body.fi-panel-cotizacion .cz-doc .fi-in-repeatable table {
+    font-variant-numeric: tabular-nums;
+}
+
+.fi-body.fi-panel-cotizacion .cz-doc .fi-in-repeatable th {
+    background: var(--cz-head-bg);
+    color: var(--cz-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+/* Totales del documento */
+.fi-body.fi-panel-cotizacion .cz-doc-totals {
+    border-color: var(--cz-accent-border);
+    background:
+        linear-gradient(180deg, var(--cz-accent-soft), transparent 8rem),
+        var(--panel-surface);
+}
+
+@media (min-width: 80rem) {
+    .fi-body.fi-panel-cotizacion .cz-doc__aside > .cz-doc-totals:first-child {
+        position: sticky;
+        top: calc(var(--topbar-height, 4rem) + 1rem);
+        z-index: 1;
+    }
+}
+
+.fi-body.fi-panel-cotizacion .cz-total-main .fi-in-entry-content {
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.fi-body.fi-panel-cotizacion .cz-total-main--secondary .fi-in-entry-content {
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+}
+
+.fi-body.fi-panel-cotizacion .cz-doc-totals .fi-in-entry-has-inline-label {
+    border-top: 1px solid var(--cz-line-soft);
+    padding-top: 0.5rem;
+}
+
+/* Botones de acción del encabezado (PDF, Excel, Crear cotización) */
+.fi-body.fi-panel-cotizacion .fi-header-actions-ctn .fi-btn {
+    min-height: 2.5rem;
+    font-weight: 600;
+}
+
+/* ------------------------------------------------------------------ */
+/* Reportes                                                            */
+/* ------------------------------------------------------------------ */
+
+.cz-reports {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.cz-kpis {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+.cz-kpi {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    border: 1px solid var(--panel-surface-border);
+    border-radius: var(--cz-radius, 1rem);
+    background: var(--panel-surface);
+    padding: 1.25rem;
+    box-shadow: var(--panel-surface-shadow);
+}
+
+.cz-kpi--accent {
+    border-color: var(--cz-accent-border, #b6ecf6);
+    background:
+        linear-gradient(135deg, var(--cz-accent-soft, #e8f8fb), transparent 70%),
+        var(--panel-surface);
+}
+
+.cz-kpi__icon {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+    place-items: center;
+    border-radius: 0.75rem;
+    background: var(--cz-accent-soft, #e8f8fb);
+    color: var(--cz-accent-strong, #087f99);
+}
+
+.cz-kpi__label {
+    margin: 0;
+    color: var(--cz-muted, #64748b);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.cz-kpi__value {
+    margin: 0.375rem 0 0;
+    color: var(--panel-heading);
+    font-size: 1.875rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.cz-kpi__hint {
+    margin: 0.5rem 0 0;
+    color: var(--cz-muted, #64748b);
+    font-size: 0.8125rem;
+}
+
+.cz-panels {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 80rem) {
+    .cz-panels {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.cz-panel {
+    border: 1px solid var(--panel-surface-border);
+    border-radius: var(--cz-radius, 1rem);
+    background: var(--panel-surface);
+    box-shadow: var(--panel-surface-shadow);
+}
+
+.cz-panel__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 1px solid var(--panel-surface-border);
+    padding: 1.125rem 1.25rem;
+}
+
+.cz-panel__title {
+    margin: 0;
+    color: var(--panel-heading);
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.cz-panel__sub {
+    margin: 0.125rem 0 0;
+    color: var(--cz-muted, #64748b);
+    font-size: 0.875rem;
+}
+
+.cz-link {
+    flex: none;
+    color: var(--cz-accent-strong, #087f99);
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cz-link:hover {
+    text-decoration: underline;
+}
+
+.cz-list {
+    display: grid;
+}
+
+.cz-list__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 1px solid var(--cz-line-soft, #f1f5f9);
+    padding: 0.875rem 1.25rem;
+    transition: background-color 140ms ease;
+}
+
+.cz-list__row:last-child {
+    border-bottom: 0;
+    border-radius: 0 0 var(--cz-radius, 1rem) var(--cz-radius, 1rem);
+}
+
+.cz-list__row:hover,
+.cz-list__row:focus-visible {
+    background: var(--cz-row-hover, #f4fbfd);
+}
+
+.cz-list__main {
+    min-width: 0;
+}
+
+.cz-list__title {
+    margin: 0;
+    overflow: hidden;
+    color: var(--panel-heading);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cz-list__meta {
+    margin: 0.125rem 0 0;
+    overflow: hidden;
+    color: var(--cz-muted, #64748b);
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cz-list__amount {
+    margin: 0;
+    flex: none;
+    color: var(--panel-heading);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.cz-list__badge {
+    flex: none;
+    border-radius: 999px;
+    padding: 0.125rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.cz-list__badge--pen {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.cz-list__badge--usd {
+    background: #e0f2fe;
+    color: #075985;
+}
+
+.dark .cz-list__badge--pen {
+    background: rgb(34 197 94 / 15%);
+    color: #86efac;
+}
+
+.dark .cz-list__badge--usd {
+    background: rgb(56 189 248 / 15%);
+    color: #7dd3fc;
+}
+
+.cz-list__empty {
+    margin: 0;
+    padding: 2rem 1.25rem;
+    color: var(--cz-muted, #64748b);
+    font-size: 0.9375rem;
+    text-align: center;
+}
+
+/* ------------------------------------------------------------------ */
+/* Movimiento reducido                                                 */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+    .cz-nav-cta__btn,
+    .fi-body.fi-panel-cotizacion .fi-ta-row,
+    .fi-body.fi-panel-cotizacion .cz-items > .fi-fo-repeater-items > .fi-fo-repeater-item,
+    .cz-list__row {
+        transition: none;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Barra superior plegable (navegación por módulos)                    */
+/* ------------------------------------------------------------------ */
+
+.fi-body.fi-panel-cotizacion {
+    --topbar-height: 3.75rem;
+}
+
+html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion {
+    --topbar-height: 2.75rem;
+}
+
+/* El estado de carga cubre solo el contenido, no la barra */
+.fi-body.fi-panel-cotizacion [data-filament-navigation-skeleton] {
+    inset-block-start: var(--topbar-height);
+    inset-inline-start: 0;
+}
+
+.fi-body.fi-panel-cotizacion .fi-topbar {
+    gap: 0.5rem;
+    transition: min-height 200ms ease;
+}
+
+.juse-brand-lockup {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.juse-brand-logo--compact {
+    display: none !important;
+}
+
+.fi-body.fi-panel-cotizacion .fi-topbar-start .juse-brand-logo--full {
+    display: block !important;
+    width: auto !important;
+    height: 2.75rem !important;
+    object-fit: contain;
+}
+
+.cz-location {
+    display: none;
+}
+
+.cz-topbar-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.cz-topbar-cta {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 0.75rem;
+    background: var(--orbit-cyan, #19c5e8);
+    padding-inline: 0.875rem;
+    color: #041522;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%);
+    transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.cz-topbar-cta:hover {
+    background: #3fd3f0;
+    box-shadow: 0 6px 14px -8px rgb(8 127 153 / 55%);
+}
+
+.cz-topbar-cta:focus-visible,
+.cz-icon-btn:focus-visible,
+.cz-location:focus-visible {
+    outline: 2px solid var(--cz-accent-strong, #087f99);
+    outline-offset: 2px;
+}
+
+.cz-topbar-cta__icon {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.cz-icon-btn {
+    display: grid;
+    width: 2.375rem;
+    height: 2.375rem;
+    place-items: center;
+    border: 1px solid var(--cz-line, #e2e8f0);
+    border-radius: 0.75rem;
+    background: transparent;
+    color: var(--cz-muted, #64748b);
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.cz-icon-btn:hover {
+    border-color: var(--cz-accent-border, #b6ecf6);
+    background: var(--cz-accent-soft, #e8f8fb);
+    color: var(--cz-accent-strong, #087f99);
+}
+
+.cz-appearance {
+    position: relative;
+}
+
+.cz-appearance__panel {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + 0.5rem);
+    inset-inline-end: 0;
+    width: 17rem;
+    border: 1px solid var(--cz-line, #e2e8f0);
+    border-radius: 0.875rem;
+    background: var(--panel-surface);
+    padding: 0.25rem;
+    box-shadow: 0 18px 40px -20px rgb(15 23 42 / 40%);
+}
+
+.cz-appearance__panel .fi-sidebar-theme-control {
+    padding: 0.5rem;
+}
+
+@media (min-width: 64rem) {
+    .fi-body.fi-panel-cotizacion .fi-topbar {
+        padding-inline: 1.25rem;
+    }
+
+    /* orden: logo · módulos · acciones · usuario */
+    .fi-body.fi-panel-cotizacion .fi-topbar-start { order: 0; margin-inline-end: 0.75rem; }
+    .fi-body.fi-panel-cotizacion .fi-topbar-nav-groups { order: 1; }
+    .fi-body.fi-panel-cotizacion .cz-topbar-controls { order: 2; margin-inline-start: auto; }
+    .fi-body.fi-panel-cotizacion .fi-topbar-end { order: 3; margin-inline-start: 0.5rem; }
+
+    .fi-body.fi-panel-cotizacion .fi-topbar-nav-groups {
+        flex: 1 1 auto;
+        flex-wrap: nowrap;
+        gap: 0.25rem;
+        margin-block: 0;
+        margin-inline: 0.5rem;
+        min-width: 0;
+    }
+
+    .fi-body.fi-panel-cotizacion .fi-topbar-item {
+        position: relative;
+    }
+
+    .fi-body.fi-panel-cotizacion .fi-topbar-item-btn {
+        min-height: 2.5rem;
+        border-radius: 0.625rem;
+        padding: 0.5rem 0.875rem;
+    }
+
+    .fi-body.fi-panel-cotizacion .fi-topbar-item-label {
+        font-size: 0.9375rem;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .fi-body.fi-panel-cotizacion .fi-topbar-item.fi-active .fi-topbar-item-btn {
+        background: var(--cz-accent-soft);
+    }
+
+    .fi-body.fi-panel-cotizacion .fi-topbar-item.fi-active .fi-topbar-item-label {
+        color: var(--cz-accent-strong);
+        font-weight: 600;
+    }
+
+    .fi-body.fi-panel-cotizacion .fi-topbar-item.fi-active .fi-topbar-item-btn > .fi-icon {
+        color: var(--orbit-cyan, #19c5e8);
+    }
+
+    .fi-body.fi-panel-cotizacion .fi-topbar-item.fi-active .fi-topbar-item-btn::after {
+        position: absolute;
+        inset-inline: 0.875rem;
+        bottom: calc(-0.625rem - 1px);
+        height: 3px;
+        border-radius: 3px 3px 0 0;
+        background: var(--orbit-cyan, #19c5e8);
+        content: '';
+    }
+
+    .fi-body.fi-panel-cotizacion .cz-nav-sep {
+        margin-inline-start: 0.5rem;
+        padding-inline-start: 0.75rem;
+        border-inline-start: 1px solid var(--cz-line);
+    }
+
+    .fi-body.fi-panel-cotizacion .cz-nav-back {
+        margin-inline-start: auto;
+    }
+
+    /* ---- Plegada: franja delgada con la ubicación actual ---- */
+    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .fi-topbar-nav-groups {
+        display: none;
+    }
+
+    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .fi-topbar-start .juse-brand-logo--full {
+        display: none !important;
+    }
+
+    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .fi-topbar-start .juse-brand-logo--compact {
+        display: block !important;
+        width: 1.5rem !important;
+        height: 1.5rem !important;
+        object-fit: contain;
+    }
+
+    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .fi-topbar-start {
+        gap: 0.75rem;
+    }
+
+    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .cz-location {
+        display: inline-flex;
+        order: 1;
+        min-height: 2rem;
+        align-items: center;
+        gap: 0.5rem;
+        border: 1px solid var(--cz-accent-border);
+        border-radius: 999px;
+        background: var(--cz-accent-soft);
+        padding: 0.125rem 0.875rem 0.125rem 0.375rem;
+        color: var(--cz-accent-strong);
+        cursor: pointer;
+        font: inherit;
+        font-size: 0.875rem;
+        animation: cz-fade-in 180ms ease both;
+    }
+
+    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .cz-topbar-cta,
+    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .cz-icon-btn {
+        min-height: 2rem;
+    }
+
+    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .cz-icon-btn {
+        width: 2rem;
+        height: 2rem;
+    }
+}
+
+/* El chip de ubicación vive dentro de .fi-topbar-start; lo mostramos a su lado */
+.cz-location__icon {
+    display: grid;
+    width: 1.5rem;
+    height: 1.5rem;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--panel-surface);
+}
+
+.cz-location__svg {
+    width: 0.9375rem;
+    height: 0.9375rem;
+}
+
+.cz-location__trail {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+.cz-location__current {
+    font-weight: 600;
+}
+
+.cz-location__sep,
+.cz-location__page {
+    color: var(--cz-muted);
+}
+
+@keyframes cz-fade-in {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fi-body.fi-panel-cotizacion .fi-topbar { transition: none; }
+    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .cz-location { animation: none; }
+}

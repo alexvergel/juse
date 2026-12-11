@@ -16,8 +16,15 @@ class AreaCompanyAssignmentsTable
                     ->label('Área')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('companies_count')
+                TextColumn::make('companies.legal_name')
                     ->label('Empresas asignadas')
+                    ->listWithLineBreaks()
+                    ->limitList(2)
+                    ->expandableLimitedList()
+                    ->placeholder('Sin empresas asignadas')
+                    ->wrap(),
+                TextColumn::make('companies_count')
+                    ->label('Total empresas')
                     ->counts('companies')
                     ->sortable(),
                 TextColumn::make('roles_count')

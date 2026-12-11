@@ -24,8 +24,12 @@ class CompanyProductsTable
                     ->formatStateUsing(fn (string $state): string => MasterProduct::RUBROS[$state] ?? $state)
                     ->searchable(),
                 TextColumn::make('masterProduct.type')
-                    ->label('Tipo')
+                    ->label('Tipo de registro')
                     ->formatStateUsing(fn (string $state): string => $state === 'spare_part' ? 'Repuesto' : 'Producto')
+                    ->searchable(),
+                TextColumn::make('masterProduct.product_category')
+                    ->label('Tipo de producto')
+                    ->formatStateUsing(fn (?string $state): string => filled($state) ? $state : 'Sin clasificar')
                     ->searchable(),
                 TextColumn::make('masterProduct.code')
                     ->label('Código maestro')

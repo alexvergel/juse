@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Filament\Resources\MasterClients\Pages;
+
+use App\Filament\Resources\MasterClients\MasterClientResource;
+use App\Imports\MasterClientsImport;
+use App\Models\CompanyClient;
+use App\Models\MasterClient;
+use App\Models\User;
+use Filament\Actions\Action;
+use Filament\Actions\CreateAction;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\FileUpload;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\ListRecords;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Maatwebsite\Excel\Facades\Excel;
+use RuntimeException;
+
+class ListMasterClients extends ListRecords
+{
+    protected static string $resource = MasterClientResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('assignClients')
+                ->label('Asignación clientes')
+                ->icon(Heroicon::OutlinedUserPlus)
+                ->url(MasterClientResource::getUrl('assign'))
+                ->visible(fn (): bool => Filament::auth()->user()?->can('create', CompanyClient::class) ?? false),
+            CreateAction::make()
+                ->label('Registrar cliente'),
+            Action::make('importExcel')
+                ->label('Importar Excel')
+                ->icon(Heroicon::OutlinedArrowUpTray)
+                ->modalHeading('Importar clientes')
+                ->modalDescription('Los registros se agregarán al catálogo y podrán vincularse a una empresa después.')
+                ->modalSubmitActionLabel('Importar')
+                ->visible(fn (): bool => self::canImportClients())
+                ->schema([
+                    FileUpload::make('file')
+                        ->label('Archivo Excel')
+                        ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
+                        ->rules(['extensions:xlsx'])
+                        ->maxSize(20480)
+                        ->storeFiles(false)
+                        ->helperText('Archivo Excel (.xlsx) con encabezados de cliente.')
+                        ->required(),
+                ])
+                ->action(function (array $data): void {
+                    $user = Filament::auth()->user();
+
+                    if (! $user instanceof User) {
+                        abort(403);
+                    }
+
+                    $file = $data['file'];
+
+                    if (! $file instanceof TemporaryUploadedFile) {
+                        throw new RuntimeException('No se pudo leer el archivo Excel cargado.');
+                    }
+
+                    $import = new MasterClientsImport($user);
+
+                    try {
+                        DB::transaction(function () use ($file, $import): void {
+                            $filePath = $file->getRealPath();
+
+                            if (! is_string($filePath)) {
+                                throw new RuntimeException('No se pudo leer el archivo Excel cargado.');
+                            }
+
+                            Excel::import($import, $filePath);
+
+                            if ($import->getProcessedRecords() === 0) {
+                                throw ValidationException::withMessages([
+                                    'file' => 'El archivo no contiene clientes para importar.',
+                                ]);
+                            }
+                        });
+                    } catch (ValidationException $exception) {
+                        Notification::make()
+                            ->title('No se pudo importar el archivo')
+                            ->body(collect($exception->errors())->flatten()->first() ?? 'Revisa el contenido del Excel.')
+                            ->danger()
+                            ->send();
+
+                        return;
+                    }
+
+                    Notification::make()
+                        ->title('Importación completada')
+                        ->body("{$import->getProcessedRecords()} clientes procesados: {$import->getCreatedRecords()} nuevos y {$import->getUpdatedRecords()} actualizados.")
+                        ->success()
+                        ->send();
+                }),
+        ];
+    }
+
+    private static function canImportClients(): bool
+    {
+        $user = Filament::auth()->user();
+
+        return $user instanceof User
+            && $user->can('create', MasterClient::class)
+            && $user->accessibleCompanies(['clients.manage'])->exists();
+    }
+}

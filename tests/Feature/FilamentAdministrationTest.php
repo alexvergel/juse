@@ -6,6 +6,9 @@ use App\Filament\Resources\Areas\AreaResource;
 use App\Filament\Resources\Areas\Pages\CreateArea;
 use App\Filament\Resources\Areas\Pages\ListAreas;
 use App\Filament\Resources\CompanyMemberships\Pages\ListCompanyMemberships;
+use App\Filament\Resources\Employees\EmployeeResource;
+use App\Filament\Resources\Employees\Pages\CreateEmployee;
+use App\Filament\Resources\Employees\Pages\ListEmployees;
 use App\Filament\Resources\Roles\Pages\CreateRole;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
@@ -29,7 +32,7 @@ class FilamentAdministrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_super_admin_can_open_area_role_and_user_management(): void
+    public function test_super_admin_can_open_area_role_employee_and_administrator_management(): void
     {
         $this->seed(AccessControlSeeder::class);
         $user = User::factory()->create();
@@ -50,9 +53,13 @@ class FilamentAdministrationTest extends TestCase
             ->assertSeeText('Permisos')
             ->assertSeeText('Ver empresas')
             ->assertSeeText('Desbloquear productos');
-        $this->get('/administracion/usuarios/crear')
+        $this->get('/administracion/administradores/crear')
             ->assertOk()
             ->assertSeeText('Nombres completos');
+        $this->get('/administracion/empleados/crear')
+            ->assertOk()
+            ->assertSeeText('Datos del empleado')
+            ->assertSeeText('Cuenta de acceso');
         $this->get('/administracion/productos')
             ->assertOk()
             ->assertSeeText('Asignar producto')
@@ -114,6 +121,39 @@ class FilamentAdministrationTest extends TestCase
             'maternal_surname' => 'Rebaza',
             'username' => 'alexjhae',
         ]);
+    }
+
+    public function test_employee_and_administrator_lists_only_show_their_account_types(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $administrator = User::factory()->create();
+        $administrator->assignRole('catalog_manager');
+        $employee = User::factory()->create(['is_approved' => false]);
+        $salesRole = Role::query()->where('name', 'ventas')->firstOrFail();
+        $employee->assignRole($salesRole);
+        $company = Company::query()->create(['legal_name' => 'Empresa del empleado']);
+        CompanyMembership::query()->create([
+            'company_id' => $company->getKey(),
+            'user_id' => $employee->getKey(),
+            'role_id' => $salesRole->getKey(),
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(ListUsers::class)
+            ->call('loadTable')
+            ->assertCanSeeTableRecords([$admin, $administrator])
+            ->assertCanNotSeeTableRecords([$employee]);
+
+        Livewire::test(ListEmployees::class)
+            ->call('loadTable')
+            ->assertCanSeeTableRecords([$employee])
+            ->assertCanNotSeeTableRecords([$admin, $administrator])
+            ->assertSeeText('Empresa del empleado');
     }
 
     public function test_company_membership_search_uses_derived_user_name_fields(): void
@@ -191,7 +231,7 @@ class FilamentAdministrationTest extends TestCase
         ]);
     }
 
-    public function test_super_admin_can_create_users_from_administration_but_employee_registration_stays_closed(): void
+    public function test_super_admin_can_create_administrators_while_public_employee_registration_stays_closed(): void
     {
         $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
@@ -200,7 +240,7 @@ class FilamentAdministrationTest extends TestCase
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
 
-        $this->get('/administracion/usuarios/crear')->assertOk();
+        $this->get('/administracion/administradores/crear')->assertOk();
 
         Livewire::test(CreateUser::class)
             ->fillForm([
@@ -222,6 +262,57 @@ class FilamentAdministrationTest extends TestCase
         $this->get('/registro')->assertRedirectToRoute('home');
     }
 
+    public function test_super_admin_can_create_an_employee_with_pending_account_access(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(CreateEmployee::class)
+            ->fillForm([
+                'first_names' => 'Nuevo empleado',
+                'paternal_surname' => 'Prueba',
+                'maternal_surname' => 'Equipo',
+                'username' => 'newemplx',
+                'email' => 'newemplx@example.test',
+                'password' => 'Strong-password-2026',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertRedirect(EmployeeResource::getUrl('index'));
+
+        $employee = User::query()->where('username', 'newemplx')->firstOrFail();
+
+        $this->assertFalse($employee->is_approved);
+        $this->assertFalse($employee->roles()->exists());
+    }
+
+    public function test_administrator_creation_rejects_accounts_without_an_administrator_role(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(CreateUser::class)
+            ->fillForm([
+                'first_names' => 'Nuevo administrador',
+                'paternal_surname' => 'Prueba',
+                'username' => 'newadminx',
+                'email' => 'newadminx@example.test',
+                'password' => 'Strong-password-2026',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['roles']);
+
+        $this->assertDatabaseMissing('users', ['username' => 'newadminx']);
+    }
+
     public function test_super_admin_can_activate_a_pending_user_with_area_and_role_without_company_assignment(): void
     {
         $this->seed(AccessControlSeeder::class);
@@ -241,7 +332,7 @@ class FilamentAdministrationTest extends TestCase
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
 
-        Livewire::test(ListUsers::class)
+        Livewire::test(ListEmployees::class)
             ->callAction(TestAction::make('activate')->table($user), data: [
                 'area_id' => $area->getKey(),
                 'role_id' => $role->getKey(),
@@ -283,7 +374,7 @@ class FilamentAdministrationTest extends TestCase
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
 
-        Livewire::test(ListUsers::class)
+        Livewire::test(ListEmployees::class)
             ->callAction(TestAction::make('activate')->table($user), data: [
                 'area_id' => $quotationArea->getKey(),
                 'role_id' => $purchasingRole->getKey(),
@@ -311,7 +402,7 @@ class FilamentAdministrationTest extends TestCase
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
 
-        Livewire::test(ListUsers::class)
+        Livewire::test(ListEmployees::class)
             ->callAction(TestAction::make('activate')->table($user), data: [
                 'area_id' => $area->getKey(),
                 'role_id' => $role->getKey(),
@@ -379,7 +470,7 @@ class FilamentAdministrationTest extends TestCase
             ->assertOk()
             ->assertSeeText('Resumen del sistema');
         $this->get('/administracion/productos-maestros')->assertOk();
-        $this->get('/administracion/usuarios')->assertForbidden();
+        $this->get('/administracion/administradores')->assertForbidden();
         $this->get('/administracion/areas')->assertForbidden();
         $this->get('/administracion/roles')->assertForbidden();
         $this->get('/cotizacion')->assertForbidden();
@@ -512,7 +603,7 @@ class FilamentAdministrationTest extends TestCase
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
 
-        Livewire::test(ListUsers::class)
+        Livewire::test(ListEmployees::class)
             ->callAction(TestAction::make('delete')->table($target), data: [
                 'confirmation_password' => 'wrong-password',
             ])

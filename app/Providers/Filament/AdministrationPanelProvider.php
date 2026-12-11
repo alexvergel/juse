@@ -9,8 +9,11 @@ use App\Filament\Resources\AreaCompanyAssignments\AreaCompanyAssignmentResource;
 use App\Filament\Resources\Areas\AreaResource;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Filament\Resources\CompanyClients\CompanyClientResource;
+use App\Filament\Resources\CompanyClients\Pages\AssignCompanyClients;
 use App\Filament\Resources\CompanyMemberships\CompanyMembershipResource;
 use App\Filament\Resources\CompanyProducts\CompanyProductResource;
+use App\Filament\Resources\Employees\EmployeeResource;
+use App\Filament\Resources\MasterClients\MasterClientResource;
 use App\Filament\Resources\MasterProducts\MasterProductResource;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\UserResource;
@@ -86,14 +89,15 @@ class AdministrationPanelProvider extends PanelProvider
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && CompanyResource::canAccess()),
                     NavigationItem::make('Clientes')
-                        ->key(CompanyClientResource::class)
-                        ->icon(CompanyClientResource::getNavigationIcon())
-                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.clientes.*'))
-                        ->url(fn (): string => route('filament.administracion.resources.clientes.index'))
+                        ->key(MasterClientResource::class)
+                        ->icon(MasterClientResource::getNavigationIcon())
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.clientes.*')
+                            && ! request()->routeIs('filament.administracion.resources.clientes.assign'))
+                        ->url(fn (): string => MasterClientResource::getUrl('index'))
                         ->group(null)
                         ->sort(2)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
-                            && CompanyClientResource::canAccess()),
+                            && MasterClientResource::canAccess()),
                     NavigationItem::make('Productos')
                         ->key(MasterProductResource::class)
                         ->icon(MasterProductResource::getNavigationIcon())
@@ -103,7 +107,7 @@ class AdministrationPanelProvider extends PanelProvider
                         ->sort(3)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && MasterProductResource::canAccess()),
-                    NavigationItem::make('Asignacion productos')
+                    NavigationItem::make('Asignación productos')
                         ->key(CompanyProductResource::class)
                         ->icon(CompanyProductResource::getNavigationIcon())
                         ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.productos.*'))
@@ -121,13 +125,32 @@ class AdministrationPanelProvider extends PanelProvider
                         ->sort(5)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && AreaCompanyAssignmentResource::canAccess()),
+                    NavigationItem::make('Asignación clientes')
+                        ->key(AssignCompanyClients::class)
+                        ->icon(Heroicon::OutlinedUserPlus)
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.clientes.assign'))
+                        ->url(fn (): string => MasterClientResource::getUrl('assign'))
+                        ->group(null)
+                        ->sort(6)
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && AssignCompanyClients::canAccess()),
+                    NavigationItem::make('Empleados')
+                        ->key(EmployeeResource::class)
+                        ->icon(EmployeeResource::getNavigationIcon())
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.empleados.*'))
+                        ->url(fn (): string => route('filament.administracion.resources.empleados.index'))
+                        ->group(null)
+                        ->sort(7)
+                        ->badge(fn (): ?string => EmployeeResource::getNavigationBadge(), color: EmployeeResource::getNavigationBadgeColor())
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && EmployeeResource::canAccess()),
                     NavigationItem::make('Áreas')
                         ->key(AreaResource::class)
                         ->icon(AreaResource::getNavigationIcon())
                         ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.areas.*'))
                         ->url(fn (): string => route('filament.administracion.resources.areas.index'))
                         ->group(null)
-                        ->sort(6)
+                        ->sort(8)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && AreaResource::canAccess()),
                     NavigationItem::make('Roles')
@@ -136,17 +159,16 @@ class AdministrationPanelProvider extends PanelProvider
                         ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.roles.*'))
                         ->url(fn (): string => route('filament.administracion.resources.roles.index'))
                         ->group(null)
-                        ->sort(7)
+                        ->sort(9)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && RoleResource::canAccess()),
-                    NavigationItem::make('Usuarios')
+                    NavigationItem::make('Administradores')
                         ->key(UserResource::class)
                         ->icon(UserResource::getNavigationIcon())
-                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.usuarios.*'))
-                        ->url(fn (): string => route('filament.administracion.resources.usuarios.index'))
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.administradores.*'))
+                        ->url(fn (): string => route('filament.administracion.resources.administradores.index'))
                         ->group(null)
-                        ->sort(8)
-                        ->badge(fn (): ?string => UserResource::getNavigationBadge(), color: UserResource::getNavigationBadgeColor())
+                        ->sort(10)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && UserResource::canAccess()),
                     NavigationItem::make('Configuración')
@@ -155,7 +177,7 @@ class AdministrationPanelProvider extends PanelProvider
                         ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.pages.configuracion'))
                         ->url(fn (): string => route('filament.administracion.pages.configuracion'))
                         ->group(null)
-                        ->sort(9)
+                        ->sort(11)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && GlobalQuotationSettings::canAccess()),
                 ]);
@@ -167,6 +189,8 @@ class AdministrationPanelProvider extends PanelProvider
                 CompanyMembershipResource::class,
                 CompanyProductResource::class,
                 CompanyResource::class,
+                EmployeeResource::class,
+                MasterClientResource::class,
                 MasterProductResource::class,
                 RoleResource::class,
                 UserResource::class,

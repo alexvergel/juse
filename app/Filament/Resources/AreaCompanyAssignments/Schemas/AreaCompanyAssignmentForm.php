@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\AreaCompanyAssignments\Schemas;
 
 use Filament\Forms\Components\CheckboxList;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 
 class AreaCompanyAssignmentForm
 {
@@ -11,12 +13,17 @@ class AreaCompanyAssignmentForm
     {
         return $schema
             ->components([
-                CheckboxList::make('companies')
-                    ->label('Empresas con las que trabajará esta área')
-                    ->relationship(titleAttribute: 'legal_name')
-                    ->searchable()
-                    ->bulkToggleable()
-                    ->columns(2),
+                Section::make('Empresas vinculadas')
+                    ->description('Selecciona las empresas disponibles para esta área.')
+                    ->icon(Heroicon::OutlinedBuildingOffice)
+                    ->schema([
+                        CheckboxList::make('companies')
+                            ->label('Empresas')
+                            ->relationship(titleAttribute: 'legal_name')
+                            ->searchable()
+                            ->bulkToggleable()
+                            ->columns(2),
+                    ]),
             ]);
     }
 }

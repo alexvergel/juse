@@ -48,14 +48,19 @@ class AdministrationDashboardTest extends TestCase
                 'Empresas',
                 'Clientes',
                 'Productos',
-                'Asignacion productos',
+                'Asignación productos',
+                'Asignación empresas',
+                'Asignación clientes',
+                'Empleados',
                 'Áreas',
                 'Roles',
-                'Usuarios',
+                'Administradores',
                 'Configuración',
             ])
             ->assertSeeText('1')
             ->assertSeeText('Empresas')
+            ->assertSeeText('Empleados')
+            ->assertSeeText('Administradores')
             ->assertSeeText('Áreas')
             ->assertSeeText('Solicitudes pendientes')
             ->assertSeeText('Clientes')

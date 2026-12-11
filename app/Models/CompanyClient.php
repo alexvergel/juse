@@ -9,10 +9,45 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
-#[Fillable(['company_id', 'master_client_id', 'delivery_address'])]
+#[Fillable([
+    'company_id',
+    'master_client_id',
+    'delivery_address',
+    'status',
+    'productive_site_address',
+    'deposit_address',
+    'invoice_documents',
+    'grr',
+    'requester_area',
+    'contact_person',
+])]
 class CompanyClient extends Model
 {
     use LogsActivity;
+
+    public const STATUS_ACTIVE = MasterClient::STATUS_ACTIVE;
+
+    public const STATUS_REVIEW = MasterClient::STATUS_REVIEW;
+
+    public const STATUS_INACTIVE = MasterClient::STATUS_INACTIVE;
+
+    /**
+     * @return array<string, string>
+     */
+    public static function statusOptions(): array
+    {
+        return MasterClient::statusOptions();
+    }
+
+    public static function statusLabel(?string $status): string
+    {
+        return MasterClient::statusLabel($status);
+    }
+
+    public static function statusColor(?string $status): string
+    {
+        return MasterClient::statusColor($status);
+    }
 
     public function getActivitylogOptions(): LogOptions
     {

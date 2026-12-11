@@ -66,9 +66,25 @@
                 </div>
 
                 <div class="flex flex-col justify-between gap-4 border-t border-slate-200 pt-4 dark:border-white/10 sm:flex-row sm:items-center">
-                    <p class="max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">
-                        La selección se equilibra entre familias y no repite productos ya asignados a esta empresa.
-                    </p>
+                    <div class="max-w-2xl space-y-2">
+                        <p class="text-sm leading-6 text-slate-600 dark:text-slate-300">
+                            La selección se equilibra entre familias y no repite productos ya asignados a esta empresa.
+                        </p>
+                        @if ($company instanceof \App\Models\Company)
+                            <p class="text-sm leading-6 text-slate-600 dark:text-slate-300">
+                                <span class="font-medium text-slate-800 dark:text-slate-100">Productos asignados a {{ $company->legal_name }}:</span>
+                                {{ number_format($assignedProductsCount, 0, ',', '.') }}
+                                @if ($assignedProductsUrl)
+                                    <a
+                                        href="{{ $assignedProductsUrl }}"
+                                        class="font-semibold text-cyan-800 underline underline-offset-4 hover:text-cyan-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 dark:text-cyan-300 dark:hover:text-cyan-200"
+                                    >
+                                        Ver productos asignados
+                                    </a>
+                                @endif
+                            </p>
+                        @endif
+                    </div>
                     <button
                         type="button"
                         wire:click="generateSelection"

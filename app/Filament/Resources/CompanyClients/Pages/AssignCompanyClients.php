@@ -1,0 +1,262 @@
+<?php
+
+namespace App\Filament\Resources\CompanyClients\Pages;
+
+use App\Filament\Resources\CompanyClients\CompanyClientResource;
+use App\Filament\Resources\MasterClients\MasterClientResource;
+use App\Models\Company;
+use App\Models\CompanyClient;
+use App\Models\MasterClient;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\Page;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class AssignCompanyClients extends Page
+{
+    protected static string $resource = MasterClientResource::class;
+
+    protected static ?string $title = 'Asignación clientes';
+
+    protected static ?string $breadcrumb = 'Asignación clientes';
+
+    protected string $view = 'filament.resources.company-clients.pages.assign-company-clients';
+
+    public ?string $companyId = null;
+
+    public string $search = '';
+
+    /**
+     * @var list<string>
+     */
+    public array $selectedClientIds = [];
+
+    public int $clientPage = 1;
+
+    public static function canAccess(array $parameters = []): bool
+    {
+        $user = Filament::auth()->user();
+
+        return $user instanceof User && $user->can('create', CompanyClient::class);
+    }
+
+    public function getSubheading(): ?string
+    {
+        return 'Vincula a una empresa los clientes registrados, sin duplicar asignaciones.';
+    }
+
+    public function mount(): void
+    {
+        $this->ensureCanAssign();
+
+        $company = $this->manageableCompanies()->first();
+        $this->companyId = $company instanceof Company ? (string) $company->getKey() : null;
+
+        $requestedClientId = request()->query('cliente');
+
+        if (! is_numeric($requestedClientId) || ! $company instanceof Company) {
+            return;
+        }
+
+        $client = $this->availableClientsQuery($company)
+            ->whereKey((int) $requestedClientId)
+            ->first();
+
+        if (! $client instanceof MasterClient) {
+            return;
+        }
+
+        $this->selectedClientIds = [(string) $client->getKey()];
+        $this->search = $client->legal_name;
+    }
+
+    public function updatedCompanyId(): void
+    {
+        $this->selectedClientIds = [];
+        $this->clientPage = 1;
+        $this->resetValidation();
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->clientPage = 1;
+    }
+
+    public function previousClientPage(): void
+    {
+        $this->clientPage = max(1, $this->clientPage - 1);
+    }
+
+    public function nextClientPage(): void
+    {
+        $lastPage = max(1, (int) ceil($this->filteredClientsQuery()->count() / 50));
+        $this->clientPage = min($lastPage, $this->clientPage + 1);
+    }
+
+    public function confirmAssignment(): void
+    {
+        $this->ensureCanAssign();
+
+        $data = $this->validate([
+            'companyId' => ['required', 'integer'],
+            'selectedClientIds' => ['required', 'array', 'min:1'],
+            'selectedClientIds.*' => ['required', 'integer', 'distinct'],
+        ], [
+            'companyId.required' => 'Selecciona una empresa.',
+            'companyId.integer' => 'Selecciona una empresa válida.',
+            'selectedClientIds.required' => 'Selecciona al menos un cliente.',
+            'selectedClientIds.array' => 'La selección de clientes no es válida.',
+            'selectedClientIds.min' => 'Selecciona al menos un cliente.',
+            'selectedClientIds.*.integer' => 'La selección contiene un cliente no válido.',
+            'selectedClientIds.*.distinct' => 'La selección contiene clientes repetidos.',
+        ]);
+
+        $company = $this->manageableCompanies()
+            ->whereKey((int) $data['companyId'])
+            ->first();
+
+        if (! $company instanceof Company) {
+            $this->addError('companyId', 'Selecciona una empresa a la que tengas acceso.');
+
+            return;
+        }
+
+        $clientIds = array_map('intval', $data['selectedClientIds']);
+
+        $assignedCount = DB::transaction(function () use ($company, $clientIds): int {
+            $clients = $this->availableClientsQuery($company)
+                ->whereKey($clientIds)
+                ->lockForUpdate()
+                ->get();
+
+            if ($clients->count() !== count($clientIds)) {
+                throw ValidationException::withMessages([
+                    'selectedClientIds' => 'Algunos clientes ya fueron asignados o no están disponibles para esta empresa. Actualiza la selección.',
+                ]);
+            }
+
+            foreach ($clients as $client) {
+                $company->clients()->create([
+                    'master_client_id' => $client->getKey(),
+                    'status' => CompanyClient::STATUS_ACTIVE,
+                ]);
+            }
+
+            return $clients->count();
+        });
+
+        Notification::make()
+            ->title('Asignación completada')
+            ->body("Se asignaron {$assignedCount} clientes a {$company->legal_name}.")
+            ->success()
+            ->send();
+
+        $this->selectedClientIds = [];
+        $this->search = '';
+        $this->clientPage = 1;
+        $this->resetValidation();
+    }
+
+    protected function getViewData(): array
+    {
+        $companies = $this->manageableCompanies()
+            ->orderBy('legal_name')
+            ->get(['companies.id', 'companies.legal_name']);
+        $company = $companies->firstWhere('id', (int) $this->companyId);
+        $canViewAssignments = Filament::auth()->user()?->can('viewAny', CompanyClient::class) ?? false;
+        $assignedClientsCount = $company instanceof Company
+            ? $company->clients()->count()
+            : 0;
+        $assignedClientsUrl = $company instanceof Company && $canViewAssignments
+            ? CompanyClientResource::getUrl('index', ['empresa' => $company->getKey()])
+            : null;
+        $query = $company instanceof Company
+            ? $this->filteredClientsQuery($company)
+            : MasterClient::query()->whereRaw('1 = 0');
+        $matchingClientCount = $query->count();
+        $lastClientPage = max(1, (int) ceil($matchingClientCount / 50));
+        $this->clientPage = min(max(1, $this->clientPage), $lastClientPage);
+        $clients = $query
+            ->orderBy('legal_name')
+            ->orderBy('id')
+            ->forPage($this->clientPage, 50)
+            ->get(['id', 'legal_name', 'tax_id']);
+
+        return compact(
+            'assignedClientsCount',
+            'assignedClientsUrl',
+            'companies',
+            'company',
+            'clients',
+            'matchingClientCount',
+            'lastClientPage',
+        );
+    }
+
+    /**
+     * @return Builder<Company>
+     */
+    private function manageableCompanies(): Builder
+    {
+        $user = Filament::auth()->user();
+
+        if (! $user instanceof User) {
+            return Company::query()->whereRaw('1 = 0');
+        }
+
+        return $user->accessibleCompanies(['clients.manage']);
+    }
+
+    /**
+     * @return Builder<MasterClient>
+     */
+    private function availableClientsQuery(Company $company): Builder
+    {
+        $user = Filament::auth()->user();
+        $query = MasterClient::query()
+            ->whereDoesntHave(
+                'companyClients',
+                fn (Builder $associationQuery): Builder => $associationQuery->where('company_id', $company->getKey()),
+            );
+
+        if ($user instanceof User && ! $user->hasRole('super_admin')) {
+            $query->where('created_by', $user->getKey());
+        }
+
+        return $query;
+    }
+
+    /**
+     * @return Builder<MasterClient>
+     */
+    private function filteredClientsQuery(?Company $company = null): Builder
+    {
+        $company ??= $this->manageableCompanies()->whereKey((int) $this->companyId)->first();
+
+        if (! $company instanceof Company) {
+            return MasterClient::query()->whereRaw('1 = 0');
+        }
+
+        return $this->availableClientsQuery($company)
+            ->when(filled($this->search), function (Builder $query): void {
+                $search = trim($this->search);
+
+                $query->where(function (Builder $searchQuery) use ($search): void {
+                    $searchQuery
+                        ->where('legal_name', 'like', "%{$search}%")
+                        ->orWhere('tax_id', 'like', "%{$search}%");
+                });
+            });
+    }
+
+    private function ensureCanAssign(): void
+    {
+        if (! static::canAccess()) {
+            throw new AuthorizationException;
+        }
+    }
+}

@@ -2,9 +2,17 @@
 
 namespace App\Filament\Resources\CompanyClients\Tables;
 
+use App\Filament\Resources\CompanyClients\CompanyClientResource;
+use App\Models\CompanyClient;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class CompanyClientsTable
@@ -13,31 +21,90 @@ class CompanyClientsTable
     {
         $table
             ->columns([
-                TextColumn::make('company.legal_name')
-                    ->label('Empresa')
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('masterClient.legal_name')
-                    ->label('Cliente')
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('masterClient.tax_id')
-                    ->label('RUC / documento')
-                    ->searchable(),
-                TextColumn::make('masterClient.email')
-                    ->label('Correo')
-                    ->searchable()
-                    ->toggleable(),
-                TextColumn::make('masterClient.phone')
-                    ->label('Teléfono')
-                    ->toggleable(),
+                Stack::make([
+                    Stack::make([
+                        Split::make([
+                            TextColumn::make('masterClient.client_code')
+                                ->label('ID')
+                                ->placeholder('Sin ID')
+                                ->badge()
+                                ->color('gray')
+                                ->extraAttributes(['class' => 'client-card__code'])
+                                ->grow(false),
+                            TextColumn::make('status')
+                                ->label('Estado')
+                                ->formatStateUsing(fn (?string $state): string => CompanyClient::statusLabel($state))
+                                ->badge()
+                                ->color(fn (?string $state): string => CompanyClient::statusColor($state))
+                                ->grow(false),
+                        ])->extraAttributes(['class' => 'client-card__identity']),
+                        TextColumn::make('masterClient.legal_name')
+                            ->label('Razón social')
+                            ->placeholder('Cliente sin asignar')
+                            ->weight(FontWeight::SemiBold)
+                            ->searchable()
+                            ->sortable()
+                            ->wrap()
+                            ->extraAttributes(['class' => 'client-card__name']),
+                        TextColumn::make('company.legal_name')
+                            ->label('Empresa')
+                            ->icon(Heroicon::OutlinedBuildingOffice)
+                            ->placeholder('Sin empresa')
+                            ->searchable()
+                            ->wrap()
+                            ->extraAttributes(['class' => 'client-card__company']),
+                        Split::make([
+                            TextColumn::make('masterClient.tax_id')
+                                ->label('RUC')
+                                ->formatStateUsing(fn (?string $state): string => filled($state) ? 'RUC '.$state : 'RUC no registrado')
+                                ->icon(Heroicon::OutlinedIdentification)
+                                ->searchable()
+                                ->grow(false),
+                            TextColumn::make('masterClient.phone')
+                                ->label('Celular')
+                                ->icon(Heroicon::OutlinedPhone)
+                                ->placeholder('Sin celular')
+                                ->searchable()
+                                ->extraAttributes(['class' => 'client-card__phone'])
+                                ->grow(false),
+                        ])->extraAttributes(['class' => 'client-card__contact']),
+                        TextColumn::make('masterClient.email')
+                            ->label('Correo')
+                            ->icon(Heroicon::OutlinedEnvelope)
+                            ->placeholder('Sin correo')
+                            ->searchable()
+                            ->wrap()
+                            ->tooltip(fn (?string $state): ?string => $state)
+                            ->extraAttributes(['class' => 'client-card__email']),
+                        TextColumn::make('requester_area')
+                            ->label('Solicitante / área')
+                            ->placeholder('Sin solicitante o área')
+                            ->limit(48)
+                            ->tooltip(fn (?string $state): ?string => $state)
+                            ->extraAttributes(['class' => 'client-card__requester']),
+                    ])
+                        ->space(2)
+                        ->extraAttributes(['class' => 'client-card__details']),
+                ])->extraAttributes(['class' => 'client-card__layout']),
             ])
             ->filters([
-                //
-            ]);
+                SelectFilter::make('status')
+                    ->label('Estado')
+                    ->options(CompanyClient::statusOptions()),
+            ])
+            ->contentGrid([
+                'md' => 2,
+                'xl' => 4,
+            ])
+            ->recordClasses('client-card')
+            ->emptyStateHeading('No hay clientes asignados')
+            ->emptyStateDescription('Asigna un cliente a una empresa para mostrarlo aquí.');
 
         if (! $readOnly) {
             $table->recordActions([
+                ViewAction::make()
+                    ->label('Ver más')
+                    ->url(fn (CompanyClient $record): string => CompanyClientResource::getUrl('view', ['record' => $record])),
                 EditAction::make(),
                 DeleteAction::make(),
             ]);

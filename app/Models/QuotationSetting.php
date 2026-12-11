@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 #[Fillable([
     'quotation_layout',
+    'exchange_rate',
     'tax_rate',
     'product_block_days',
 ])]
@@ -43,6 +44,7 @@ class QuotationSetting extends Model
     protected function casts(): array
     {
         return [
+            'exchange_rate' => 'decimal:6',
             'tax_rate' => 'decimal:2',
             'product_block_days' => 'integer',
         ];

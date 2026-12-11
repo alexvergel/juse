@@ -13,40 +13,38 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class UserResource extends Resource
 {
     protected static ?string $model = User::class;
 
-    protected static ?string $slug = 'usuarios';
+    protected static ?string $slug = 'administradores';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
-    protected static ?string $navigationLabel = 'Usuarios';
+    protected static ?string $navigationLabel = 'Administradores';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Accesos';
 
     protected static ?int $navigationSort = 1;
 
-    protected static ?string $modelLabel = 'usuario';
+    protected static ?string $modelLabel = 'administrador';
 
-    protected static ?string $pluralModelLabel = 'usuarios';
+    protected static ?string $pluralModelLabel = 'administradores';
 
     public static function canDeleteAny(): bool
     {
         return false;
     }
 
-    public static function getNavigationBadge(): ?string
+    public static function getEloquentQuery(): Builder
     {
-        $pendingCount = User::query()->where('is_approved', false)->count();
-
-        return $pendingCount > 0 ? (string) $pendingCount : null;
-    }
-
-    public static function getNavigationBadgeColor(): string|array|null
-    {
-        return 'warning';
+        return parent::getEloquentQuery()
+            ->whereHas('roles', fn (Builder $query): Builder => $query
+                ->where('guard_name', 'web')
+                ->whereIn('name', User::ADMINISTRATOR_ROLES))
+            ->with('roles');
     }
 
     public static function form(Schema $schema): Schema

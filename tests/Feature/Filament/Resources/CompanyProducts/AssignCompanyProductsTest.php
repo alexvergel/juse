@@ -33,6 +33,36 @@ class AssignCompanyProductsTest extends TestCase
             ->assertDontSee('fi-page-heading-subheading', false);
     }
 
+    public function test_assignment_screen_shows_existing_products_and_a_company_filtered_link(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $company = Company::query()->create(['legal_name' => 'Empresa con asignaciones']);
+        $masterProduct = MasterProduct::query()->create([
+            'type' => 'product',
+            'code' => 'FER-ASIG-001',
+            'rubro' => 'ferreteria',
+            'family' => 'Herramientas',
+            'description' => 'Producto asignado',
+            'price_pen' => 25,
+        ]);
+        CompanyProduct::query()->create([
+            'company_id' => $company->getKey(),
+            'master_product_id' => $masterProduct->getKey(),
+            'price' => 25,
+            'currency' => 'PEN',
+        ]);
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(AssignCompanyProducts::class)
+            ->set('companyId', (string) $company->getKey())
+            ->assertSeeText('Productos asignados a Empresa con asignaciones:')
+            ->assertSeeText('1')
+            ->assertSee(CompanyProductResource::getUrl('index', ['empresa' => $company->getKey()]), false);
+    }
+
     public function test_admin_can_review_and_assign_products_balanced_by_family_without_changing_master_catalog(): void
     {
         $this->seed(AccessControlSeeder::class);

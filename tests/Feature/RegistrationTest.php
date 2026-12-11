@@ -112,6 +112,10 @@ class RegistrationTest extends TestCase
         $notificationData = json_decode($notification->data, true, flags: JSON_THROW_ON_ERROR);
 
         $this->assertSame('Nueva solicitud de acceso', $notificationData['title']);
+        $this->assertSame(
+            route('filament.administracion.resources.empleados.index'),
+            $notificationData['actions'][0]['url'],
+        );
     }
 
     public static function invalidUsernames(): array

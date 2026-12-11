@@ -108,6 +108,14 @@ class GlobalQuotationSettings extends Page
                         ->label('Distribución de cotización')
                         ->maxLength(255)
                         ->nullable(),
+                    TextInput::make('exchange_rate')
+                        ->label('Tipo de cambio (S/ por USD)')
+                        ->numeric()
+                        ->step('0.000001')
+                        ->minValue(0.000001)
+                        ->rules(['decimal:0,6'])
+                        ->helperText('Soles por cada dólar estadounidense. Se muestra como solo lectura al crear una valorización.')
+                        ->required(),
                     TextInput::make('tax_rate')
                         ->label('IGV (%)')
                         ->numeric()

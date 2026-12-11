@@ -42,12 +42,14 @@ class GlobalQuotationSettingsTest extends TestCase
             ->assertOk()
             ->assertSeeText('Apariencia')
             ->assertSeeText('Cotización')
+            ->assertSeeText('Tipo de cambio (S/ por USD)')
             ->assertSee('fi-sidebar-theme-toggle', false);
 
         Livewire::test(GlobalQuotationSettings::class)
             ->assertOk()
             ->fillForm([
                 'quotation_layout' => 'Compacta',
+                'exchange_rate' => '3.75',
                 'tax_rate' => '17.5',
                 'product_block_days' => 8,
             ])
@@ -56,6 +58,7 @@ class GlobalQuotationSettingsTest extends TestCase
 
         $settings = QuotationSetting::current();
         $this->assertSame('Compacta', $settings->quotation_layout);
+        $this->assertSame('3.750000', $settings->exchange_rate);
         $this->assertSame('17.50', $settings->tax_rate);
         $this->assertSame(8, $settings->product_block_days);
 
@@ -74,7 +77,7 @@ class GlobalQuotationSettingsTest extends TestCase
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $newCompany = Company::query()->where('legal_name', 'Empresa C')->firstOrFail();
+        $newCompany = Company::query()->where('legal_name', 'EMPRESA C')->firstOrFail();
         $this->assertSame('Compacta', $newCompany->quotation_layout);
         $this->assertSame('17.50', $newCompany->tax_rate);
         $this->assertSame(8, $newCompany->product_block_days);

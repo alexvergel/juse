@@ -1,23 +1,39 @@
 @if (! ($totals['ready'] ?? false))
-    <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-sm text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
-        {{ $totals['message'] ?? 'Completa los datos para ver el cálculo.' }}
+    <div class="cz-totals cz-totals--empty" role="status">
+        <span class="cz-totals__empty-icon" aria-hidden="true">
+            <x-filament::icon icon="heroicon-o-calculator" class="size-5" />
+        </span>
+        <p>{{ $totals['message'] ?? 'Completa los datos para ver el cálculo.' }}</p>
     </div>
 @else
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <div class="rounded-xl border border-cyan-200 bg-cyan-50/80 p-4 dark:border-cyan-400/20 dark:bg-cyan-400/5">
-            <p class="text-xs font-semibold uppercase tracking-wide text-cyan-800 dark:text-cyan-300">Total en soles</p>
-            <p class="mt-2 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">S/ {{ $totals['total_pen'] }}</p>
-            <p class="mt-2 text-xs text-slate-600 dark:text-slate-400">Subtotal S/ {{ $totals['subtotal_pen'] }} · IGV S/ {{ $totals['tax_pen'] }}</p>
+    <div class="cz-totals">
+        <div class="cz-totals__hero">
+            <p class="cz-totals__eyebrow">Total en soles</p>
+            <p class="cz-totals__amount">S/ {{ $totals['total_pen'] }}</p>
         </div>
-        <div class="rounded-xl border border-sky-200 bg-sky-50/80 p-4 dark:border-sky-400/20 dark:bg-sky-400/5">
-            <p class="text-xs font-semibold uppercase tracking-wide text-sky-800 dark:text-sky-300">Total en dólares</p>
-            <p class="mt-2 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">$ {{ $totals['total_usd'] }}</p>
-            <p class="mt-2 text-xs text-slate-600 dark:text-slate-400">Subtotal $ {{ $totals['subtotal_usd'] }} · IGV $ {{ $totals['tax_usd'] }}</p>
+
+        <dl class="cz-totals__lines">
+            <div>
+                <dt>Subtotal</dt>
+                <dd>S/ {{ $totals['subtotal_pen'] }}</dd>
+            </div>
+            <div>
+                <dt>IGV</dt>
+                <dd>S/ {{ $totals['tax_pen'] }}</dd>
+            </div>
+        </dl>
+
+        <div class="cz-totals__usd">
+            <div class="cz-totals__usd-head">
+                <p class="cz-totals__eyebrow">Total en dólares</p>
+                <p class="cz-totals__usd-amount">$ {{ $totals['total_usd'] }}</p>
+            </div>
+            <p class="cz-totals__hint">Subtotal $ {{ $totals['subtotal_usd'] }} · IGV $ {{ $totals['tax_usd'] }}</p>
         </div>
-        <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-white/5">
-            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Peso total</p>
-            <p class="mt-2 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">{{ $totals['total_weight'] }} kg</p>
-            <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Estimado según el catálogo</p>
+
+        <div class="cz-totals__weight">
+            <span>Peso total estimado</span>
+            <strong>{{ $totals['total_weight'] }} kg</strong>
         </div>
     </div>
 @endif

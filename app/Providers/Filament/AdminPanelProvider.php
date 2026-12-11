@@ -39,11 +39,12 @@ class AdminPanelProvider extends PanelProvider
             ->id('cotizacion')
             ->path('cotizacion')
             ->maxContentWidth(Width::Full)
-            ->viteTheme('resources/css/filament/admin/theme.css')
+            ->viteTheme('resources/css/filament/quotation/theme.css')
             ->font('Instrument Sans')
             ->spa()
             ->spaUrlExceptions(fn (): array => [route('home')])
-            ->topbar(false)
+            ->topbar()
+            ->topNavigation()
             ->themeSwitcher(false)
             ->collapsibleNavigationGroups(false)
             ->resourceCreatePageRedirect('index')
@@ -66,7 +67,7 @@ class AdminPanelProvider extends PanelProvider
             ->pages([
                 CommercialReports::class,
             ])
-            ->userMenu(position: UserMenuPosition::Sidebar)
+            ->userMenu(position: UserMenuPosition::Topbar)
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
                 fn (): View => view('components.favicon-links'),
@@ -78,6 +79,22 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
                 fn (): View => view('filament.auth.registration-link'),
+            )
+            ->renderHook(
+                PanelsRenderHook::HEAD_START,
+                fn (): View => view('filament.components.topbar-bootstrap'),
+            )
+            ->renderHook(
+                PanelsRenderHook::TOPBAR_LOGO_AFTER,
+                fn (): View => view('filament.components.topbar-location'),
+            )
+            ->renderHook(
+                PanelsRenderHook::TOPBAR_END,
+                fn (): View => view('filament.components.topbar-controls'),
+            )
+            ->renderHook(
+                PanelsRenderHook::SIDEBAR_NAV_START,
+                fn (): View => view('filament.components.sidebar-new-valuation'),
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,
@@ -105,7 +122,7 @@ class AdminPanelProvider extends PanelProvider
     public static function cotizacionNavigationGroups(): array
     {
         return [
-            NavigationGroup::make('Cotización')->items([
+            NavigationGroup::make()->items([
                 NavigationItem::make(ValuationResource::getNavigationLabel())
                     ->key(ValuationResource::class)
                     ->icon(ValuationResource::getNavigationIcon())
@@ -113,39 +130,43 @@ class AdminPanelProvider extends PanelProvider
                     ->url(fn (): string => route('filament.cotizacion.resources.valorizaciones.index'))
                     ->sort(1)
                     ->visible(fn (): bool => ValuationResource::canAccess()),
+                NavigationItem::make(QuotationResource::getNavigationLabel())
+                    ->key(QuotationResource::class)
+                    ->icon(QuotationResource::getNavigationIcon())
+                    ->activeWhen(fn (): bool => request()->routeIs('filament.cotizacion.resources.cotizaciones.*'))
+                    ->url(fn (): string => route('filament.cotizacion.resources.cotizaciones.index'))
+                    ->sort(2)
+                    ->visible(fn (): bool => QuotationResource::canAccess()),
+            ]),
+            NavigationGroup::make()->items([
                 NavigationItem::make(CompanyClientReadOnlyResource::getNavigationLabel())
                     ->key(CompanyClientReadOnlyResource::class)
                     ->icon(CompanyClientReadOnlyResource::getNavigationIcon())
                     ->activeWhen(fn (): bool => request()->routeIs('filament.cotizacion.resources.clientes.*'))
                     ->url(fn (): string => route('filament.cotizacion.resources.clientes.index'))
-                    ->sort(2)
+                    ->extraAttributes(['class' => 'cz-nav-sep'])
+                    ->sort(1)
                     ->visible(fn (): bool => CompanyClientReadOnlyResource::canAccess()),
                 NavigationItem::make(CompanyProductResource::getNavigationLabel())
                     ->key(CompanyProductResource::class)
                     ->icon(CompanyProductResource::getNavigationIcon())
                     ->activeWhen(fn (): bool => request()->routeIs('filament.cotizacion.resources.productos.*'))
                     ->url(fn (): string => route('filament.cotizacion.resources.productos.index'))
-                    ->sort(3)
+                    ->sort(2)
                     ->visible(fn (): bool => CompanyProductResource::canAccess()),
-                NavigationItem::make(QuotationResource::getNavigationLabel())
-                    ->key(QuotationResource::class)
-                    ->icon(QuotationResource::getNavigationIcon())
-                    ->activeWhen(fn (): bool => request()->routeIs('filament.cotizacion.resources.cotizaciones.*'))
-                    ->url(fn (): string => route('filament.cotizacion.resources.cotizaciones.index'))
-                    ->sort(4)
-                    ->visible(fn (): bool => QuotationResource::canAccess()),
                 NavigationItem::make(CommercialReports::getNavigationLabel())
                     ->key(CommercialReports::class)
                     ->icon(CommercialReports::getNavigationIcon())
                     ->activeWhen(fn (): bool => request()->routeIs('filament.cotizacion.pages.reportes'))
                     ->url(fn (): string => route('filament.cotizacion.pages.reportes'))
-                    ->sort(5)
+                    ->sort(3)
                     ->visible(fn (): bool => CommercialReports::canAccess()),
             ]),
-            NavigationGroup::make('ORBIT')->items([
+            NavigationGroup::make()->items([
                 NavigationItem::make('Volver a ORBIT')
                     ->label('Volver a ORBIT')
                     ->icon(Heroicon::OutlinedHome)
+                    ->extraAttributes(['class' => 'cz-nav-back'])
                     ->url(fn (): string => route('home'))
                     ->sort(1),
             ]),

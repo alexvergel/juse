@@ -1,0 +1,1290 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+@import '../../orbit.css';
+@import '../../inventory-ui.css';
+@import '../../cotizacion-workbench.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+@source '../../../../resources/views/components/**/*';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+    --juse-ink: var(--orbit-space);
+    --juse-cyan: var(--orbit-cyan);
+    --juse-surface: #ffffff;
+}
+
+.fi-body {
+    --sidebar-width: 15rem;
+    --sidebar-collapsed-width: 4.5rem;
+    --panel-sidebar-background: #ffffff;
+    --panel-sidebar-border: #e2e8f0;
+    --panel-sidebar-foreground: #334155;
+    --panel-sidebar-muted: #64748b;
+    --panel-sidebar-icon: #64748b;
+    --panel-sidebar-hover-background: #f1f5f9;
+    --panel-sidebar-active-background: #e8f8fb;
+    --panel-sidebar-active-foreground: #087f99;
+    --panel-sidebar-user-background: #f8fafc;
+    --panel-sidebar-user-border: #e2e8f0;
+    --panel-topbar-background: #ffffff;
+    --panel-topbar-border: #e2e8f0;
+    --panel-topbar-foreground: #334155;
+    --panel-heading: #1e293b;
+    --panel-subheading: #64748b;
+    --panel-surface: #ffffff;
+    --panel-surface-border: #e2e8f0;
+    --panel-surface-shadow: 0 1px 3px rgb(15 23 42 / 8%), 0 1px 2px -1px rgb(15 23 42 / 8%);
+    --panel-canvas: #f8fafc;
+    background: var(--panel-canvas);
+}
+
+.dark .fi-body {
+    --panel-sidebar-background: #1e293b;
+    --panel-sidebar-border: rgb(255 255 255 / 8%);
+    --panel-sidebar-foreground: #e2e8f0;
+    --panel-sidebar-muted: #94a3b8;
+    --panel-sidebar-icon: #94a3b8;
+    --panel-sidebar-hover-background: rgb(255 255 255 / 7%);
+    --panel-sidebar-active-background: rgb(25 197 232 / 15%);
+    --panel-sidebar-active-foreground: #67e8f9;
+    --panel-sidebar-user-background: rgb(255 255 255 / 4%);
+    --panel-sidebar-user-border: rgb(255 255 255 / 10%);
+    --panel-topbar-background: #1e293b;
+    --panel-topbar-border: rgb(255 255 255 / 8%);
+    --panel-topbar-foreground: #e2e8f0;
+    --panel-heading: #f9fafb;
+    --panel-subheading: #94a3b8;
+    --panel-surface: #1e293b;
+    --panel-surface-border: rgb(255 255 255 / 9%);
+    --panel-surface-shadow: 0 1px 3px rgb(0 0 0 / 24%), 0 1px 2px -1px rgb(0 0 0 / 20%);
+    --panel-canvas: #0f172a;
+    background: var(--panel-canvas);
+}
+
+.fi-sidebar {
+    background: var(--panel-sidebar-background) !important;
+    border-right: 1px solid var(--panel-sidebar-border);
+    color: var(--panel-sidebar-foreground);
+}
+
+[data-filament-navigation-skeleton] {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: var(--sidebar-width);
+    inset-inline-end: 0;
+}
+
+@media (max-width: 1023px) {
+    [data-filament-navigation-skeleton] {
+        inset-inline-start: 0;
+    }
+}
+
+.fi-sidebar-header {
+    justify-content: center;
+    border-bottom: 1px solid var(--panel-sidebar-border);
+    padding: 0.875rem 1.25rem;
+}
+
+.fi-sidebar-header .fi-logo {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    margin-inline: auto;
+}
+
+.fi-sidebar-header .juse-brand-logo {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: 2.75rem;
+    margin-inline: auto;
+    object-fit: contain;
+}
+
+.fi-sidebar-nav {
+    gap: 0.25rem;
+    padding: 1.25rem 1rem;
+}
+
+.fi-sidebar-nav-groups {
+    gap: 0.25rem;
+}
+
+.fi-sidebar-group-btn {
+    display: none;
+}
+
+.fi-sidebar-group-label {
+    color: var(--panel-sidebar-muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.fi-sidebar-group-items {
+    gap: 0.25rem;
+}
+
+.fi-sidebar-item-btn {
+    min-height: 2.5rem;
+    border-radius: 0.625rem;
+    color: var(--panel-sidebar-foreground);
+    padding: 0.55rem 0.75rem;
+    transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.fi-sidebar-item-btn .fi-sidebar-item-label {
+    color: inherit;
+}
+
+.fi-sidebar-item-btn > .fi-icon {
+    color: var(--panel-sidebar-icon);
+}
+
+.fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover,
+.fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:focus-visible {
+    background: var(--panel-sidebar-hover-background);
+    color: var(--panel-sidebar-foreground);
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    position: relative;
+    background: var(--panel-sidebar-active-background);
+    color: var(--panel-sidebar-active-foreground);
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
+    color: var(--orbit-cyan);
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn::after {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 0;
+    width: 3px;
+    height: 1.75rem;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: var(--orbit-cyan);
+    content: "";
+}
+
+.fi-sidebar-footer {
+    border-top-color: var(--panel-sidebar-border);
+}
+
+.fi-sidebar-orbit-return {
+    padding: 0.5rem 1rem 1rem;
+}
+
+.fi-sidebar-orbit-return .fi-sidebar-item-btn {
+    border: 1px solid var(--panel-sidebar-user-border);
+    background: var(--panel-sidebar-user-background);
+}
+
+.fi-sidebar-orbit-return .fi-sidebar-item-btn:hover,
+.fi-sidebar-orbit-return .fi-sidebar-item-btn:focus-visible {
+    border-color: rgb(25 197 232 / 40%);
+    color: var(--panel-sidebar-active-foreground);
+}
+
+.fi-sidebar-theme-control {
+    padding: 0.5rem 1rem 1rem;
+}
+
+.fi-sidebar-theme-toggle {
+    display: flex;
+    width: 100%;
+    min-height: 2.5rem;
+    align-items: center;
+    gap: 0.75rem;
+    border: 1px solid var(--panel-sidebar-user-border);
+    border-radius: 0.75rem;
+    background: var(--panel-sidebar-user-background);
+    color: var(--panel-sidebar-foreground);
+    padding-inline: 0.75rem;
+    text-align: start;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.fi-sidebar-theme-toggle:hover,
+.fi-sidebar-theme-toggle:focus-visible {
+    border-color: rgb(25 197 232 / 40%);
+    background: var(--panel-sidebar-hover-background);
+    color: var(--panel-sidebar-active-foreground);
+}
+
+.fi-sidebar-theme-toggle:focus-visible {
+    outline: 2px solid var(--orbit-cyan);
+    outline-offset: 2px;
+}
+
+.fi-sidebar .fi-user-menu-trigger {
+    min-height: 2.75rem;
+    border: 1px solid var(--panel-sidebar-user-border);
+    border-radius: 0.75rem;
+    background: var(--panel-sidebar-user-background);
+    color: var(--panel-sidebar-foreground);
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.fi-sidebar .fi-user-menu-trigger:hover,
+.fi-sidebar .fi-user-menu-trigger:focus-visible {
+    border-color: rgb(25 197 232 / 40%);
+    background: var(--panel-sidebar-hover-background);
+    color: var(--panel-sidebar-active-foreground);
+}
+
+.fi-topbar {
+    border-bottom: 1px solid var(--panel-topbar-border);
+    background: var(--panel-topbar-background);
+    box-shadow: none;
+    color: var(--panel-topbar-foreground);
+}
+
+.fi-topbar .fi-icon,
+.fi-topbar .fi-icon-btn {
+    color: var(--panel-topbar-foreground);
+}
+
+.fi-header-heading {
+    color: var(--panel-heading);
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.4;
+}
+
+.fi-header-subheading {
+    color: var(--panel-subheading);
+}
+
+.fi-main {
+    background: transparent;
+}
+
+.fi-section,
+.fi-ta-ctn {
+    border-radius: 1rem;
+    border-color: var(--panel-surface-border);
+    background-color: var(--panel-surface);
+    box-shadow: var(--panel-surface-shadow);
+}
+
+.fi-ta-content-loading {
+    --loading-skeleton-bg: rgb(44 73 93 / 10%);
+}
+
+.dark .fi-ta-content-loading {
+    --loading-skeleton-bg: rgb(111 218 255 / 14%);
+}
+
+.fi-body.fi-panel-administracion .fi-ta-content-grid .company-card {
+    overflow: hidden;
+    align-items: stretch;
+    border: 1px solid var(--panel-surface-border);
+    border-radius: 1rem;
+    background: var(--panel-surface);
+    box-shadow: var(--panel-surface-shadow);
+    transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
+}
+
+.fi-body.fi-panel-administracion .company-card .fi-ta-record-content-ctn {
+    gap: 0;
+    padding-block: 0;
+}
+
+.fi-body.fi-panel-administracion .company-card .fi-ta-record-content {
+    height: 100%;
+    padding-inline: 0 !important;
+}
+
+.fi-body.fi-panel-administracion .company-card__layout {
+    width: 100%;
+    align-items: stretch;
+    gap: 0 !important;
+}
+
+.fi-body.fi-panel-administracion .company-card__layout > .fi-ta-col {
+    width: 100%;
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .company-card__layout > .fi-ta-col:last-child {
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .company-card__media {
+    display: flex;
+    width: 100%;
+    height: 11rem;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0.75rem;
+    background: linear-gradient(
+        135deg,
+        var(--company-card-primary, #0f9f8c),
+        var(--company-card-secondary, #3b82f6)
+    );
+}
+
+.fi-body.fi-panel-administracion .company-card__image {
+    display: block;
+    width: 100% !important;
+    max-width: 100%;
+    height: 100% !important;
+    object-fit: contain;
+    border: 1px solid rgb(255 255 255 / 35%);
+    border-radius: 0.875rem;
+    background: #ffffff;
+    padding: 0.45rem;
+    box-shadow: 0 6px 16px -12px #020617;
+    margin-inline: auto;
+}
+
+.fi-body.fi-panel-administracion .company-card__details {
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+    align-items: stretch;
+    gap: 0.625rem;
+    padding: 1rem 1.25rem 1.125rem;
+}
+
+.fi-body.fi-panel-administracion .company-card__name {
+    width: 100%;
+}
+
+.fi-body.fi-panel-administracion .company-card__name .fi-ta-text-item {
+    display: block;
+    color: var(--panel-heading);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.fi-body.fi-panel-administracion .company-card__identity {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.625rem;
+}
+
+.fi-body.fi-panel-administracion .company-card__identity > .fi-grid-col {
+    flex: 0 0 auto;
+}
+
+.fi-body.fi-panel-administracion .company-card__data {
+    width: 100%;
+    min-width: 0;
+    align-items: stretch;
+    gap: 0.625rem;
+}
+
+.fi-body.fi-panel-administracion .company-card__data-primary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1.25rem;
+}
+
+.fi-body.fi-panel-administracion .company-card__data-primary > .fi-grid-col {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .company-card__data .fi-ta-text-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.875rem;
+    min-width: 0;
+    color: var(--panel-subheading);
+    white-space: normal;
+}
+
+.fi-body.fi-panel-administracion .company-card__email {
+    width: 100%;
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .company-card__email.fi-ta-text-item {
+    display: flex;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.fi-body.fi-panel-administracion .company-card__phone.fi-ta-text-item > .fi-icon,
+.fi-body.fi-panel-administracion .company-card__email.fi-ta-text-item > .fi-icon {
+    margin-inline-end: 0.5rem;
+}
+
+.fi-body.fi-panel-administracion .company-card__data .fi-ta-text-item .fi-icon {
+    flex-shrink: 0;
+    color: var(--panel-subheading);
+}
+
+@media (min-width: 768px) {
+    .fi-body.fi-panel-administracion .company-card__layout > .fi-ta-col:first-child {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+
+    .fi-body.fi-panel-administracion .company-card__media {
+        height: 11rem;
+        min-height: 11rem;
+        padding: 0.75rem;
+    }
+
+    .fi-body.fi-panel-administracion .company-card__details {
+        padding: 1rem 1.25rem;
+    }
+}
+
+.fi-body.fi-panel-administracion .company-card .fi-ta-actions {
+    flex-wrap: wrap;
+    border-top: 1px solid var(--panel-surface-border);
+    padding: 0.5rem 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .fi-ta-content-grid .client-card {
+    overflow: hidden;
+    align-items: stretch;
+    border: 1px solid var(--panel-surface-border);
+    border-radius: 1rem;
+    background: var(--panel-surface);
+    box-shadow: var(--panel-surface-shadow);
+    transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
+}
+
+.fi-body.fi-panel-administracion .client-card .fi-ta-record-content-ctn {
+    gap: 0;
+    padding-block: 0;
+}
+
+.fi-body.fi-panel-administracion .client-card .fi-ta-record-content {
+    height: 100%;
+    padding-inline: 0 !important;
+}
+
+.fi-body.fi-panel-administracion .client-card__layout,
+.fi-body.fi-panel-administracion .client-card__details {
+    width: 100%;
+    min-width: 0;
+    align-items: stretch;
+}
+
+.fi-body.fi-panel-administracion .client-card__layout {
+    gap: 0 !important;
+}
+
+.fi-body.fi-panel-administracion .client-card__layout > .fi-ta-col {
+    width: 100%;
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .client-card__details {
+    flex: 1 1 0;
+    gap: 0.7rem;
+    padding: 1.125rem 1.25rem 1rem;
+}
+
+.fi-body.fi-panel-administracion .client-card__identity,
+.fi-body.fi-panel-administracion .client-card__contact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .client-card__identity > .fi-grid-col,
+.fi-body.fi-panel-administracion .client-card__contact > .fi-grid-col {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .client-card__name,
+.fi-body.fi-panel-administracion .client-card__company,
+.fi-body.fi-panel-administracion .client-card__email,
+.fi-body.fi-panel-administracion .client-card__requester {
+    width: 100%;
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .client-card__name .fi-ta-text-item {
+    display: block;
+    color: var(--panel-heading);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.fi-body.fi-panel-administracion .client-card__company .fi-ta-text-item,
+.fi-body.fi-panel-administracion .client-card__contact .fi-ta-text-item,
+.fi-body.fi-panel-administracion .client-card__email .fi-ta-text-item,
+.fi-body.fi-panel-administracion .client-card__requester .fi-ta-text-item {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    color: var(--panel-subheading);
+    white-space: normal;
+}
+
+.fi-body.fi-panel-administracion .client-card__email .fi-ta-text-item {
+    overflow-wrap: anywhere;
+}
+
+.fi-body.fi-panel-administracion .client-card__company .fi-icon,
+.fi-body.fi-panel-administracion .client-card__contact .fi-icon,
+.fi-body.fi-panel-administracion .client-card__email .fi-icon {
+    flex: 0 0 auto;
+    margin-inline-end: 0.5rem;
+    color: var(--panel-subheading);
+}
+
+.fi-body.fi-panel-administracion .client-card .fi-ta-actions {
+    flex-wrap: wrap;
+    border-top: 1px solid var(--panel-surface-border);
+    padding: 0.5rem 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-clientes {
+    --client-table-search-width: 14.625rem;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-clientes .fi-ta-header-toolbar {
+    justify-content: flex-start;
+    gap: 0;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-clientes .fi-ta-header-toolbar > :nth-child(2) {
+    margin-inline-start: 0;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-clientes .fi-ta-search-field {
+    width: var(--client-table-search-width);
+}
+
+@media (min-width: 768px) {
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-clientes .fi-ta-content-ctn {
+        overflow: visible;
+    }
+
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-clientes .fi-ta-content-header {
+        position: absolute;
+        z-index: 1;
+        inset-block-start: calc(0.75rem - 3.8125rem);
+        inset-inline-start: calc(1.5rem + var(--client-table-search-width) + 0.75rem + 2.25rem + 0.75rem);
+        width: max-content;
+        gap: 0;
+        border: 0;
+        background: transparent;
+        padding: 0;
+    }
+
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-clientes .fi-ta-sorting-settings {
+        padding-block: 0;
+    }
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-clientes:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-input-wrp {
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-clientes:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-input-wrp:hover:not(:focus-within) {
+    border-color: #94a3b8;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-clientes:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-input::placeholder,
+.fi-body.fi-panel-administracion .fi-page.fi-resource-clientes:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) textarea::placeholder {
+    color: #94a3b8;
+    opacity: 1;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-clientes:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-section-header {
+    gap: 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-clientes:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-section-header .fi-section-header-heading {
+    color: var(--panel-heading);
+    font-weight: 650;
+}
+
+.dark .fi-body.fi-panel-administracion .client-card {
+    border-color: var(--panel-surface-border);
+    background: var(--panel-surface);
+    box-shadow: var(--panel-surface-shadow);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .fi-body.fi-panel-administracion .client-card:hover {
+        border-color: #8ed5e5;
+        transform: translateY(-3px);
+        box-shadow: 0 14px 28px -18px #06b6d473, 0 5px 12px -8px #0f172a26;
+    }
+
+    .dark .fi-body.fi-panel-administracion .client-card:hover {
+        border-color: #2d788f;
+        box-shadow: 0 14px 28px -18px #22d3ee59, 0 5px 12px -8px #0006;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fi-body.fi-panel-administracion .client-card {
+        transition: none;
+    }
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas {
+    --company-table-search-width: 14.625rem;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas .fi-ta-header-toolbar {
+    justify-content: flex-start;
+    gap: 0;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas .fi-ta-header-toolbar > :nth-child(2) {
+    margin-inline-start: 0;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas .fi-ta-search-field {
+    width: var(--company-table-search-width);
+}
+
+@media (min-width: 768px) {
+    /* Filament renders sorting in a separate header; align it beside search on wide screens. */
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas .fi-ta-content-ctn {
+        overflow: visible;
+    }
+
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas .fi-ta-content-header {
+        position: absolute;
+        z-index: 1;
+        inset-block-start: calc(0.75rem - 3.8125rem);
+        inset-inline-start: calc(1.5rem + var(--company-table-search-width) + 0.75rem);
+        width: max-content;
+        gap: 0;
+        border: 0;
+        background: transparent;
+        padding: 0;
+    }
+
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas .fi-ta-sorting-settings {
+        padding-block: 0;
+    }
+}
+
+.dark .fi-body.fi-panel-administracion .company-card {
+    border-color: var(--panel-surface-border);
+    background: var(--panel-surface);
+    box-shadow: var(--panel-surface-shadow);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .fi-body.fi-panel-administracion .company-card:hover {
+        border-color: #8ed5e5;
+        transform: translateY(-3px);
+        box-shadow: 0 14px 28px -18px #06b6d473, 0 5px 12px -8px #0f172a26;
+    }
+
+    .dark .fi-body.fi-panel-administracion .company-card:hover {
+        border-color: #2d788f;
+        box-shadow: 0 14px 28px -18px #22d3ee59, 0 5px 12px -8px #0006;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fi-body.fi-panel-administracion .company-card {
+        transition: none;
+    }
+}
+
+.fi-body.fi-panel-administracion .administration-dashboard .dashboard-metric-card {
+    transition:
+        transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+        border-color 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.fi-body.fi-panel-administracion .administration-dashboard .dashboard-metric-card__icon {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: 0 0 2.25rem;
+    place-items: center;
+    border-radius: 0.875rem;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .fi-body.fi-panel-administracion .administration-dashboard .dashboard-metric-card:hover {
+        transform: translateY(-2px);
+        border-color: #a5f3fc;
+        box-shadow: 0 10px 24px -18px rgb(15 23 42 / 36%);
+    }
+
+    .dark .fi-body.fi-panel-administracion .administration-dashboard .dashboard-metric-card:hover {
+        border-color: rgb(34 211 238 / 38%);
+        box-shadow: 0 12px 24px -18px rgb(0 0 0 / 80%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fi-body.fi-panel-administracion .administration-dashboard .dashboard-metric-card {
+        transition: none;
+    }
+}
+
+.fi-btn {
+    border-radius: 0.75rem;
+}
+
+.fi-input-wrp {
+    border-radius: 0.75rem;
+}
+
+.fi-input-wrp:focus-within {
+    --tw-ring-color: rgb(25 197 232 / 28%);
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-input-wrp {
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-input-wrp:hover:not(:focus-within) {
+    border-color: #94a3b8;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-input::placeholder,
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) textarea::placeholder {
+    color: #94a3b8;
+    opacity: 1;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-section-header {
+    gap: 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-section-header .fi-section-header-heading {
+    color: var(--panel-heading);
+    font-weight: 650;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__color-field .fi-input-wrp-content {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__color-field .fi-fo-color-picker-preview {
+    order: -1;
+    width: 100%;
+    height: 3.75rem;
+    margin: 0;
+    border: 1px solid rgb(15 23 42 / 16%);
+    border-radius: 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__color-field .fi-input {
+    width: 100%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+}
+
+.dark .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__color-field .fi-fo-color-picker-preview {
+    border-color: rgb(255 255 255 / 24%);
+}
+
+.fi-body.fi-panel-administracion .company-infolist-color {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+}
+
+.fi-body.fi-panel-administracion .company-infolist-color__swatch {
+    display: block;
+    width: 100%;
+    height: 3.75rem;
+    border: 1px solid var(--panel-surface-border);
+    border-radius: 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .company-infolist-color__hex {
+    align-self: flex-start;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--panel-surface-border);
+    border-radius: 0.5rem;
+    color: var(--panel-heading);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.025em;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-ruc-feedback {
+    display: block;
+    min-height: 1.25rem;
+}
+
+.fi-body.fi-panel-administracion .company-ruc-feedback__message {
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.fi-body.fi-panel-administracion .company-ruc-feedback__mark {
+    position: relative;
+    display: inline-grid;
+    width: 0.875rem;
+    height: 0.875rem;
+    flex: 0 0 0.875rem;
+    place-items: center;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+}
+
+.fi-body.fi-panel-administracion .company-ruc-feedback--empty {
+    color: var(--panel-subheading);
+}
+
+.fi-body.fi-panel-administracion .company-ruc-feedback--checking {
+    color: #087f99;
+}
+
+.fi-body.fi-panel-administracion .company-ruc-feedback--checking .company-ruc-feedback__mark {
+    border-color: rgb(8 127 153 / 25%);
+    border-top-color: currentColor;
+    animation: company-ruc-spin 650ms linear infinite;
+}
+
+.fi-body.fi-panel-administracion .company-ruc-feedback--valid {
+    color: #15803d;
+}
+
+.fi-body.fi-panel-administracion .company-ruc-feedback--valid .company-ruc-feedback__mark::after {
+    width: 0.25rem;
+    height: 0.45rem;
+    transform: translateY(-0.05rem) rotate(45deg);
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    content: "";
+}
+
+.fi-body.fi-panel-administracion .company-ruc-feedback--invalid {
+    color: #b91c1c;
+}
+
+.fi-body.fi-panel-administracion .company-ruc-feedback--invalid .company-ruc-feedback__mark {
+    border-color: currentColor;
+}
+
+.fi-body.fi-panel-administracion .company-ruc-feedback--invalid .company-ruc-feedback__mark::before,
+.fi-body.fi-panel-administracion .company-ruc-feedback--invalid .company-ruc-feedback__mark::after {
+    position: absolute;
+    width: 0.45rem;
+    height: 1px;
+    transform: rotate(45deg);
+    background: currentColor;
+    content: "";
+}
+
+.fi-body.fi-panel-administracion .company-ruc-feedback--invalid .company-ruc-feedback__mark::after {
+    transform: rotate(-45deg);
+}
+
+.dark .fi-body.fi-panel-administracion .company-ruc-feedback--checking {
+    color: #67e8f9;
+}
+
+.dark .fi-body.fi-panel-administracion .company-ruc-feedback--valid {
+    color: #86efac;
+}
+
+.dark .fi-body.fi-panel-administracion .company-ruc-feedback--invalid {
+    color: #fca5a5;
+}
+
+@keyframes company-ruc-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fi-body.fi-panel-administracion .company-ruc-feedback--checking .company-ruc-feedback__mark {
+        animation-duration: 1.4s;
+    }
+}
+
+.fi-simple-layout {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(135deg, #0b1d30 0%, var(--orbit-space-deep) 72%, #071728 100%);
+}
+
+.fi-simple-layout::before {
+    position: fixed;
+    z-index: -1;
+    top: 18%;
+    left: 12%;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: rgb(211 232 249 / 70%);
+    box-shadow:
+        17vw 54vh 0 rgb(211 232 249 / 56%),
+        56vw 66vh 0 rgb(211 232 249 / 58%),
+        75vw 6vh 0 rgb(211 232 249 / 54%);
+    content: "";
+    pointer-events: none;
+}
+
+.fi-simple-header .fi-logo {
+    width: 100%;
+}
+
+.orbit-login-brand,
+.orbit-login-brand__identity {
+    display: flex;
+    align-items: center;
+}
+
+.orbit-login-brand {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.orbit-login-brand__identity {
+    min-width: 0;
+    gap: 0.625rem;
+}
+
+.orbit-login-theme-toggle {
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: 0 0 auto;
+}
+
+.fi-simple-main {
+    border: 1px solid rgb(158 189 216 / 19%);
+    border-radius: 1.25rem;
+    background: #0d1d30;
+    box-shadow: 0 28px 72px -42px rgb(0 0 0 / 84%);
+    color: #eaf3fb;
+}
+
+.fi-simple-header-heading {
+    color: #f7fbff;
+}
+
+.fi-simple-header-subheading {
+    color: #b6c8da;
+}
+
+.fi-simple-main .fi-fo-field-label,
+.fi-simple-main .fi-checkbox-label {
+    color: #d7e4ef;
+}
+
+.fi-simple-main .fi-fo-field-label-content {
+    color: #d7e4ef;
+}
+
+.fi-simple-main .fi-input-wrp {
+    border-color: rgb(158 189 216 / 24%);
+    background: #081626;
+}
+
+.fi-simple-main .fi-input {
+    color: #f5faff;
+}
+
+.fi-simple-main .fi-input::placeholder {
+    color: #9fb3c7;
+}
+
+html:not(.dark) .fi-simple-layout {
+    background: linear-gradient(135deg, #eaf2f8 0%, #f5f7f9 72%, #ffffff 100%);
+}
+
+html:not(.dark) .fi-simple-layout::before {
+    background: rgb(48 82 114 / 60%);
+    box-shadow:
+        17vw 54vh 0 rgb(48 82 114 / 36%),
+        56vw 66vh 0 rgb(48 82 114 / 38%),
+        75vw 6vh 0 rgb(48 82 114 / 34%);
+}
+
+html:not(.dark) .fi-simple-main {
+    border-color: #dce5ed;
+    background: #ffffff;
+    box-shadow: 0 28px 72px -42px rgb(34 61 85 / 24%);
+    color: #24384b;
+}
+
+html:not(.dark) .fi-simple-header-heading {
+    color: #10243a;
+}
+
+html:not(.dark) .fi-simple-header-subheading {
+    color: #5b7187;
+}
+
+html:not(.dark) .fi-simple-main .fi-fo-field-label,
+html:not(.dark) .fi-simple-main .fi-checkbox-label,
+html:not(.dark) .fi-simple-main .fi-fo-field-label-content {
+    color: #344b61;
+}
+
+html:not(.dark) .fi-simple-main .fi-input-wrp {
+    border-color: #d6e0e8;
+    background: #ffffff;
+}
+
+html:not(.dark) .fi-simple-main .fi-input {
+    color: #182b3e;
+}
+
+html:not(.dark) .fi-simple-main .fi-input::placeholder {
+    color: #76899b;
+}
+
+.juse-action-card {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    border: 1px solid rgb(148 163 184 / 22%);
+    border-radius: 1rem;
+    background: rgb(248 250 252 / 80%);
+    padding: 0.875rem;
+    transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.juse-action-card:hover {
+    transform: translateY(-2px);
+    border-color: rgb(20 184 166 / 35%);
+    background: var(--juse-surface);
+}
+
+.dark .juse-action-card {
+    border-color: rgb(158 189 216 / 16%);
+    background: rgb(13 29 48 / 80%);
+}
+
+.dark .juse-action-card:hover {
+    border-color: rgb(25 197 232 / 40%);
+    background: #122a41;
+}
+
+.fi-body.fi-panel-administracion {
+    --administration-surface-shadow: 0 1px 3px rgb(15 23 42 / 8%), 0 1px 2px -1px rgb(15 23 42 / 8%);
+}
+
+.dark .fi-body.fi-panel-administracion {
+    --administration-surface-shadow: 0 1px 3px rgb(0 0 0 / 24%), 0 1px 2px -1px rgb(0 0 0 / 20%);
+}
+
+.fi-body.fi-panel-administracion .fi-topbar {
+    border-bottom-color: var(--panel-topbar-border);
+    background: var(--panel-topbar-background);
+    color: var(--panel-topbar-foreground);
+}
+
+.fi-body.fi-panel-administracion .fi-topbar .fi-icon,
+.fi-body.fi-panel-administracion .fi-topbar .fi-icon-btn {
+    color: var(--panel-topbar-foreground);
+}
+
+.fi-body.fi-panel-administracion .fi-topbar .fi-icon-btn:hover {
+    background: rgb(25 197 232 / 10%);
+    color: var(--orbit-cyan);
+}
+
+.fi-body.fi-panel-administracion .fi-header-heading {
+    color: var(--panel-heading);
+    flex: 0 1 auto;
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.4;
+}
+
+.fi-body.fi-panel-administracion .fi-header-subheading {
+    color: var(--panel-subheading);
+}
+
+.fi-header > div:first-child:not(.fi-header-actions-ctn):has(.fi-page-heading-icon) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.5rem;
+    row-gap: 0.25rem;
+    min-width: 0;
+}
+
+.fi-header > div:first-child:not(.fi-header-actions-ctn):has(.fi-page-heading-icon) .fi-breadcrumbs {
+    display: none;
+}
+
+.fi-header .fi-page-heading-icon {
+    display: inline-flex;
+    flex: 0 0 1.125rem;
+    width: 1.125rem;
+    height: 1.125rem;
+    align-items: center;
+    justify-content: center;
+    color: var(--orbit-cyan);
+}
+
+.fi-header .fi-page-heading-icon-mark {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.fi-header .fi-header-heading {
+    min-width: 0;
+    flex: 0 1 auto;
+}
+
+.fi-header .fi-page-heading-subheading,
+.fi-header .fi-header-subheading {
+    width: 100%;
+    max-width: 42rem;
+    flex: 0 0 auto;
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+}
+
+@media (min-width: 40rem) {
+    .fi-header > div:first-child:not(.fi-header-actions-ctn):has(.fi-page-heading-icon) {
+        width: auto !important;
+        max-width: 48rem;
+        flex: 1 1 28rem;
+    }
+}
+
+@media (max-width: 39.999rem) {
+    .fi-header > div:first-child:not(.fi-header-actions-ctn):has(.fi-page-heading-icon) {
+        width: 100%;
+        flex: 0 1 auto;
+    }
+}
+
+.fi-body.fi-panel-administracion .fi-sidebar-item-btn {
+    border-radius: 0.75rem;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+.fi-body.fi-panel-administracion .fi-sidebar-item-label {
+    color: inherit;
+}
+
+.fi-body.fi-panel-administracion .fi-sidebar-item-icon {
+    color: var(--panel-sidebar-icon);
+}
+
+.fi-body.fi-panel-administracion .fi-sidebar-item-btn:hover {
+    background: var(--panel-sidebar-hover-background);
+    color: var(--panel-sidebar-foreground);
+}
+
+.fi-body.fi-panel-administracion .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background: var(--panel-sidebar-active-background);
+    color: var(--panel-sidebar-active-foreground);
+}
+
+.fi-body.fi-panel-administracion .fi-sidebar-item.fi-active .fi-sidebar-item-icon {
+    color: var(--orbit-cyan);
+}
+
+.fi-body.fi-panel-administracion .fi-sidebar-item-btn:focus-visible {
+    outline: 2px solid var(--orbit-cyan);
+    outline-offset: 2px;
+}
+
+.fi-body.fi-panel-administracion .fi-sidebar-group-label {
+    color: var(--panel-sidebar-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.025em;
+}
+
+.fi-body.fi-panel-administracion .fi-user-menu-trigger {
+    border: 1px solid var(--panel-sidebar-user-border);
+    border-radius: 0.75rem;
+    background: var(--panel-sidebar-user-background);
+    color: var(--panel-sidebar-foreground);
+    transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.fi-body.fi-panel-administracion .fi-user-menu-trigger:hover {
+    border-color: rgb(25 197 232 / 35%);
+    background: var(--panel-sidebar-hover-background);
+}
+
+.fi-body.fi-panel-administracion .fi-theme-switcher-btn {
+    border-radius: 0.625rem;
+    color: var(--panel-sidebar-muted);
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+.fi-body.fi-panel-administracion .fi-theme-switcher-btn:hover {
+    background: var(--panel-sidebar-hover-background);
+    color: var(--panel-sidebar-foreground);
+}
+
+.fi-body.fi-panel-administracion .fi-theme-switcher-btn.fi-active {
+    background: var(--panel-sidebar-active-background);
+    color: var(--panel-sidebar-active-foreground);
+}
+
+.fi-body.fi-panel-administracion .fi-section,
+.fi-body.fi-panel-administracion .fi-ta-ctn {
+    box-shadow: var(--administration-surface-shadow);
+}
+
+[data-filament-navigation-skeleton] .animate-pulse {
+    background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 58%) 50%, transparent 80%);
+    background-size: 200% 100%;
+    animation: panel-skeleton-shimmer 1.2s ease-in-out infinite;
+}
+
+.dark [data-filament-navigation-skeleton] .animate-pulse {
+    background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 14%) 50%, transparent 80%);
+}
+
+@keyframes panel-skeleton-shimmer {
+    from {
+        background-position: 100% 0;
+    }
+
+    to {
+        background-position: -100% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MasterProducts\Pages;
 
 use App\Filament\Resources\MasterProducts\MasterProductResource;
+use App\Filament\Widgets\MasterProductRubrosOverview;
 use App\Imports\MasterProductsImport;
 use App\Models\MasterProduct;
 use Filament\Actions\Action;
@@ -20,6 +21,24 @@ use RuntimeException;
 class ListMasterProducts extends ListRecords
 {
     protected static string $resource = MasterProductResource::class;
+
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            MasterProductRubrosOverview::class,
+        ];
+    }
+
+    public function getWidgetData(): array
+    {
+        return [
+            'currentFilters' => $this->tableFilters ?? [],
+            'currentSearch' => $this->tableSearch,
+            'currentSort' => $this->tableSort,
+            'currentGrouping' => $this->tableGrouping,
+            'currentTab' => $this->activeTab,
+        ];
+    }
 
     protected function getHeaderActions(): array
     {

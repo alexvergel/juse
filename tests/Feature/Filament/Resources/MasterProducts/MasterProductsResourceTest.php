@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament\Resources\MasterProducts;
 
+use App\Filament\Resources\MasterProducts\MasterProductResource;
 use App\Filament\Resources\MasterProducts\Pages\ListMasterProducts;
 use App\Models\MasterProduct;
 use App\Models\User;
@@ -48,9 +49,38 @@ class MasterProductsResourceTest extends TestCase
 
         Livewire::test(ListMasterProducts::class)
             ->assertTableFilterExists('rubro')
+            ->assertSee('Rubros', false)
+            ->assertSeeText('Todos')
+            ->assertSeeText('Tecnología TIC')
             ->filterTable('rubro', 'tecnologia_ti')
             ->call('loadTable')
             ->assertCanSeeTableRecords([$technologyProduct])
             ->assertCanNotSeeTableRecords([$hardwareProduct]);
+
+        $technologyUrl = MasterProductResource::getUrl('index', [
+            'filters' => ['rubro' => ['value' => 'tecnologia_ti']],
+            'search' => 'prueba',
+        ]);
+        $allProductsUrl = MasterProductResource::getUrl('index', [
+            'search' => 'prueba',
+        ]);
+
+        Livewire::withQueryParams([
+            'filters' => ['rubro' => ['value' => 'tecnologia_ti']],
+            'search' => 'prueba',
+        ])
+            ->test(ListMasterProducts::class)
+            ->assertSet('tableFilters.rubro.value', 'tecnologia_ti')
+            ->assertSet('tableSearch', 'prueba')
+            ->call('loadTable')
+            ->assertCanSeeTableRecords([$technologyProduct])
+            ->assertCanNotSeeTableRecords([$hardwareProduct]);
+
+        $this->get($technologyUrl)
+            ->assertOk()
+            ->assertSeeText('Tecnología TIC')
+            ->assertSee('href="'.htmlspecialchars($technologyUrl, ENT_NOQUOTES).'"', false)
+            ->assertSee('href="'.htmlspecialchars($allProductsUrl, ENT_NOQUOTES).'"', false)
+            ->assertSee('aria-current="true"', false);
     }
 }

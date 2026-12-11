@@ -11,7 +11,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -160,12 +160,16 @@ class CompanyForm
                                         ? 'Se guardará junto a la razón social y no se incluirá en el ID.'
                                         : null)
                                     ->columnSpan(['default' => 'full', 'md' => 2]),
-                                Toggle::make('is_active')
-                                    ->label('Empresa activa')
-                                    ->inline(false)
+                                ToggleButtons::make('is_active')
+                                    ->label('Estado de la empresa')
+                                    ->boolean('Activa', 'De baja')
+                                    ->colors([
+                                        1 => 'success',
+                                        0 => 'gray',
+                                    ])
+                                    ->icons([])
+                                    ->inline()
                                     ->default(true)
-                                    ->onColor('success')
-                                    ->offColor('gray')
                                     ->helperText(fn (string $operation): ?string => $operation === 'create'
                                         ? 'Desactiva la empresa para suspender su acceso.'
                                         : null)

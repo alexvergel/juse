@@ -46,6 +46,8 @@ class SaveValuation
             'items.*.spare_parts.*.quantity' => ['required', 'numeric', 'decimal:0,4', 'gt:0'],
             'items.*.spare_parts.*.force_unlock' => ['sometimes', 'boolean'],
             'items.*.spare_parts.*.unlock_reason' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'exchange_rate.required' => 'El administrador debe configurar el tipo de cambio en Configuración antes de crear una valorización.',
         ])->validate();
 
         $company = Company::query()

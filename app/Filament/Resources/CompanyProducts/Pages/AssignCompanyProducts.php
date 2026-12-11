@@ -137,6 +137,13 @@ class AssignCompanyProducts extends Page
             ->get(['companies.id', 'companies.legal_name']);
         $company = $companies->firstWhere('id', (int) $this->companyId);
         $assignmentService = app(CompanyProductAssignmentService::class);
+        $canViewAssignments = Filament::auth()->user()?->can('viewAny', CompanyProduct::class) ?? false;
+        $assignedProductsCount = $company instanceof Company
+            ? $company->catalogProducts()->count()
+            : 0;
+        $assignedProductsUrl = $company instanceof Company && $canViewAssignments
+            ? CompanyProductResource::getUrl('index', ['empresa' => $company->getKey()])
+            : null;
         $availableCounts = $company instanceof Company
             ? $assignmentService->availableCountsByRubro($company)
             : [];
@@ -163,8 +170,11 @@ class AssignCompanyProducts extends Page
             ->count();
 
         return compact(
+            'assignedProductsCount',
+            'assignedProductsUrl',
             'availableCount',
             'companies',
+            'company',
             'familyCount',
             'previewPage',
             'previewProducts',

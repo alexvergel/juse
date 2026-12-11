@@ -3,6 +3,7 @@
 namespace Tests\Feature\Filament\Resources\AreaCompanyAssignments;
 
 use App\Filament\Resources\AreaCompanyAssignments\Pages\EditAreaCompanyAssignment;
+use App\Filament\Resources\AreaCompanyAssignments\Pages\ListAreaCompanyAssignments;
 use App\Models\Area;
 use App\Models\Company;
 use App\Models\User;
@@ -46,6 +47,11 @@ class AreaCompanyAssignmentResourceTest extends TestCase
             'area_id' => $area->getKey(),
             'company_id' => $otherCompany->getKey(),
         ]);
+
+        Livewire::test(ListAreaCompanyAssignments::class)
+            ->call('loadTable')
+            ->assertSeeText('Empresa asignada')
+            ->assertSeeText('Total empresas');
     }
 
     public function test_users_without_area_management_permission_cannot_open_assignments(): void
@@ -71,7 +77,7 @@ class AreaCompanyAssignmentResourceTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        $productAssignmentPosition = strpos($content, 'Asignacion productos');
+        $productAssignmentPosition = strpos($content, 'Asignación productos');
         $companyAssignmentPosition = strpos($content, 'Asignación empresas');
         $areasPosition = strpos($content, 'Áreas');
 

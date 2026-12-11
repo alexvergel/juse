@@ -83,7 +83,7 @@ class CreateCompanyTest extends TestCase
         Livewire::test(CreateCompany::class)
             ->fillForm([
                 'legal_name' => 'Empresa dada de baja',
-                'is_active' => false,
+                'is_active' => '0',
             ])
             ->call('create')
             ->assertHasNoFormErrors();

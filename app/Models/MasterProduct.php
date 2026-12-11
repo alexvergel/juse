@@ -26,12 +26,12 @@ class MasterProduct extends Model
 {
     public const array RUBROS = [
         'ferreteria' => 'Ferretería',
+        'tecnologia_ti' => 'Tecnología TIC',
+        'abarrotes' => 'Abarrotes',
+        'repuestos_automotrices' => 'Repuestos de carros',
+        'libreria' => 'Librería',
         'construccion' => 'Construcción',
         'mineria' => 'Minería',
-        'tecnologia_ti' => 'Tecnología TI',
-        'abarrotes' => 'Abarrotes',
-        'repuestos_automotrices' => 'Repuestos automotrices',
-        'libreria' => 'Librería',
         'otros' => 'Otros',
     ];
 

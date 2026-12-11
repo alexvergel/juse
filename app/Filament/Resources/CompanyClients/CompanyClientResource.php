@@ -2,10 +2,11 @@
 
 namespace App\Filament\Resources\CompanyClients;
 
-use App\Filament\Resources\CompanyClients\Pages\CreateCompanyClient;
 use App\Filament\Resources\CompanyClients\Pages\EditCompanyClient;
 use App\Filament\Resources\CompanyClients\Pages\ListCompanyClients;
+use App\Filament\Resources\CompanyClients\Pages\ViewCompanyClient;
 use App\Filament\Resources\CompanyClients\Schemas\CompanyClientForm;
+use App\Filament\Resources\CompanyClients\Schemas\CompanyClientInfolist;
 use App\Filament\Resources\CompanyClients\Tables\CompanyClientsTable;
 use App\Models\CompanyClient;
 use App\Models\User;
@@ -21,19 +22,19 @@ class CompanyClientResource extends Resource
 {
     protected static ?string $model = CompanyClient::class;
 
-    protected static ?string $slug = 'clientes';
+    protected static ?string $slug = 'clientes-asignados';
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
 
-    protected static ?string $navigationLabel = 'Clientes';
+    protected static ?string $navigationLabel = 'Asignaciones de clientes';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Datos maestros';
 
     protected static ?int $navigationSort = 3;
 
-    protected static ?string $modelLabel = 'cliente';
+    protected static ?string $modelLabel = 'cliente asignado';
 
-    protected static ?string $pluralModelLabel = 'clientes';
+    protected static ?string $pluralModelLabel = 'clientes asignados';
 
     public static function getEloquentQuery(): Builder
     {
@@ -70,6 +71,11 @@ class CompanyClientResource extends Resource
         return CompanyClientForm::configure($schema);
     }
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return CompanyClientInfolist::configure($schema);
+    }
+
     public static function table(Table $table): Table
     {
         return CompanyClientsTable::configure($table);
@@ -86,7 +92,7 @@ class CompanyClientResource extends Resource
     {
         return [
             'index' => ListCompanyClients::route('/'),
-            'create' => CreateCompanyClient::route('/crear'),
+            'view' => ViewCompanyClient::route('/{record}'),
             'edit' => EditCompanyClient::route('/{record}/editar'),
         ];
     }
