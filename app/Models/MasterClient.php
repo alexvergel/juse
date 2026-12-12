@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
-#[Fillable(['created_by', 'legal_name', 'tax_id', 'fiscal_address', 'email', 'phone', 'status'])]
+#[Fillable(['created_by', 'legal_name', 'tax_id', 'dni', 'fiscal_address', 'email', 'phone', 'status'])]
 class MasterClient extends Model
 {
     use LogsActivity;

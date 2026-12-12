@@ -12,15 +12,95 @@
             </div>
         </section>
 
-        <section class="fi-section rounded-xl border p-5">
-            <div class="mb-5">
-                <h2 class="text-base font-semibold text-slate-950 dark:text-white">Cotización</h2>
-                <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                    Define el tipo de cambio y los valores generales de cotización.
-                </p>
-            </div>
-            {{ $this->form }}
-        </section>
+        <div class="grid gap-6 lg:grid-cols-2">
+            <section class="fi-section rounded-xl border p-5">
+                <div class="mb-5">
+                    <h2 class="text-base font-semibold text-slate-950 dark:text-white">Cotización</h2>
+                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                        Define los valores generales que se aplican al crear una valorización.
+                    </p>
+                </div>
+                {{ $this->form }}
+            </section>
+
+            <section class="fi-section rounded-xl border p-5" aria-labelledby="api-peru-heading">
+                <div class="mb-5">
+                    <h2 id="api-peru-heading" class="text-base font-semibold text-slate-950 dark:text-white">API Perú</h2>
+                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                        Consulta el tipo de cambio o abre el portal de tu cuenta.
+                    </p>
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-950 dark:text-white">Consultar tipo de cambio</h3>
+                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                        Se solicita tu contraseña antes de consumir la API. El valor de venta se carga en Cotización; guárdalo para aplicarlo.
+                    </p>
+
+                    <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                        <label class="grid gap-1">
+                            <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Fecha</span>
+                            <input
+                                type="date"
+                                wire:model="exchangeDate"
+                                max="{{ now()->toDateString() }}"
+                                class="fi-input w-full rounded-lg border-gray-300 shadow-sm dark:border-white/10 dark:bg-gray-950 dark:text-white"
+                            >
+                            @error('exchangeDate')
+                                <span class="text-sm text-danger-600 dark:text-danger-400">{{ $message }}</span>
+                            @enderror
+                        </label>
+
+                        <label class="grid gap-1">
+                            <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Contraseña de administrador</span>
+                            <input
+                                type="password"
+                                wire:model="exchangePassword"
+                                autocomplete="current-password"
+                                class="fi-input w-full rounded-lg border-gray-300 shadow-sm dark:border-white/10 dark:bg-gray-950 dark:text-white"
+                            >
+                            @error('exchangePassword')
+                                <span class="text-sm text-danger-600 dark:text-danger-400">{{ $message }}</span>
+                            @enderror
+                        </label>
+
+                        <div class="sm:col-span-2 flex justify-end">
+                            <button
+                                type="button"
+                                wire:click="lookupExchangeRate"
+                                wire:loading.attr="disabled"
+                                wire:target="lookupExchangeRate"
+                                class="fi-btn fi-btn-color-primary inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold sm:w-auto"
+                            >
+                                <span wire:loading.remove wire:target="lookupExchangeRate">Consultar tipo de cambio</span>
+                                <span wire:loading wire:target="lookupExchangeRate">Consultando…</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    @if ($exchangeRateError)
+                        <p class="mt-3 text-sm text-danger-600 dark:text-danger-400" role="alert">{{ $exchangeRateError }}</p>
+                    @endif
+                </div>
+
+                <div class="mt-6 grid gap-3 border-t border-slate-200 pt-5 dark:border-white/10">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-950 dark:text-white">Cuenta de API Perú</h3>
+                        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                            Revisa tu plan y consumo en el portal oficial. ORBIT no solicita ni muestra tu clave de API.
+                        </p>
+                    </div>
+                    <a
+                        href="https://apiperu.pe/login"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="fi-btn fi-btn-color-primary inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold sm:w-fit"
+                    >
+                        Abrir panel API Perú
+                    </a>
+                </div>
+            </section>
+        </div>
 
         <section class="fi-section rounded-xl border p-5" aria-labelledby="recent-activity-heading">
             <div class="mb-4">

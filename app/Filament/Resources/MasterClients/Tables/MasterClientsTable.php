@@ -32,6 +32,10 @@ class MasterClientsTable
                     ->label('RUC')
                     ->placeholder('Sin RUC')
                     ->searchable(),
+                TextColumn::make('dni')
+                    ->label('DNI')
+                    ->placeholder('Sin DNI')
+                    ->searchable(),
                 TextColumn::make('phone')
                     ->label('Celular')
                     ->placeholder('Sin celular')

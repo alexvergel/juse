@@ -1,0 +1,369 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Pages\GlobalQuotationSettings;
+use App\Filament\Resources\Companies\Pages\CreateCompany;
+use App\Filament\Resources\Companies\Pages\EditCompany;
+use App\Filament\Resources\MasterClients\Pages\CreateMasterClient;
+use App\Filament\Resources\MasterClients\Pages\EditMasterClient;
+use App\Models\Company;
+use App\Models\MasterClient;
+use App\Models\User;
+use Database\Seeders\AccessControlSeeder;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class ApiPeruPlacementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_super_admin_can_query_dni_from_a_client_form_and_save_the_dni(): void
+    {
+        $this->setUpSuperAdmin();
+        $this->fakeApiPeru([
+            'api.apiperu.pe/dni' => Http::response([
+                'success' => true,
+                'message' => 'exito',
+                'data' => [
+                    'nombre_completo' => 'PEREZ GOMEZ, ANA MARIA',
+                    'codigo_verificacion' => '7',
+                    'direccion' => 'No debe mostrarse',
+                ],
+            ]),
+        ]);
+
+        Livewire::test(CreateMasterClient::class)
+            ->fillForm(['dni' => '12345678'])
+            ->callFormComponentAction('dni', 'lookupDni', [
+                'admin_password' => 'password',
+            ])
+            ->assertHasNoFormErrors()
+            ->assertSet('data.legal_name', 'PEREZ GOMEZ, ANA MARIA')
+            ->assertSet('data.api_dni_name', 'PEREZ GOMEZ, ANA MARIA')
+            ->assertSet('data.api_dni_verification_code', '7')
+            ->assertDontSeeText('No debe mostrarse')
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('master_clients', [
+            'legal_name' => 'PEREZ GOMEZ, ANA MARIA',
+            'dni' => '12345678',
+        ]);
+
+        $client = MasterClient::query()->where('dni', '12345678')->firstOrFail();
+        Livewire::test(EditMasterClient::class, ['record' => $client->getKey()])
+            ->assertSet('data.api_dni_name', 'PEREZ GOMEZ, ANA MARIA')
+            ->assertSet('data.api_dni_verification_code', '7');
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.apiperu.pe/dni'
+            && $request->hasHeader('Authorization', 'Bearer api-key-for-test')
+            && $request['dni'] === '12345678');
+        Http::assertSentCount(1);
+    }
+
+    public function test_wrong_dni_password_blocks_the_api_request(): void
+    {
+        $this->setUpSuperAdmin();
+        $this->fakeApiPeru([]);
+
+        Livewire::test(CreateMasterClient::class)
+            ->fillForm(['dni' => '12345678'])
+            ->callFormComponentAction('dni', 'lookupDni', [
+                'admin_password' => 'incorrect-password',
+            ])
+            ->assertHasNoFormErrors()
+            ->assertSet('data.api_dni_name', null);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_super_admin_can_query_ruc_and_review_all_supplementary_results(): void
+    {
+        $this->setUpSuperAdmin();
+        $this->fakeApiPeru([
+            'api.apiperu.pe/ruc' => Http::response([
+                'success' => true,
+                'message' => 'exito',
+                'data' => [
+                    'ruc' => '20123456789',
+                    'nombre_o_razon_social' => 'EMPRESA DE PRUEBA S.A.C.',
+                    'estado' => 'ACTIVO',
+                    'condicion' => 'HABIDO',
+                    'direccion_completa' => 'AV. PRUEBA 123, LIMA',
+                    'departamento' => 'LIMA',
+                    'es_buen_contribuyente' => 'SI',
+                ],
+            ]),
+            'api.apiperu.pe/ruc/establecimientos' => Http::response([
+                'success' => true,
+                'message' => 'exito',
+                'data' => [
+                    [
+                        'codigo' => '0001',
+                        'tipo_establecimiento' => 'DOMICILIO FISCAL',
+                        'actividad_economica' => 'VENTA AL POR MAYOR',
+                    ],
+                ],
+            ]),
+            'api.apiperu.pe/ruc/representantes' => Http::response([
+                'success' => true,
+                'message' => 'exito',
+                'data' => [
+                    [
+                        'tipo_de_documento' => 'DNI',
+                        'numero_de_documento' => '1*****72',
+                        'nombre' => 'ANA PRUEBA',
+                        'cargo' => 'GERENTE GENERAL',
+                        'fecha_desde' => '30/09/2020',
+                    ],
+                ],
+            ]),
+        ]);
+
+        Livewire::test(CreateCompany::class)
+            ->fillForm(['tax_id' => '20123456789'])
+            ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'admin_password' => 'password',
+            ])
+            ->assertHasNoFormErrors()
+            ->assertSet('data.legal_name', 'EMPRESA DE PRUEBA')
+            ->assertSet('data.legal_entity_type', 'S.A.C.')
+            ->assertSet('data.fiscal_address', 'AV. PRUEBA 123, LIMA')
+            ->assertSet('data.api_ruc_main_result', fn (?string $value): bool => str_contains((string) $value, 'Estado: ACTIVO'))
+            ->assertSet('data.api_ruc_establishments_result', fn (?string $value): bool => str_contains((string) $value, 'VENTA AL POR MAYOR'))
+            ->assertSet('data.api_ruc_representatives_result', fn (?string $value): bool => str_contains((string) $value, 'GERENTE GENERAL'))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('companies', [
+            'legal_name' => 'EMPRESA DE PRUEBA S.A.C.',
+            'tax_id' => '20123456789',
+            'fiscal_address' => 'AV. PRUEBA 123, LIMA',
+        ]);
+
+        $company = Company::query()->where('tax_id', '20123456789')->firstOrFail();
+        Livewire::test(EditCompany::class, ['record' => $company->getKey()])
+            ->assertSet('data.api_ruc_main_result', fn (?string $value): bool => str_contains((string) $value, 'EMPRESA DE PRUEBA S.A.C.'))
+            ->assertSet('data.api_ruc_establishments_result', fn (?string $value): bool => str_contains((string) $value, 'VENTA AL POR MAYOR'))
+            ->assertSet('data.api_ruc_representatives_result', fn (?string $value): bool => str_contains((string) $value, 'GERENTE GENERAL'));
+
+        Http::assertSentCount(3);
+    }
+
+    public function test_wrong_ruc_password_blocks_every_api_endpoint(): void
+    {
+        $this->setUpSuperAdmin();
+        $this->fakeApiPeru([]);
+
+        Livewire::test(CreateCompany::class)
+            ->fillForm(['tax_id' => '20123456789'])
+            ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'admin_password' => 'incorrect-password',
+            ])
+            ->assertHasNoFormErrors()
+            ->assertSet('data.api_ruc_main_result', null);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_api_peru_supplementary_failure_does_not_hide_main_ruc_result(): void
+    {
+        $this->setUpSuperAdmin();
+        $this->fakeApiPeru([
+            'api.apiperu.pe/ruc' => Http::response([
+                'success' => true,
+                'message' => 'exito',
+                'data' => [
+                    'ruc' => '20123456789',
+                    'nombre_o_razon_social' => 'EMPRESA DE PRUEBA S.A.C.',
+                ],
+            ]),
+            'api.apiperu.pe/ruc/establecimientos' => Http::response([
+                'success' => false,
+                'message' => 'No se encontró información',
+            ], 404),
+            'api.apiperu.pe/ruc/representantes' => Http::response([
+                'success' => true,
+                'message' => 'exito',
+                'data' => [],
+            ]),
+        ]);
+
+        Livewire::test(CreateCompany::class)
+            ->fillForm(['tax_id' => '20123456789'])
+            ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'admin_password' => 'password',
+            ])
+            ->assertSet('data.api_ruc_main_result', fn (?string $value): bool => str_contains((string) $value, 'EMPRESA DE PRUEBA S.A.C.'))
+            ->assertSet('data.api_ruc_establishments_result', fn (?string $value): bool => str_contains((string) $value, 'API Perú devolvió 404'))
+            ->assertSet('data.api_ruc_representatives_result', 'API Perú no informó representantes legales para este RUC.');
+
+        Http::assertSentCount(3);
+    }
+
+    public function test_exchange_rate_is_loaded_into_settings_but_requires_explicit_save(): void
+    {
+        $admin = $this->setUpSuperAdmin();
+        $this->fakeApiPeru([
+            'api.apiperu.pe/tipo_de_cambio' => Http::response([
+                'success' => true,
+                'message' => 'exito',
+                'data' => [
+                    'moneda' => 'USD',
+                    'fecha_busqueda' => now()->subDay()->toDateString(),
+                    'fecha_sunat' => now()->subDay()->toDateString(),
+                    'compra' => '3.370',
+                    'venta' => '3.381',
+                ],
+            ]),
+        ]);
+        $date = now()->subDay()->toDateString();
+
+        $this->get('/administracion/configuracion')
+            ->assertOk()
+            ->assertSeeText('API Perú')
+            ->assertSeeText('Consultar tipo de cambio')
+            ->assertSeeText('Cuenta de API Perú')
+            ->assertSee('https://apiperu.pe/login', false);
+
+        $page = Livewire::test(GlobalQuotationSettings::class)
+            ->set('exchangeDate', $date)
+            ->set('exchangePassword', 'password')
+            ->call('lookupExchangeRate')
+            ->assertHasNoErrors()
+            ->assertSet('exchangePassword', '')
+            ->assertSet('data.exchange_rate', '3.381');
+
+        Livewire::test(GlobalQuotationSettings::class)
+            ->assertSet('data.exchange_rate', '3.381')
+            ->assertSet('exchangeDate', $date);
+
+        $this->assertDatabaseMissing('quotation_settings', [
+            'exchange_rate' => '3.381000',
+        ]);
+
+        $page->call('save')->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('quotation_settings', [
+            'exchange_rate' => '3.381000',
+        ]);
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.apiperu.pe/tipo_de_cambio'
+            && $request->hasHeader('Authorization', 'Bearer api-key-for-test')
+            && $request['fecha'] === $date);
+        Http::assertSentCount(1);
+        $this->assertTrue($admin->hasRole('super_admin'));
+    }
+
+    public function test_wrong_exchange_rate_password_does_not_send_api_request(): void
+    {
+        $this->setUpSuperAdmin();
+        $this->fakeApiPeru([]);
+
+        Livewire::test(GlobalQuotationSettings::class)
+            ->set('exchangeDate', now()->subDay()->toDateString())
+            ->set('exchangePassword', 'incorrect-password')
+            ->call('lookupExchangeRate')
+            ->assertHasErrors(['exchangePassword'])
+            ->assertSet('exchangePassword', '');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_manual_exchange_rate_saved_after_an_api_lookup_is_not_overridden_by_the_session_cache(): void
+    {
+        $this->setUpSuperAdmin();
+        $this->fakeApiPeru([
+            'api.apiperu.pe/tipo_de_cambio' => Http::response([
+                'success' => true,
+                'message' => 'exito',
+                'data' => [
+                    'moneda' => 'USD',
+                    'fecha_busqueda' => now()->subDay()->toDateString(),
+                    'fecha_sunat' => now()->subDay()->toDateString(),
+                    'compra' => '3.370',
+                    'venta' => '3.381',
+                ],
+            ]),
+        ]);
+
+        Livewire::test(GlobalQuotationSettings::class)
+            ->set('exchangeDate', now()->subDay()->toDateString())
+            ->set('exchangePassword', 'password')
+            ->call('lookupExchangeRate')
+            ->fillForm(['exchange_rate' => '3.5'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        Livewire::test(GlobalQuotationSettings::class)
+            ->assertSet('data.exchange_rate', '3.500000');
+    }
+
+    public function test_client_dni_must_be_unique(): void
+    {
+        $this->setUpSuperAdmin();
+        MasterClient::query()->create([
+            'legal_name' => 'Cliente existente',
+            'dni' => '12345678',
+        ]);
+
+        Livewire::test(CreateMasterClient::class)
+            ->fillForm([
+                'legal_name' => 'Otro cliente',
+                'dni' => '12345678',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['dni' => 'unique']);
+
+        $this->assertDatabaseCount('master_clients', 1);
+    }
+
+    public function test_existing_client_can_be_saved_without_conflicting_with_its_own_dni(): void
+    {
+        $this->setUpSuperAdmin();
+        $client = MasterClient::query()->create([
+            'legal_name' => 'Cliente existente',
+            'dni' => '12345678',
+        ]);
+
+        Livewire::test(EditMasterClient::class, ['record' => $client->getKey()])
+            ->fillForm([
+                'legal_name' => 'Cliente actualizado',
+                'dni' => '12345678',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('master_clients', [
+            'id' => $client->getKey(),
+            'legal_name' => 'CLIENTE ACTUALIZADO',
+            'dni' => '12345678',
+        ]);
+    }
+
+    private function setUpSuperAdmin(): User
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        return $admin;
+    }
+
+    /**
+     * @param  array<string, mixed>  $responses
+     */
+    private function fakeApiPeru(array $responses): void
+    {
+        config(['services.apiperu.key' => 'api-key-for-test']);
+        Http::preventStrayRequests();
+        Http::fake($responses);
+    }
+}

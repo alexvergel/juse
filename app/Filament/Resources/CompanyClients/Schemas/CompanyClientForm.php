@@ -42,7 +42,7 @@ class CompanyClientForm
                             ->schema([
                                 Select::make('master_client_id')
                                     ->label('Cliente')
-                                    ->placeholder('Busca por nombre o RUC')
+                                    ->placeholder('Busca por nombre, RUC o DNI')
                                     ->searchable()
                                     ->getSearchResultsUsing(fn (string $search, Get $get): array => self::searchMasterClients($search, $get))
                                     ->getOptionLabelUsing(fn ($value, Get $get): ?string => self::selectedMasterClientLabel($value, $get))
@@ -52,12 +52,17 @@ class CompanyClientForm
                                     ->createOptionForm(self::masterClientFields())
                                     ->createOptionModalHeading('Registrar cliente')
                                     ->createOptionUsing(fn (array $data, Get $get): int => self::createMasterClient($data, $get))
-                                    ->editOptionForm(self::masterClientFields())
+                                    ->editOptionForm(
+                                        fn (Select $component): array => self::masterClientFields(
+                                            $component->getSelectedRecord()?->getKey(),
+                                        ),
+                                    )
                                     ->editOptionModalHeading('Editar datos del cliente')
                                     ->fillEditOptionActionFormUsing(
                                         fn (Select $component): ?array => $component->getSelectedRecord()?->only([
                                             'legal_name',
                                             'tax_id',
+                                            'dni',
                                             'fiscal_address',
                                             'email',
                                             'phone',
@@ -145,12 +150,12 @@ class CompanyClientForm
     /**
      * @return array<int, Section>
      */
-    private static function masterClientFields(): array
+    private static function masterClientFields(int|string|null $ignoredRecordId = null): array
     {
         return [
             Section::make('Datos del cliente')
                 ->columns(2)
-                ->schema(MasterClientForm::fields()),
+                ->schema(MasterClientForm::fields(ignoredRecordId: $ignoredRecordId)),
         ];
     }
 
@@ -182,7 +187,8 @@ class CompanyClientForm
         return $clients
             ->where(function (Builder $query) use ($search): void {
                 $query->where('legal_name', 'like', "%{$search}%")
-                    ->orWhere('tax_id', 'like', "%{$search}%");
+                    ->orWhere('tax_id', 'like', "%{$search}%")
+                    ->orWhere('dni', 'like', "%{$search}%");
             })
             ->orderBy('legal_name')
             ->limit(50)
@@ -237,7 +243,32 @@ class CompanyClientForm
         }
 
         $taxId = filled($data['tax_id'] ?? null) ? trim((string) $data['tax_id']) : null;
-        $client = $taxId === null ? null : MasterClient::query()->where('tax_id', $taxId)->first();
+        $dni = filled($data['dni'] ?? null) ? trim((string) $data['dni']) : null;
+        $clientByTaxId = $taxId === null ? null : MasterClient::query()->where('tax_id', $taxId)->first();
+        $clientByDni = $dni === null ? null : MasterClient::query()->where('dni', $dni)->first();
+
+        if (
+            $clientByTaxId instanceof MasterClient
+            && $clientByDni instanceof MasterClient
+            && $clientByTaxId->isNot($clientByDni)
+        ) {
+            throw ValidationException::withMessages([
+                'dni' => 'El RUC y el DNI pertenecen a registros de clientes distintos.',
+            ]);
+        }
+
+        if (
+            $clientByDni instanceof MasterClient
+            && $taxId !== null
+            && filled($clientByDni->tax_id)
+            && $clientByDni->tax_id !== $taxId
+        ) {
+            throw ValidationException::withMessages([
+                'tax_id' => 'El DNI ya está asociado a un cliente con otro RUC.',
+            ]);
+        }
+
+        $client = $clientByTaxId ?? $clientByDni;
 
         if (! $client instanceof MasterClient) {
             $client = MasterClient::query()->create(self::masterClientData($data) + [
@@ -272,6 +303,7 @@ class CompanyClientForm
         }
 
         $taxId = filled($data['tax_id'] ?? null) ? trim((string) $data['tax_id']) : null;
+        $dni = filled($data['dni'] ?? null) ? trim((string) $data['dni']) : null;
 
         if (
             $taxId !== null
@@ -282,6 +314,15 @@ class CompanyClientForm
             ]);
         }
 
+        if (
+            $dni !== null
+            && MasterClient::query()->where('dni', $dni)->whereKeyNot($client->getKey())->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'dni' => 'Ya existe un cliente registrado con este DNI.',
+            ]);
+        }
+
         $client->update(self::masterClientData($data));
 
         return $client->refresh();
@@ -289,13 +330,14 @@ class CompanyClientForm
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{legal_name: string, tax_id: ?string, fiscal_address: ?string, email: ?string, phone: ?string, status: string}
+     * @return array{legal_name: string, tax_id: ?string, dni: ?string, fiscal_address: ?string, email: ?string, phone: ?string, status: string}
      */
     private static function masterClientData(array $data): array
     {
         return [
             'legal_name' => self::uppercaseState(trim((string) $data['legal_name'])) ?? '',
             'tax_id' => filled($data['tax_id'] ?? null) ? trim((string) $data['tax_id']) : null,
+            'dni' => filled($data['dni'] ?? null) ? trim((string) $data['dni']) : null,
             'fiscal_address' => filled($data['fiscal_address'] ?? null)
                 ? self::uppercaseState(trim($data['fiscal_address']))
                 : null,
@@ -330,7 +372,15 @@ class CompanyClientForm
     {
         $label = "{$client->client_code} · {$client->legal_name}";
 
-        return filled($client->tax_id) ? "{$label} — {$client->tax_id}" : $label;
+        if (filled($client->tax_id)) {
+            $label .= " — {$client->tax_id}";
+        }
+
+        if (filled($client->dni)) {
+            $label .= filled($client->tax_id) ? " · DNI {$client->dni}" : " — DNI {$client->dni}";
+        }
+
+        return $label;
     }
 
     /**

@@ -39,6 +39,8 @@ class CompanyClientInfolist
                                     ->columnSpanFull(),
                                 TextEntry::make('masterClient.tax_id')
                                     ->label('RUC'),
+                                TextEntry::make('masterClient.dni')
+                                    ->label('DNI'),
                                 TextEntry::make('masterClient.phone')
                                     ->label('Celular'),
                                 TextEntry::make('masterClient.email')

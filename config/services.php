@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'apiperu' => [
+        'base_url' => 'https://api.apiperu.pe',
+        'key' => env('APIPERU_API_KEY'),
+    ],
+
 ];
