@@ -39,6 +39,10 @@ class CompanyInfolist
                                     ->badge()
                                     ->formatStateUsing(fn (bool $state): string => $state ? 'Activo' : 'De baja')
                                     ->columnSpan(['default' => 'full', 'md' => 1]),
+                                TextEntry::make('employee_count')
+                                    ->label('N.° de trabajadores')
+                                    ->placeholder('Sin registrar')
+                                    ->columnSpan(['default' => 'full', 'md' => 1]),
                                 Grid::make(['default' => 1, 'md' => 2])
                                     ->schema([
                                         TextEntry::make('fiscal_address')
@@ -53,9 +57,6 @@ class CompanyInfolist
                                 TextEntry::make('phone')
                                     ->label('Teléfono')
                                     ->columnSpan(['default' => 'full', 'md' => 1]),
-                                TextEntry::make('sales_contact')
-                                    ->label('Encargado de ventas')
-                                    ->columnSpan(['default' => 'full', 'md' => 2]),
                             ]),
                         Section::make('Identidad visual y cotización')
                             ->description('Logotipo, colores y preferencias de cotización.')
@@ -84,6 +85,56 @@ class CompanyInfolist
                                 TextEntry::make('product_block_days')
                                     ->label('Días de bloqueo de productos')
                                     ->suffix(' días'),
+                            ]),
+                    ]),
+                Grid::make(['default' => 1, 'xl' => 2])
+                    ->columnSpanFull()
+                    ->schema([
+                        Section::make('Personal y responsables')
+                            ->columns(['default' => 1, 'md' => 2])
+                            ->schema([
+                                TextEntry::make('general_manager')
+                                    ->label('Gerente general'),
+                                TextEntry::make('general_manager_title')
+                                    ->label('Cargo del gerente general')
+                                    ->columnSpanFull(),
+                                TextEntry::make('sales_contact')
+                                    ->label('Encargado de ventas')
+                                    ->columnSpanFull(),
+                                TextEntry::make('sales_contact_dni')
+                                    ->label('DNI del encargado de ventas'),
+                                TextEntry::make('sales_contact_hired_at')
+                                    ->label('Fecha de ingreso')
+                                    ->date('d/m/Y'),
+                                TextEntry::make('warehouse_contact')
+                                    ->label('Encargado del almacén'),
+                                TextEntry::make('warehouse_contact_dni')
+                                    ->label('DNI del encargado del almacén'),
+                                TextEntry::make('warehouse_contact_hired_at')
+                                    ->label('Fecha de ingreso')
+                                    ->date('d/m/Y'),
+                                TextEntry::make('warehouse_manager')
+                                    ->label('Jefe de almacén'),
+                                TextEntry::make('warehouse_manager_dni')
+                                    ->label('DNI del jefe de almacén'),
+                                TextEntry::make('warehouse_manager_hired_at')
+                                    ->label('Fecha de ingreso')
+                                    ->date('d/m/Y'),
+                            ]),
+                        Section::make('Actividad y facturación')
+                            ->columns(['default' => 1, 'md' => 2])
+                            ->schema([
+                                TextEntry::make('invoice_start_date')
+                                    ->label('Inicio de facturación')
+                                    ->date('d/m/Y'),
+                                TextEntry::make('activity_number')
+                                    ->label('Actividad'),
+                                TextEntry::make('activity_detail')
+                                    ->label('Detalle de la actividad')
+                                    ->columnSpanFull(),
+                                TextEntry::make('observation')
+                                    ->label('Observación')
+                                    ->columnSpanFull(),
                             ]),
                     ]),
             ]);

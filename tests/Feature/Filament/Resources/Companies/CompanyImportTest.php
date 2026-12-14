@@ -6,10 +6,12 @@ use App\Filament\Resources\Companies\Pages\ListCompanies;
 use App\Models\Company;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
+use DateTimeImmutable;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
@@ -103,6 +105,186 @@ class CompanyImportTest extends TestCase
         $this->assertDatabaseCount('companies', 0);
     }
 
+    public function test_import_maps_registration_fields_by_heading_and_preserves_blank_optional_values(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $existingCompany = Company::query()->create([
+            'company_code' => 'MNI',
+            'legal_name' => 'NOMBRE ANTERIOR',
+            'tax_id' => '20613268520',
+            'general_manager' => 'GERENTE EXISTENTE',
+            'activity_number' => '4663',
+            'activity_detail' => 'DETALLE EXISTENTE',
+            'observation' => 'OBSERVACIÓN EXISTENTE',
+        ]);
+        $additionalHeadings = [
+            'DOMICILIO FISCAL',
+            'TIPO SOCIETARIO',
+            'GERENTE GENERAL',
+            'CARGO DEL GERENTE GENERAL',
+            'NÚMERO DE TRABAJADORES',
+            'DNI DEL ENCARGADO DE VENTAS',
+            'FECHA DE INGRESO DEL ENCARGADO DE VENTAS',
+            'ENCARGADO DEL ALMACÉN',
+            'DNI DEL ENCARGADO DEL ALMACÉN',
+            'FECHA DE INGRESO DEL ENCARGADO DEL ALMACÉN',
+            'JEFE DE ALMACÉN',
+            'DNI DEL JEFE DE ALMACÉN',
+            'FECHA DE INGRESO DEL JEFE DE ALMACÉN',
+            'FECHA DE INICIO DE FACTURACIÓN',
+            'ACTIVIDAD',
+            'OBSERVACIÓN',
+        ];
+        $emptyOptionalValues = array_fill(0, count($additionalHeadings), null);
+        $filePath = $this->createSpreadsheet([
+            [
+                0,
+                'ID_IGNORADO',
+                'ACTIVO',
+                'EMPRESA IMPORTADA',
+                '20614179211',
+                'DIRECCIÓN DEL LOCAL',
+                '959339890',
+                'importada@example.com',
+                'ENCARGADO DE VENTAS',
+                'DOMICILIO FISCAL',
+                'S.A.C.',
+                'GERENTE GENERAL',
+                'GERENCIA GENERAL',
+                28,
+                '12345678',
+                ExcelDate::dateTimeToExcel(new DateTimeImmutable('2024-01-15')),
+                'ENCARGADO DE ALMACÉN',
+                '23456789',
+                '16/02/2024',
+                'JEFE DE ALMACÉN',
+                '34567890',
+                '2024-03-17',
+                '2024-04-18',
+                '4663, 4659',
+                'OBSERVACIÓN IMPORTADA',
+            ],
+            [
+                1,
+                'ID_IGNORADO',
+                'ACTIVO',
+                'NOMBRE ACTUALIZADO',
+                '20613268520',
+                'DIRECCIÓN ACTUALIZADA',
+                '924320695',
+                'actualizada@example.com',
+                'VENTAS ACTUALIZADO',
+                ...$emptyOptionalValues,
+            ],
+        ], $additionalHeadings);
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        try {
+            Livewire::test(ListCompanies::class)
+                ->mountAction('importExcel')
+                ->set('mountedActions.0.data.file', UploadedFile::fake()
+                    ->createWithContent('empresas-completas.xlsx', file_get_contents($filePath))
+                    ->mimeType('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))
+                ->callMountedAction()
+                ->assertHasNoFormErrors();
+        } finally {
+            if (is_file($filePath)) {
+                unlink($filePath);
+            }
+        }
+
+        $importedCompany = Company::query()->where('tax_id', '20614179211')->firstOrFail();
+        $existingCompany->refresh();
+
+        $this->assertSame('EMPRESA IMPORTADA S.A.C.', $importedCompany->legal_name);
+        $this->assertSame('DOMICILIO FISCAL', $importedCompany->fiscal_address);
+        $this->assertSame('GERENTE GENERAL', $importedCompany->general_manager);
+        $this->assertSame('GERENCIA GENERAL', $importedCompany->general_manager_title);
+        $this->assertSame(28, $importedCompany->employee_count);
+        $this->assertSame('12345678', $importedCompany->sales_contact_dni);
+        $this->assertSame('2024-01-15', $importedCompany->sales_contact_hired_at->format('Y-m-d'));
+        $this->assertSame('ENCARGADO DE ALMACÉN', $importedCompany->warehouse_contact);
+        $this->assertSame('23456789', $importedCompany->warehouse_contact_dni);
+        $this->assertSame('2024-02-16', $importedCompany->warehouse_contact_hired_at->format('Y-m-d'));
+        $this->assertSame('JEFE DE ALMACÉN', $importedCompany->warehouse_manager);
+        $this->assertSame('34567890', $importedCompany->warehouse_manager_dni);
+        $this->assertSame('2024-03-17', $importedCompany->warehouse_manager_hired_at->format('Y-m-d'));
+        $this->assertSame('2024-04-18', $importedCompany->invoice_start_date->format('Y-m-d'));
+        $this->assertSame('4663,4659', $importedCompany->activity_number);
+        $this->assertSame(
+            "4663 — VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN\n".
+            '4659 — VENTA AL POR MAYOR DE OTROS TIPOS DE MAQUINARIA Y EQUIPO',
+            $importedCompany->activity_detail,
+        );
+        $this->assertSame('OBSERVACIÓN IMPORTADA', $importedCompany->observation);
+        $this->assertSame('GERENTE EXISTENTE', $existingCompany->general_manager);
+        $this->assertSame('4663', $existingCompany->activity_number);
+        $this->assertSame('DETALLE EXISTENTE', $existingCompany->activity_detail);
+        $this->assertSame('OBSERVACIÓN EXISTENTE', $existingCompany->observation);
+    }
+
+    public function test_invalid_optional_registration_data_rejects_the_entire_import(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $filePath = $this->createSpreadsheet([
+            [0, 'ID_IGNORADO', 'ACTIVO', 'EMPRESA CON DNI INVÁLIDO', '20614179211', 'Dirección', '959339890', 'empresa@example.com', 'Encargado', '1234567'],
+        ], ['DNI DEL ENCARGADO DE VENTAS']);
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        try {
+            Livewire::test(ListCompanies::class)
+                ->mountAction('importExcel')
+                ->set('mountedActions.0.data.file', UploadedFile::fake()
+                    ->createWithContent('empresas-dni-invalido.xlsx', file_get_contents($filePath))
+                    ->mimeType('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))
+                ->callMountedAction()
+                ->assertHasNoFormErrors();
+        } finally {
+            if (is_file($filePath)) {
+                unlink($filePath);
+            }
+        }
+
+        $this->assertDatabaseCount('companies', 0);
+    }
+
+    public function test_unknown_activity_code_rejects_the_entire_import(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $filePath = $this->createSpreadsheet([
+            [0, 'ID_IGNORADO', 'ACTIVO', 'EMPRESA CON ACTIVIDAD INVÁLIDA', '20614179211', 'Dirección', '959339890', 'empresa@example.com', 'Encargado', '9999'],
+        ], ['ACTIVIDAD']);
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        try {
+            Livewire::test(ListCompanies::class)
+                ->mountAction('importExcel')
+                ->set('mountedActions.0.data.file', UploadedFile::fake()
+                    ->createWithContent('empresas-actividad-invalida.xlsx', file_get_contents($filePath))
+                    ->mimeType('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))
+                ->callMountedAction()
+                ->assertHasNoFormErrors();
+        } finally {
+            if (is_file($filePath)) {
+                unlink($filePath);
+            }
+        }
+
+        $this->assertDatabaseCount('companies', 0);
+    }
+
     public function test_non_admin_user_cannot_see_the_company_import_action(): void
     {
         $this->seed(AccessControlSeeder::class);
@@ -119,11 +301,22 @@ class CompanyImportTest extends TestCase
     /**
      * @param  list<list<mixed>>  $rows
      */
-    private function createSpreadsheet(array $rows): string
+    private function createSpreadsheet(array $rows, array $additionalHeadings = []): string
     {
         $spreadsheet = new Spreadsheet;
         $spreadsheet->getActiveSheet()->fromArray([
-            ['index', 'ID_EMPRESA', 'ESTADO', 'RAZÓN SOCIAL', 'RUC', 'LOCAL ALQUILADO', 'CELULAR', 'CORREO', 'ENCARGADO DE VENTAS'],
+            [
+                'index',
+                'ID_EMPRESA',
+                'ESTADO',
+                'RAZÓN SOCIAL',
+                'RUC',
+                'LOCAL ALQUILADO',
+                'CELULAR',
+                'CORREO',
+                'ENCARGADO DE VENTAS',
+                ...$additionalHeadings,
+            ],
             ...$rows,
         ]);
 

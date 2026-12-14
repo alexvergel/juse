@@ -29,7 +29,6 @@ class ListCompanies extends ListRecords
                 ->label('Importar Excel')
                 ->icon(Heroicon::OutlinedArrowUpTray)
                 ->modalHeading('Importar empresas')
-                ->modalDescription('La ID se genera automáticamente a partir de las iniciales de la razón social. El estado ACTIVO se guarda como Activo; los demás estados se guardan como De baja.')
                 ->modalSubmitActionLabel('Importar')
                 ->authorize('create', Company::class)
                 ->schema([
@@ -39,7 +38,6 @@ class ListCompanies extends ListRecords
                         ->rules(['extensions:xlsx'])
                         ->maxSize(20480)
                         ->storeFiles(false)
-                        ->helperText('Se requieren ESTADO, RAZÓN SOCIAL, RUC, LOCAL ALQUILADO, CELULAR, CORREO y ENCARGADO DE VENTAS. El ID_EMPRESA del archivo no se usa.')
                         ->required(),
                 ])
                 ->action(function (array $data): void {

@@ -19,12 +19,12 @@ enum CompanyLegalEntityType: string
     public static function options(): array
     {
         return [
-            self::SociedadAnonima->value => self::SociedadAnonima->value,
-            self::SociedadAnonimaCerrada->value => self::SociedadAnonimaCerrada->value,
-            self::SociedadAnonimaAbierta->value => self::SociedadAnonimaAbierta->value,
-            self::SociedadResponsabilidadLimitada->value => self::SociedadResponsabilidadLimitada->value,
-            self::EmpresaIndividualResponsabilidadLimitada->value => self::EmpresaIndividualResponsabilidadLimitada->value,
-            self::SociedadAnonimaCerradaSimplificada->value => self::SociedadAnonimaCerradaSimplificada->value,
+            self::SociedadAnonima->value => 'S.A. — Sociedad Anónima',
+            self::SociedadAnonimaCerrada->value => 'S.A.C. — Sociedad Anónima Cerrada',
+            self::SociedadAnonimaAbierta->value => 'S.A.A. — Sociedad Anónima Abierta',
+            self::SociedadResponsabilidadLimitada->value => 'S.R.L. — Sociedad Comercial de Responsabilidad Limitada',
+            self::EmpresaIndividualResponsabilidadLimitada->value => 'E.I.R.L. — Empresa Individual de Responsabilidad Limitada',
+            self::SociedadAnonimaCerradaSimplificada->value => 'S.A.C.S. — Sociedad por Acciones Cerrada Simplificada',
         ];
     }
 

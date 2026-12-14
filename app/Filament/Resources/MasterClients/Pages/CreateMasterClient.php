@@ -19,6 +19,10 @@ class CreateMasterClient extends CreateRecord
             abort(403);
         }
 
+        if (! $user->hasRole('super_admin')) {
+            unset($data['email_password']);
+        }
+
         return [
             ...$data,
             'created_by' => $user->getKey(),

@@ -755,12 +755,37 @@
     --tw-ring-color: rgb(25 197 232 / 28%);
 }
 
+.fi-body.fi-panel-administracion .fi-input-wrp:has(.fi-input) {
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.fi-body.fi-panel-administracion .fi-input-wrp:has(.fi-input:hover:not([readonly]):not([disabled])):not(:focus-within) {
+    border-color: #0891b2;
+    box-shadow: 0 0 0 2px rgb(8 145 178 / 12%);
+}
+
+.dark .fi-body.fi-panel-administracion .fi-input-wrp:has(.fi-input:hover:not([readonly]):not([disabled])):not(:focus-within) {
+    border-color: #22d3ee;
+    box-shadow: 0 0 0 2px rgb(34 211 238 / 14%);
+}
+
 .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-input-wrp {
     transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
 
-.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-input-wrp:hover:not(:focus-within) {
-    border-color: #94a3b8;
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-input-wrp:hover:not(:focus-within):not(:has(.company-form__read-only-input)) {
+    border-color: #0891b2;
+    box-shadow: 0 0 0 2px rgb(8 145 178 / 12%);
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__read-only-input,
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__read-only-field .fi-input-wrp {
+    cursor: default;
+}
+
+.dark .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-input-wrp:hover:not(:focus-within):not(:has(.company-form__read-only-input)) {
+    border-color: #22d3ee;
+    box-shadow: 0 0 0 2px rgb(34 211 238 / 14%);
 }
 
 .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-input::placeholder,
@@ -776,6 +801,15 @@
 .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-section-header .fi-section-header-heading {
     color: var(--panel-heading);
     font-weight: 650;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__responsibility-row {
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--panel-surface-border);
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-fo-field-label-content {
+    font-weight: 600;
 }
 
 .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__color-field .fi-input-wrp-content {
@@ -831,100 +865,6 @@
     font-size: 0.8125rem;
     font-weight: 600;
     letter-spacing: 0.025em;
-}
-
-.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-ruc-feedback {
-    display: block;
-    min-height: 1.25rem;
-}
-
-.fi-body.fi-panel-administracion .company-ruc-feedback__message {
-    align-items: center;
-    gap: 0.45rem;
-}
-
-.fi-body.fi-panel-administracion .company-ruc-feedback__mark {
-    position: relative;
-    display: inline-grid;
-    width: 0.875rem;
-    height: 0.875rem;
-    flex: 0 0 0.875rem;
-    place-items: center;
-    border: 1.5px solid currentColor;
-    border-radius: 50%;
-}
-
-.fi-body.fi-panel-administracion .company-ruc-feedback--empty {
-    color: var(--panel-subheading);
-}
-
-.fi-body.fi-panel-administracion .company-ruc-feedback--checking {
-    color: #087f99;
-}
-
-.fi-body.fi-panel-administracion .company-ruc-feedback--checking .company-ruc-feedback__mark {
-    border-color: rgb(8 127 153 / 25%);
-    border-top-color: currentColor;
-    animation: company-ruc-spin 650ms linear infinite;
-}
-
-.fi-body.fi-panel-administracion .company-ruc-feedback--valid {
-    color: #15803d;
-}
-
-.fi-body.fi-panel-administracion .company-ruc-feedback--valid .company-ruc-feedback__mark::after {
-    width: 0.25rem;
-    height: 0.45rem;
-    transform: translateY(-0.05rem) rotate(45deg);
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    content: "";
-}
-
-.fi-body.fi-panel-administracion .company-ruc-feedback--invalid {
-    color: #b91c1c;
-}
-
-.fi-body.fi-panel-administracion .company-ruc-feedback--invalid .company-ruc-feedback__mark {
-    border-color: currentColor;
-}
-
-.fi-body.fi-panel-administracion .company-ruc-feedback--invalid .company-ruc-feedback__mark::before,
-.fi-body.fi-panel-administracion .company-ruc-feedback--invalid .company-ruc-feedback__mark::after {
-    position: absolute;
-    width: 0.45rem;
-    height: 1px;
-    transform: rotate(45deg);
-    background: currentColor;
-    content: "";
-}
-
-.fi-body.fi-panel-administracion .company-ruc-feedback--invalid .company-ruc-feedback__mark::after {
-    transform: rotate(-45deg);
-}
-
-.dark .fi-body.fi-panel-administracion .company-ruc-feedback--checking {
-    color: #67e8f9;
-}
-
-.dark .fi-body.fi-panel-administracion .company-ruc-feedback--valid {
-    color: #86efac;
-}
-
-.dark .fi-body.fi-panel-administracion .company-ruc-feedback--invalid {
-    color: #fca5a5;
-}
-
-@keyframes company-ruc-spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .fi-body.fi-panel-administracion .company-ruc-feedback--checking .company-ruc-feedback__mark {
-        animation-duration: 1.4s;
-    }
 }
 
 .fi-simple-layout {

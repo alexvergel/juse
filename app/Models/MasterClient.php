@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,34 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
-#[Fillable(['created_by', 'legal_name', 'tax_id', 'dni', 'fiscal_address', 'email', 'phone', 'status'])]
+#[Fillable([
+    'created_by',
+    'legal_name',
+    'tax_id',
+    'dni',
+    'fiscal_address',
+    'email',
+    'email_password',
+    'phone',
+    'status',
+    'employee_count',
+    'primary_activity',
+    'secondary_activity',
+    'reinfo',
+    'tax_registry_status',
+    'productive_site_address',
+    'deposit_address',
+    'invoice_documents',
+    'grr',
+    'transport_assumed_by',
+    'requester_area',
+    'contact_person',
+    'contact_person_dni',
+    'manager',
+    'notes',
+    'record_date',
+])]
+#[Hidden(['email_password'])]
 class MasterClient extends Model
 {
     use LogsActivity;
@@ -38,6 +66,15 @@ class MasterClient extends Model
         return self::statusOptions()[$status] ?? 'Sin estado';
     }
 
+    protected function casts(): array
+    {
+        return [
+            'employee_count' => 'integer',
+            'email_password' => 'encrypted',
+            'record_date' => 'date',
+        ];
+    }
+
     public static function statusColor(?string $status): string
     {
         return match ($status) {
@@ -56,7 +93,8 @@ class MasterClient extends Model
     {
         return LogOptions::defaults()
             ->logFillable()
-            ->logOnlyDirty();
+            ->logOnlyDirty()
+            ->logExcept(['email_password']);
     }
 
     public function creator(): BelongsTo

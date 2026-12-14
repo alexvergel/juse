@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,8 +17,27 @@ use Spatie\Activitylog\Traits\LogsActivity;
     'fiscal_address',
     'local_address',
     'email',
+    'email_password',
     'phone',
     'sales_contact',
+    'employee_count',
+    'registry_status',
+    'sales_contact_dni',
+    'sales_contact_hired_at',
+    'warehouse_contact',
+    'warehouse_contact_dni',
+    'warehouse_contact_hired_at',
+    'warehouse_manager',
+    'warehouse_manager_dni',
+    'warehouse_manager_hired_at',
+    'general_manager',
+    'general_manager_title',
+    'invoice_start_date',
+    'business_activity',
+    'provisional_branch',
+    'activity_number',
+    'activity_detail',
+    'observation',
     'logo_path',
     'primary_color',
     'secondary_color',
@@ -26,6 +46,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
     'product_block_days',
     'is_active',
 ])]
+#[Hidden(['email_password'])]
 class Company extends Model
 {
     use LogsActivity;
@@ -49,6 +70,12 @@ class Company extends Model
             'tax_rate' => 'decimal:2',
             'product_block_days' => 'integer',
             'is_active' => 'boolean',
+            'employee_count' => 'integer',
+            'email_password' => 'encrypted',
+            'sales_contact_hired_at' => 'date',
+            'warehouse_contact_hired_at' => 'date',
+            'warehouse_manager_hired_at' => 'date',
+            'invoice_start_date' => 'date',
         ];
     }
 
@@ -56,7 +83,8 @@ class Company extends Model
     {
         return LogOptions::defaults()
             ->logFillable()
-            ->logOnlyDirty();
+            ->logOnlyDirty()
+            ->logExcept(['email_password']);
     }
 
     public function memberships(): HasMany

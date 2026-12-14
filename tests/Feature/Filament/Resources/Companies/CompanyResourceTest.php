@@ -11,13 +11,18 @@ use App\Models\CompanyMembership;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
+use Filament\Actions\Action;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\ToggleButtons;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 class CompanyResourceTest extends TestCase
@@ -54,7 +59,7 @@ class CompanyResourceTest extends TestCase
             ->assertSeeText('Consulta el detalle y los datos relacionados del registro.');
     }
 
-    public function test_company_helper_texts_are_hidden_when_editing_and_kept_when_creating(): void
+    public function test_company_forms_omit_field_help_and_section_description_texts(): void
     {
         $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
@@ -63,27 +68,44 @@ class CompanyResourceTest extends TestCase
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
 
-        $helperTexts = [
+        $guidanceTexts = [
+            'Identificación, domicilio y medios de contacto.',
+            'Carga el logotipo. ORBIT sugerirá dos colores que puedes ajustar.',
+            'Registra la cantidad de trabajadores y los datos de las personas responsables.',
+            'Selecciona la actividad económica y completa el inicio de facturación y la observación.',
             'Se forma con las iniciales y omite la forma societaria.',
             'Se guardará junto a la razón social y no se incluirá en el ID.',
             'Desactiva la empresa para suspender su acceso.',
+            'Formatos admitidos: PNG, JPG y WebP. Tamaño máximo: 5 MB.',
             'Tono principal detectado en el logotipo.',
             'Segundo tono detectado en el logotipo.',
+            'Se completa automáticamente según la actividad seleccionada.',
+            'El RUC debe contener 11 dígitos.',
         ];
 
         $editResponse = $this->get(CompanyResource::getUrl('edit', ['record' => $company]))
             ->assertOk();
 
-        foreach ($helperTexts as $helperText) {
-            $editResponse->assertDontSeeText($helperText);
-        }
-
         $createResponse = $this->get(CompanyResource::getUrl('create'))
             ->assertOk();
 
-        foreach ($helperTexts as $helperText) {
-            $createResponse->assertSeeText($helperText);
+        foreach ($guidanceTexts as $guidanceText) {
+            $editResponse->assertDontSeeText($guidanceText);
+            $createResponse->assertDontSeeText($guidanceText);
         }
+
+        foreach ([
+            'Datos de la empresa',
+            'Domicilio y contacto',
+            'Personal y responsables',
+            'Actividad y facturación',
+        ] as $sectionTitle) {
+            $editResponse->assertSeeText($sectionTitle);
+            $createResponse->assertSeeText($sectionTitle);
+        }
+
+        $editResponse->assertSeeText('Editar identidad visual');
+        $createResponse->assertSeeText('Registrar identidad visual');
     }
 
     public function test_super_admin_can_open_company_registration_and_edit_existing_company(): void
@@ -100,6 +122,18 @@ class CompanyResourceTest extends TestCase
             ->assertActionExists('create');
 
         Livewire::test(EditCompany::class, ['record' => $company->getKey()])
+            ->assertActionExists(
+                'visualIdentity',
+                fn (Action $action): bool => ! $action->isModalAutofocused()
+                    && $action->getModalIcon() === Heroicon::OutlinedSwatch,
+            )
+            ->assertFormFieldExists('logo_path')
+            ->callAction('visualIdentity', [
+                'primary_color' => '#abc123',
+                'secondary_color' => '#123abc',
+            ])
+            ->assertSet('data.primary_color', '#ABC123')
+            ->assertSet('data.secondary_color', '#123ABC')
             ->assertOk()
             ->fillForm([
                 'legal_name' => 'Empresa actualizada',
@@ -107,7 +141,6 @@ class CompanyResourceTest extends TestCase
                 'fiscal_address' => 'Avenida central',
                 'email' => 'Contacto@empresa.test',
                 'sales_contact' => 'Persona de contacto',
-                'primary_color' => '#abc123',
             ])
             ->call('save')
             ->assertHasNoFormErrors()
@@ -121,10 +154,203 @@ class CompanyResourceTest extends TestCase
             'email' => 'Contacto@empresa.test',
             'sales_contact' => 'PERSONA DE CONTACTO',
             'primary_color' => '#ABC123',
+            'secondary_color' => '#123ABC',
+        ]);
+
+        Livewire::test(CreateCompany::class)
+            ->assertActionExists('visualIdentity')
+            ->callAction('visualIdentity', [
+                'primary_color' => '#a1b2c3',
+                'secondary_color' => '#c3b2a1',
+            ])
+            ->fillForm(['legal_name' => 'Empresa con identidad visual'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('companies', [
+            'legal_name' => 'EMPRESA CON IDENTIDAD VISUAL',
+            'primary_color' => '#A1B2C3',
+            'secondary_color' => '#C3B2A1',
         ]);
     }
 
-    public function test_company_status_uses_separate_buttons_on_create_and_edit(): void
+    public function test_super_admin_can_save_registration_details_with_selected_activity_and_observation(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+        $activityDetail = implode("\n", [
+            '4663 — VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN',
+            '4659 — VENTA AL POR MAYOR DE OTROS TIPOS DE MAQUINARIA Y EQUIPO',
+        ]);
+
+        Livewire::test(CreateCompany::class)
+            ->assertFormFieldExists(
+                'activity_number',
+                fn (Select $field): bool => $field->isMultiple()
+                    && array_keys($field->getOptions()) === [
+                        4663,
+                        4659,
+                        4641,
+                        4530,
+                        6110,
+                        4690,
+                        4752,
+                        4630,
+                        4761,
+                        4719,
+                    ],
+            )
+            ->assertFormFieldExists(
+                'legal_entity_type',
+                fn (Select $field): bool => $field->getOptions() === [
+                    'S.A.' => 'S.A. — Sociedad Anónima',
+                    'S.A.C.' => 'S.A.C. — Sociedad Anónima Cerrada',
+                    'S.A.A.' => 'S.A.A. — Sociedad Anónima Abierta',
+                    'S.R.L.' => 'S.R.L. — Sociedad Comercial de Responsabilidad Limitada',
+                    'E.I.R.L.' => 'E.I.R.L. — Empresa Individual de Responsabilidad Limitada',
+                    'S.A.C.S.' => 'S.A.C.S. — Sociedad por Acciones Cerrada Simplificada',
+                ],
+            )
+            ->assertFormFieldDisabled('company_code')
+            ->assertFormFieldDisabled('activity_detail')
+            ->assertFormFieldDisabled('api_ruc_main_result')
+            ->assertFormFieldDisabled('api_ruc_establishments_result')
+            ->assertFormFieldDisabled('api_ruc_representatives_result')
+            ->assertFormFieldDoesNotExist('registry_status')
+            ->assertFormFieldDoesNotExist('business_activity')
+            ->assertFormFieldDoesNotExist('provisional_branch')
+            ->assertFormFieldDoesNotExist('email_password')
+            ->fillForm([
+                'legal_name' => 'Empresa de registro completo',
+                'employee_count' => 28,
+                'sales_contact_dni' => '12345678',
+                'sales_contact_hired_at' => '2024-01-15',
+                'warehouse_contact' => 'ENCARGADO DE ALMACÉN',
+                'warehouse_contact_dni' => '23456789',
+                'warehouse_contact_hired_at' => '2024-02-16',
+                'warehouse_manager' => 'JEFE DE ALMACÉN',
+                'warehouse_manager_dni' => '34567890',
+                'warehouse_manager_hired_at' => '2024-03-17',
+                'general_manager' => 'GERENTE GENERAL',
+                'general_manager_title' => 'GERENCIA GENERAL',
+                'invoice_start_date' => '2024-04-18',
+                'observation' => 'OBSERVACIÓN DE PRUEBA',
+            ])
+            ->set('data.activity_number', ['4663', '4659'])
+            ->assertSet('data.activity_detail', $activityDetail)
+            ->set('data.activity_detail', 'DETALLE MODIFICADO')
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertRedirect(CompanyResource::getUrl('index'));
+
+        $company = Company::query()
+            ->where('legal_name', 'EMPRESA DE REGISTRO COMPLETO')
+            ->firstOrFail();
+
+        $this->assertDatabaseHas('companies', [
+            'id' => $company->getKey(),
+            'employee_count' => 28,
+            'sales_contact_dni' => '12345678',
+            'warehouse_contact' => 'ENCARGADO DE ALMACÉN',
+            'warehouse_contact_dni' => '23456789',
+            'warehouse_manager' => 'JEFE DE ALMACÉN',
+            'warehouse_manager_dni' => '34567890',
+            'general_manager' => 'GERENTE GENERAL',
+            'general_manager_title' => 'GERENCIA GENERAL',
+            'activity_number' => '4663,4659',
+            'activity_detail' => $activityDetail,
+            'observation' => 'OBSERVACIÓN DE PRUEBA',
+        ]);
+        $this->assertSame('2024-01-15', $company->sales_contact_hired_at->toDateString());
+        $this->assertSame('2024-02-16', $company->warehouse_contact_hired_at->toDateString());
+        $this->assertSame('2024-03-17', $company->warehouse_manager_hired_at->toDateString());
+        $this->assertSame('2024-04-18', $company->invoice_start_date->toDateString());
+
+        Livewire::test(EditCompany::class, ['record' => $company->getKey()])
+            ->assertFormFieldDisabled('company_code')
+            ->assertFormFieldDisabled('activity_detail')
+            ->assertSet('data.activity_number', ['4663', '4659'])
+            ->assertSet('data.activity_detail', $activityDetail)
+            ->fillForm(['employee_count' => 29])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(29, $company->fresh()->employee_count);
+        $this->assertSame($activityDetail, $company->fresh()->activity_detail);
+
+        $singleActivityCompany = Company::query()->create([
+            'legal_name' => 'Empresa con actividad anterior',
+            'activity_number' => '4663',
+        ]);
+
+        Livewire::test(EditCompany::class, ['record' => $singleActivityCompany->getKey()])
+            ->assertSet('data.activity_number', ['4663'])
+            ->assertSet(
+                'data.activity_detail',
+                '4663 — VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN',
+            );
+    }
+
+    public function test_company_forms_hide_and_ignore_email_password_input(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $emailPassword = 'example-mail-password-2026';
+        $company = Company::query()->create([
+            'legal_name' => 'Empresa con credenciales protegidas',
+            'email_password' => $emailPassword,
+        ]);
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        $this->get(CompanyResource::getUrl('edit', ['record' => $company]))
+            ->assertOk()
+            ->assertDontSeeText('Acceso al correo')
+            ->assertDontSeeText('Contraseña del correo');
+
+        $this->assertNotSame(
+            $emailPassword,
+            DB::table('companies')->where('id', $company->getKey())->value('email_password'),
+        );
+        $this->assertSame($emailPassword, $company->email_password);
+        $this->assertArrayNotHasKey('email_password', $company->toArray());
+
+        $activity = Activity::query()
+            ->where('subject_type', Company::class)
+            ->where('subject_id', $company->getKey())
+            ->firstOrFail();
+
+        $this->assertStringNotContainsString($emailPassword, $activity->properties->toJson());
+
+        Livewire::test(EditCompany::class, ['record' => $company->getKey()])
+            ->assertFormFieldDoesNotExist('email_password')
+            ->set('data.email_password', 'attempted-password-change')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame($emailPassword, $company->fresh()->email_password);
+
+        Livewire::test(CreateCompany::class)
+            ->assertFormFieldDoesNotExist('email_password')
+            ->fillForm(['legal_name' => 'Empresa creada sin acceso al correo'])
+            ->set('data.email_password', 'attempted-password-create')
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $createdCompany = Company::query()
+            ->where('legal_name', 'EMPRESA CREADA SIN ACCESO AL CORREO')
+            ->firstOrFail();
+
+        $this->assertNull(
+            DB::table('companies')->where('id', $createdCompany->getKey())->value('email_password'),
+        );
+    }
+
+    public function test_company_status_uses_separate_colored_buttons_on_create_and_edit(): void
     {
         $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
@@ -135,7 +361,13 @@ class CompanyResourceTest extends TestCase
         Livewire::test(CreateCompany::class)
             ->assertFormFieldExists(
                 'is_active',
-                fn (ToggleButtons $field): bool => ! $field->isGrouped() && $field->isInline(),
+                fn (ToggleButtons $field): bool => ! $field->isGrouped()
+                    && $field->isInline()
+                    && $field->isFullWidth()
+                    && $field->getColor(1) === 'success'
+                    && $field->getColor(0) === 'danger'
+                    && $field->getIcon(1) !== null
+                    && $field->getIcon(0) !== null,
             )
             ->fillForm([
                 'legal_name' => 'Empresa inactiva',
@@ -151,7 +383,13 @@ class CompanyResourceTest extends TestCase
         Livewire::test(EditCompany::class, ['record' => $company->getKey()])
             ->assertFormFieldExists(
                 'is_active',
-                fn (ToggleButtons $field): bool => ! $field->isGrouped() && $field->isInline(),
+                fn (ToggleButtons $field): bool => ! $field->isGrouped()
+                    && $field->isInline()
+                    && $field->isFullWidth()
+                    && $field->getColor(1) === 'success'
+                    && $field->getColor(0) === 'danger'
+                    && $field->getIcon(1) !== null
+                    && $field->getIcon(0) !== null,
             )
             ->fillForm(['is_active' => '1'])
             ->call('save')
@@ -176,6 +414,7 @@ class CompanyResourceTest extends TestCase
         Filament::setCurrentPanel('administracion');
 
         Livewire::test(EditCompany::class, ['record' => $company->getKey()])
+            ->mountAction('visualIdentity')
             ->assertFormFieldExists(
                 'logo_path',
                 fn (FileUpload $field): bool => (array_values($field->getUploadedFiles() ?? [])[0]['url'] ?? null)
@@ -297,6 +536,22 @@ class CompanyResourceTest extends TestCase
             'fiscal_address' => 'Domicilio fiscal completo',
             'local_address' => 'Dirección del local alquilado',
             'email' => 'contacto@ejemplo.com',
+            'employee_count' => 12,
+            'sales_contact_dni' => '12345678',
+            'sales_contact_hired_at' => '2024-01-15',
+            'warehouse_contact' => 'ENCARGADO DE ALMACÉN',
+            'warehouse_contact_dni' => '23456789',
+            'warehouse_contact_hired_at' => '2024-02-16',
+            'warehouse_manager' => 'JEFE DE ALMACÉN',
+            'warehouse_manager_dni' => '34567890',
+            'warehouse_manager_hired_at' => '2024-03-17',
+            'general_manager' => 'GERENTE GENERAL',
+            'general_manager_title' => 'GERENCIA GENERAL',
+            'invoice_start_date' => '2024-04-18',
+            'activity_number' => '4663',
+            'activity_detail' => '4663 — VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN',
+            'observation' => 'OBSERVACIÓN DE PRUEBA',
+            'email_password' => 'not-shown-in-company-details',
             'primary_color' => '#123456',
             'secondary_color' => '#AABBCC',
         ]);
@@ -318,9 +573,20 @@ class CompanyResourceTest extends TestCase
             ->assertOk()
             ->assertSeeText('Datos de la empresa')
             ->assertSeeText('Identidad visual y cotización')
+            ->assertSeeText('Personal y responsables')
+            ->assertSeeText('Actividad y facturación')
+            ->assertDontSeeText('Estado registral')
+            ->assertSeeText('12')
+            ->assertSeeText('4663')
+            ->assertSeeText('12345678')
+            ->assertSeeText('ENCARGADO DE ALMACÉN')
+            ->assertSeeText('18/04/2024')
+            ->assertSeeText('VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN')
+            ->assertSeeText('OBSERVACIÓN DE PRUEBA')
             ->assertSee('Domicilio fiscal completo')
             ->assertSee('Dirección del local alquilado')
             ->assertSee('contacto@ejemplo.com')
+            ->assertDontSee('not-shown-in-company-details')
             ->assertSee('company-placeholder.svg')
             ->assertSee('company-infolist-color__swatch', false)
             ->assertSee('style="background-color: #123456"', false);

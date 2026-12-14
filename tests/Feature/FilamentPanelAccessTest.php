@@ -155,7 +155,10 @@ class FilamentPanelAccessTest extends TestCase
             } else {
                 $response
                     ->assertDontSee('fi-topbar', false)
-                    ->assertDontSee('cz-topbar-controls', false);
+                    ->assertDontSee('cz-topbar-controls', false)
+                    ->assertSee(asset('images/juse-logo-light.svg'), false)
+                    ->assertSee(asset('images/juse-logo-dark.svg'), false)
+                    ->assertDontSee('juse-brand-logo--compact', false);
             }
         }
 

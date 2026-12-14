@@ -58,7 +58,7 @@ class AdministrationPanelProvider extends PanelProvider
             ->login(Login::class)
             ->loginRouteSlug('iniciar-sesion')
             ->databaseNotifications()
-            ->brandLogo(fn () => view('filament.brand-logo'))
+            ->brandLogo(fn () => view('filament.administration-brand-logo'))
             ->brandLogoHeight('2.75rem')
             ->brandName('ORBIT · Administración')
             ->colors([
