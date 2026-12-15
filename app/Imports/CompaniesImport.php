@@ -193,6 +193,10 @@ class CompaniesImport implements ToCollection, WithChunkReading, WithHeadingRow
                 }
             }
 
+            if (array_key_exists('primary_activity_number', $record)) {
+                $attributes['primary_activity_number'] = $record['primary_activity_number'];
+            }
+
             if (array_key_exists('activity_detail', $record)) {
                 $attributes['activity_detail'] = $record['activity_detail'];
             }
@@ -248,11 +252,16 @@ class CompaniesImport implements ToCollection, WithChunkReading, WithHeadingRow
                     ]);
                 }
 
-                $activityNumbers = CompanyActivityCatalog::serialize($values[$heading]);
+                $activityNumbers = CompanyActivityCatalog::numbers($values[$heading]);
 
-                if ($activityNumbers !== null) {
-                    $record['activity_number'] = $activityNumbers;
-                    $record['activity_detail'] = CompanyActivityCatalog::detail($activityNumbers);
+                if ($activityNumbers !== []) {
+                    $primaryActivityNumber = array_shift($activityNumbers);
+                    $record['primary_activity_number'] = $primaryActivityNumber;
+                    $record['activity_number'] = CompanyActivityCatalog::serialize($activityNumbers);
+                    $record['activity_detail'] = CompanyActivityCatalog::detail(
+                        $activityNumbers,
+                        $primaryActivityNumber,
+                    );
                 }
 
                 continue;

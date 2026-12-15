@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Companies\Schemas;
 
 use Filament\Infolists\Components\ImageEntry;
+use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -90,13 +91,22 @@ class CompanyInfolist
                 Grid::make(['default' => 1, 'xl' => 2])
                     ->columnSpanFull()
                     ->schema([
-                        Section::make('Personal y responsables')
+                        Section::make('Representantes y responsables')
                             ->columns(['default' => 1, 'md' => 2])
                             ->schema([
-                                TextEntry::make('general_manager')
-                                    ->label('Gerente general'),
-                                TextEntry::make('general_manager_title')
-                                    ->label('Cargo del gerente general')
+                                RepeatableEntry::make('ruc_representatives')
+                                    ->label('Representantes legales')
+                                    ->schema([
+                                        TextEntry::make('numero_de_documento')
+                                            ->label('DNI'),
+                                        TextEntry::make('nombre')
+                                            ->label('Nombre'),
+                                        TextEntry::make('cargo')
+                                            ->label('Cargo'),
+                                        TextEntry::make('fecha_desde')
+                                            ->label('Vigente desde'),
+                                    ])
+                                    ->columns(4)
                                     ->columnSpanFull(),
                                 TextEntry::make('sales_contact')
                                     ->label('Encargado de ventas')
@@ -127,8 +137,10 @@ class CompanyInfolist
                                 TextEntry::make('invoice_start_date')
                                     ->label('Inicio de facturación')
                                     ->date('d/m/Y'),
+                                TextEntry::make('primary_activity_number')
+                                    ->label('Actividad principal'),
                                 TextEntry::make('activity_number')
-                                    ->label('Actividad'),
+                                    ->label('Actividades secundarias'),
                                 TextEntry::make('activity_detail')
                                     ->label('Detalle de la actividad')
                                     ->columnSpanFull(),

@@ -14,8 +14,15 @@ class EditCompany extends EditRecord
     {
         return [
             ...parent::getHeaderActions(),
+            $this->getSaveFormAction(),
+            $this->getCancelFormAction(),
             CompanyForm::visualIdentityAction('Editar identidad visual'),
         ];
+    }
+
+    protected function getFormActions(): array
+    {
+        return [];
     }
 
     protected function mutateFormDataBeforeSave(array $data): array

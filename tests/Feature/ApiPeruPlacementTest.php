@@ -8,6 +8,7 @@ use App\Filament\Resources\Companies\Pages\EditCompany;
 use App\Filament\Resources\MasterClients\Pages\CreateMasterClient;
 use App\Filament\Resources\MasterClients\Pages\EditMasterClient;
 use App\Models\Company;
+use App\Models\CompanyRucLookup;
 use App\Models\MasterClient;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
@@ -82,7 +83,7 @@ class ApiPeruPlacementTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_super_admin_can_query_ruc_and_review_all_supplementary_results(): void
+    public function test_super_admin_can_query_ruc_and_representatives_without_establishment_requests(): void
     {
         $this->setUpSuperAdmin();
         $this->fakeApiPeru([
@@ -96,18 +97,9 @@ class ApiPeruPlacementTest extends TestCase
                     'condicion' => 'HABIDO',
                     'direccion_completa' => 'AV. PRUEBA 123, LIMA',
                     'departamento' => 'LIMA',
+                    'ubigeo_sunat' => '130104',
+                    'ubigeo' => '13-1301-130105',
                     'es_buen_contribuyente' => 'SI',
-                ],
-            ]),
-            'api.apiperu.pe/ruc/establecimientos' => Http::response([
-                'success' => true,
-                'message' => 'exito',
-                'data' => [
-                    [
-                        'codigo' => '0001',
-                        'tipo_establecimiento' => 'DOMICILIO FISCAL',
-                        'actividad_economica' => 'VENTA AL POR MAYOR',
-                    ],
                 ],
             ]),
             'api.apiperu.pe/ruc/representantes' => Http::response([
@@ -128,15 +120,25 @@ class ApiPeruPlacementTest extends TestCase
         Livewire::test(CreateCompany::class)
             ->fillForm(['tax_id' => '20123456789'])
             ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'source' => 'api',
                 'admin_password' => 'password',
             ])
             ->assertHasNoFormErrors()
             ->assertSet('data.legal_name', 'EMPRESA DE PRUEBA')
             ->assertSet('data.legal_entity_type', 'S.A.C.')
             ->assertSet('data.fiscal_address', 'AV. PRUEBA 123, LIMA')
-            ->assertSet('data.api_ruc_main_result', fn (?string $value): bool => str_contains((string) $value, 'Estado: ACTIVO'))
-            ->assertSet('data.api_ruc_establishments_result', fn (?string $value): bool => str_contains((string) $value, 'VENTA AL POR MAYOR'))
-            ->assertSet('data.api_ruc_representatives_result', fn (?string $value): bool => str_contains((string) $value, 'GERENTE GENERAL'))
+            ->assertSet('data.registry_status', 'ACTIVO')
+            ->assertSet('data.tax_condition', 'HABIDO')
+            ->assertSet('data.sunat_ubigeo', '130104')
+            ->assertSet('data.ruc_representatives', [
+                [
+                    'tipo_de_documento' => 'DNI',
+                    'numero_de_documento' => '1*****72',
+                    'nombre' => 'ANA PRUEBA',
+                    'cargo' => 'GERENTE GENERAL',
+                    'fecha_desde' => '2020-09-30',
+                ],
+            ])
             ->call('create')
             ->assertHasNoFormErrors();
 
@@ -144,15 +146,89 @@ class ApiPeruPlacementTest extends TestCase
             'legal_name' => 'EMPRESA DE PRUEBA S.A.C.',
             'tax_id' => '20123456789',
             'fiscal_address' => 'AV. PRUEBA 123, LIMA',
+            'registry_status' => 'ACTIVO',
+            'tax_condition' => 'HABIDO',
+            'sunat_ubigeo' => '130104',
         ]);
 
         $company = Company::query()->where('tax_id', '20123456789')->firstOrFail();
-        Livewire::test(EditCompany::class, ['record' => $company->getKey()])
-            ->assertSet('data.api_ruc_main_result', fn (?string $value): bool => str_contains((string) $value, 'EMPRESA DE PRUEBA S.A.C.'))
-            ->assertSet('data.api_ruc_establishments_result', fn (?string $value): bool => str_contains((string) $value, 'VENTA AL POR MAYOR'))
-            ->assertSet('data.api_ruc_representatives_result', fn (?string $value): bool => str_contains((string) $value, 'GERENTE GENERAL'));
+        $lookup = CompanyRucLookup::query()->where('tax_id', '20123456789')->firstOrFail();
 
-        Http::assertSentCount(3);
+        $this->assertSame('20123456789', $lookup->tax_id);
+        $this->assertSame('EMPRESA DE PRUEBA S.A.C.', $lookup->main_data['nombre_o_razon_social']);
+        $this->assertSame([], $lookup->establishments);
+        $this->assertSame('ANA PRUEBA', $lookup->representatives[0]['nombre']);
+        $this->assertSame([
+            [
+                'tipo_de_documento' => 'DNI',
+                'numero_de_documento' => '1*****72',
+                'nombre' => 'ANA PRUEBA',
+                'cargo' => 'GERENTE GENERAL',
+                'fecha_desde' => '2020-09-30',
+            ],
+        ], $company->fresh()->ruc_representatives);
+
+        Livewire::test(EditCompany::class, ['record' => $company->getKey()])
+            ->assertSet('data.registry_status', 'ACTIVO')
+            ->assertSet(
+                'data.ruc_representatives',
+                fn (array $state): bool => array_values($state)[0]['nombre'] === 'ANA PRUEBA',
+            )
+            ->fillForm(['tax_id' => '20123456789'])
+            ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'source' => 'system',
+            ])
+            ->assertSet('data.registry_status', 'ACTIVO');
+
+        Http::assertSentCount(2);
+    }
+
+    public function test_system_lookup_rejects_a_ruc_without_saved_data_without_calling_api(): void
+    {
+        $this->setUpSuperAdmin();
+        $this->fakeApiPeru([]);
+
+        Livewire::test(CreateCompany::class)
+            ->fillForm(['tax_id' => '20123456789'])
+            ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'source' => 'system',
+            ])
+            ->assertHasNoFormErrors()
+            ->assertSet('data.registry_status', null);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_ruc_lookup_maps_official_inactive_status_to_the_company_state(): void
+    {
+        $this->setUpSuperAdmin();
+        $this->fakeApiPeru([
+            'api.apiperu.pe/ruc' => Http::response([
+                'success' => true,
+                'message' => 'exito',
+                'data' => [
+                    'ruc' => '20123456789',
+                    'nombre_o_razon_social' => 'EMPRESA DE PRUEBA S.A.C.',
+                    'estado' => 'BAJA DE OFICIO',
+                ],
+            ]),
+            'api.apiperu.pe/ruc/representantes' => Http::response([
+                'success' => true,
+                'message' => 'exito',
+                'data' => [],
+            ]),
+        ]);
+
+        Livewire::test(CreateCompany::class)
+            ->fillForm(['tax_id' => '20123456789'])
+            ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'source' => 'api',
+                'admin_password' => 'password',
+            ])
+            ->assertSet('data.registry_status', 'BAJA DE OFICIO')
+            ->assertSet('data.is_active', false);
+
+        Http::assertSentCount(2);
     }
 
     public function test_wrong_ruc_password_blocks_every_api_endpoint(): void
@@ -163,15 +239,16 @@ class ApiPeruPlacementTest extends TestCase
         Livewire::test(CreateCompany::class)
             ->fillForm(['tax_id' => '20123456789'])
             ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'source' => 'api',
                 'admin_password' => 'incorrect-password',
             ])
             ->assertHasNoFormErrors()
-            ->assertSet('data.api_ruc_main_result', null);
+            ->assertSet('data.registry_status', null);
 
         Http::assertNothingSent();
     }
 
-    public function test_api_peru_supplementary_failure_does_not_hide_main_ruc_result(): void
+    public function test_api_peru_representative_failure_does_not_hide_main_ruc_result(): void
     {
         $this->setUpSuperAdmin();
         $this->fakeApiPeru([
@@ -183,27 +260,26 @@ class ApiPeruPlacementTest extends TestCase
                     'nombre_o_razon_social' => 'EMPRESA DE PRUEBA S.A.C.',
                 ],
             ]),
-            'api.apiperu.pe/ruc/establecimientos' => Http::response([
+            'api.apiperu.pe/ruc/representantes' => Http::response([
                 'success' => false,
                 'message' => 'No se encontró información',
             ], 404),
-            'api.apiperu.pe/ruc/representantes' => Http::response([
-                'success' => true,
-                'message' => 'exito',
-                'data' => [],
-            ]),
         ]);
 
         Livewire::test(CreateCompany::class)
             ->fillForm(['tax_id' => '20123456789'])
             ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'source' => 'api',
                 'admin_password' => 'password',
             ])
-            ->assertSet('data.api_ruc_main_result', fn (?string $value): bool => str_contains((string) $value, 'EMPRESA DE PRUEBA S.A.C.'))
-            ->assertSet('data.api_ruc_establishments_result', fn (?string $value): bool => str_contains((string) $value, 'API Perú devolvió 404'))
-            ->assertSet('data.api_ruc_representatives_result', 'API Perú no informó representantes legales para este RUC.');
+            ->assertSet('data.registry_status', null)
+            ->assertSet('data.ruc_representatives', [])
+            ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'source' => 'system',
+            ])
+            ->assertSet('data.registry_status', null);
 
-        Http::assertSentCount(3);
+        Http::assertSentCount(2);
     }
 
     public function test_exchange_rate_is_loaded_into_settings_but_requires_explicit_save(): void

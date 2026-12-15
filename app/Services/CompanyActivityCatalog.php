@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Str;
+
 class CompanyActivityCatalog
 {
     private const array DETAILS = [
@@ -61,6 +63,29 @@ class CompanyActivityCatalog
         return array_values($normalizedActivityNumbers);
     }
 
+    /**
+     * @param  array<mixed>  $activityDescriptions
+     * @return array<int, string>
+     */
+    public static function numbersForDescriptions(array $activityDescriptions): array
+    {
+        $numbers = [];
+
+        foreach ($activityDescriptions as $description) {
+            if (! is_string($description)) {
+                continue;
+            }
+
+            $number = self::numberForDescription($description);
+
+            if ($number !== null) {
+                $numbers[$number] = $number;
+            }
+        }
+
+        return array_values($numbers);
+    }
+
     public static function hasOnlyKnownNumbers(mixed $activityNumbers): bool
     {
         if ($activityNumbers === null || $activityNumbers === '') {
@@ -97,14 +122,64 @@ class CompanyActivityCatalog
         return $activityNumbers === [] ? null : implode(',', $activityNumbers);
     }
 
-    public static function detail(mixed $activityNumbers): ?string
+    public static function detail(mixed $activityNumbers, mixed $primaryActivityNumber = null): ?string
     {
         $activityDetails = [];
+        $primaryActivityNumber = is_string($primaryActivityNumber) || is_int($primaryActivityNumber)
+            ? trim((string) $primaryActivityNumber)
+            : null;
+
+        if ($primaryActivityNumber !== null && isset(self::DETAILS[$primaryActivityNumber])) {
+            $activityDetails[] = $primaryActivityNumber.' — '.self::DETAILS[$primaryActivityNumber].' (PRINCIPAL)';
+        }
 
         foreach (self::numbers($activityNumbers) as $number) {
-            $activityDetails[] = $number.' — '.self::DETAILS[$number];
+            if ($number === $primaryActivityNumber) {
+                continue;
+            }
+
+            $activityDetails[] = $number.' — '.self::DETAILS[$number].' (SECUNDARIA)';
         }
 
         return $activityDetails === [] ? null : implode("\n", $activityDetails);
+    }
+
+    private static function numberForDescription(string $description): ?string
+    {
+        $description = self::normalizedDescription($description);
+
+        if ($description === '') {
+            return null;
+        }
+
+        if (preg_match('/\A(\d{4})(?:\b|[^A-Z0-9])/', $description, $matches) === 1
+            && isset(self::DETAILS[$matches[1]])) {
+            return $matches[1];
+        }
+
+        foreach (self::DETAILS as $number => $detail) {
+            $detail = self::normalizedDescription($detail);
+
+            if ($description === $detail) {
+                return $number;
+            }
+        }
+
+        if (Str::length($description) < 30) {
+            return null;
+        }
+
+        foreach (self::DETAILS as $number => $detail) {
+            if (str_contains(self::normalizedDescription($detail), $description)) {
+                return $number;
+            }
+        }
+
+        return null;
+    }
+
+    private static function normalizedDescription(string $description): string
+    {
+        return Str::upper(Str::squish(Str::ascii($description)));
     }
 }

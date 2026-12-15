@@ -808,6 +808,92 @@
     border-bottom: 1px solid var(--panel-surface-border);
 }
 
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__sunat-repeater > .fi-fo-repeater-items {
+    gap: 1.25rem;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__sunat-repeater > .fi-fo-repeater-items > .fi-fo-repeater-item {
+    border: 0;
+    border-top: 1px solid var(--panel-surface-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__sunat-repeater > .fi-fo-repeater-items > .fi-fo-repeater-item > .fi-fo-repeater-item-header,
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__sunat-repeater > .fi-fo-repeater-items > .fi-fo-repeater-item > .fi-fo-repeater-item-content {
+    padding-inline: 0;
+    background: transparent;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__sunat-repeater > .fi-fo-repeater-items > .fi-fo-repeater-item > .fi-fo-repeater-item-header {
+    padding-block-start: 0.75rem;
+    font-weight: 650;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__sunat-repeater > .fi-fo-repeater-items > .fi-fo-repeater-item > .fi-fo-repeater-item-content {
+    padding-block: 0.75rem 0;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__representatives-repeater > .fi-fo-repeater-items > .fi-fo-repeater-item {
+    border-top: 0;
+    border-bottom: 0;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__representatives-group {
+    padding-block-end: 0.75rem;
+    border-bottom: 1px solid var(--panel-surface-border);
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__representatives-group > :last-child {
+    align-self: end;
+    padding-block-end: 0.125rem;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__subheading {
+    margin-block-start: 0.25rem;
+    padding-block-start: 0.5rem;
+    color: var(--panel-heading);
+    font-size: 1rem;
+    font-weight: 650;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__primary-activity .fi-input-wrp {
+    border-color: rgb(8 145 178 / 55%);
+    background: rgb(236 254 255 / 70%);
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__secondary-activity .fi-input-wrp {
+    border-color: rgb(124 58 237 / 45%);
+    background: rgb(245 243 255 / 75%);
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__primary-activity .fi-fo-field-label-content {
+    color: #0e7490;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__secondary-activity .fi-fo-field-label-content {
+    color: #6d28d9;
+}
+
+.dark .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__primary-activity .fi-input-wrp {
+    border-color: rgb(34 211 238 / 55%);
+    background: rgb(8 145 178 / 12%);
+}
+
+.dark .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__secondary-activity .fi-input-wrp {
+    border-color: rgb(167 139 250 / 50%);
+    background: rgb(124 58 237 / 14%);
+}
+
+.dark .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__primary-activity .fi-fo-field-label-content {
+    color: #67e8f9;
+}
+
+.dark .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .company-form__secondary-activity .fi-fo-field-label-content {
+    color: #c4b5fd;
+}
+
 .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-fo-field-label-content {
     font-weight: 600;
 }

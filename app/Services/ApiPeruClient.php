@@ -26,14 +26,6 @@ class ApiPeruClient
     /**
      * @return list<array<string, mixed>>
      */
-    public function lookupRucEstablishments(string $ruc): array
-    {
-        return $this->postList('/ruc/establecimientos', $ruc);
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
     public function lookupRucRepresentatives(string $ruc): array
     {
         return $this->postList('/ruc/representantes', $ruc);

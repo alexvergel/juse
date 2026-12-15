@@ -40,4 +40,9 @@ return [
         'key' => env('APIPERU_API_KEY'),
     ],
 
+    'migo' => [
+        'base_url' => 'https://api.migo.pe/api/v1',
+        'key' => env('MIGO_API_KEY'),
+    ],
+
 ];

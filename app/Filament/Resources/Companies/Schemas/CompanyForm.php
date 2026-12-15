@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Companies\Schemas;
 
+use App\Exceptions\MigoApiException;
+use App\Models\CompanyRucLookup;
 use App\Models\User;
 use App\Services\ApiPeruClient;
 use App\Services\ApiPeruException;
@@ -9,6 +11,7 @@ use App\Services\CompanyActivityCatalog;
 use App\Services\CompanyCodeGenerator;
 use App\Services\CompanyLegalEntityType;
 use App\Services\CompanyLogoProcessor;
+use App\Services\MigoApiClient;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\BaseFileUpload;
@@ -17,6 +20,8 @@ use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -39,33 +44,6 @@ use RuntimeException;
 
 class CompanyForm
 {
-    private const array API_FIELD_LABELS = [
-        'ruc' => 'RUC',
-        'nombre_o_razon_social' => 'Nombre o razón social',
-        'estado' => 'Estado',
-        'condicion' => 'Condición',
-        'direccion' => 'Dirección',
-        'direccion_completa' => 'Dirección completa',
-        'departamento' => 'Departamento',
-        'provincia' => 'Provincia',
-        'distrito' => 'Distrito',
-        'ubigeo_sunat' => 'Ubigeo SUNAT',
-        'ubigeo' => 'Ubigeo',
-        'es_agente_de_retencion' => 'Agente de retención',
-        'es_agente_de_percepcion' => 'Agente de percepción',
-        'es_agente_de_percepcion_combustible' => 'Agente de percepción de combustibles',
-        'es_buen_contribuyente' => 'Buen contribuyente',
-        'codigo' => 'Código',
-        'tipo_establecimiento' => 'Tipo de establecimiento',
-        'tipo_de_establecimiento' => 'Tipo de establecimiento',
-        'actividad_economica' => 'Actividad económica',
-        'tipo_de_documento' => 'Tipo de documento',
-        'numero_de_documento' => 'Número de documento',
-        'nombre' => 'Nombre',
-        'cargo' => 'Cargo',
-        'fecha_desde' => 'Vigente desde',
-    ];
-
     public static function visualIdentityAction(string $label): Action
     {
         return Action::make('visualIdentity')
@@ -120,21 +98,49 @@ class CompanyForm
                                     ->live(debounce: 400)
                                     ->extraInputAttributes(self::uppercaseInputAttributes())
                                     ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state))
+                                    ->afterStateHydrated(function (
+                                        mixed $state,
+                                        Get $get,
+                                        Set $set,
+                                        CompanyCodeGenerator $codeGenerator,
+                                    ): void {
+                                        self::restoreRucData($state, $get, $set, $codeGenerator);
+                                    })
                                     ->suffixAction(
                                         Action::make('lookupRuc')
-                                            ->label('Consultar RUC en API Perú')
+                                            ->label('Buscar datos del RUC')
                                             ->icon(Heroicon::OutlinedMagnifyingGlass)
-                                            ->tooltip('Consultar RUC en API Perú')
-                                            ->modalHeading('Consultar RUC')
-                                            ->modalDescription('Se consultará la ficha principal y hasta dos servicios complementarios de establecimientos y representantes. La operación puede consumir hasta 3 llamadas de tu plan.')
-                                            ->modalSubmitActionLabel('Consultar RUC')
+                                            ->tooltip('Buscar datos del RUC')
+                                            ->modalHeading('Buscar datos del RUC')
+                                            ->modalSubmitActionLabel('Buscar')
                                             ->schema([
+                                                Select::make('source')
+                                                    ->label('Origen')
+                                                    ->options([
+                                                        'system' => 'Sistema',
+                                                        'migo' => 'MIGO',
+                                                        'api' => 'API Perú',
+                                                    ])
+                                                    ->default(fn (): string => filled(config('services.migo.key'))
+                                                        ? 'migo'
+                                                        : 'system')
+                                                    ->live()
+                                                    ->required(),
                                                 TextInput::make('admin_password')
                                                     ->label('Contraseña de administrador')
                                                     ->placeholder('Ingresa tu contraseña')
                                                     ->password()
                                                     ->autocomplete('current-password')
-                                                    ->required(),
+                                                    ->visible(fn (Get $get): bool => in_array(
+                                                        $get('source'),
+                                                        ['migo', 'api'],
+                                                        true,
+                                                    ))
+                                                    ->required(fn (Get $get): bool => in_array(
+                                                        $get('source'),
+                                                        ['migo', 'api'],
+                                                        true,
+                                                    )),
                                                 Checkbox::make('replace_existing_data')
                                                     ->label('Reemplazar razón social y domicilio si ya tienen datos')
                                                     ->default(false),
@@ -145,6 +151,7 @@ class CompanyForm
                                                 Get $schemaGet,
                                                 Set $schemaSet,
                                                 ApiPeruClient $apiPeruClient,
+                                                MigoApiClient $migoApiClient,
                                                 CompanyCodeGenerator $codeGenerator,
                                             ): void {
                                                 self::authorizeApiQuery();
@@ -153,103 +160,131 @@ class CompanyForm
                                                     ['ruc' => ['required', 'digits:11']],
                                                 )->validate();
 
-                                                if (! self::confirmApiPassword($data['admin_password'] ?? null)) {
-                                                    return;
-                                                }
-
                                                 $ruc = (string) $schemaGet('tax_id');
-                                                session()->forget(self::rucSessionKey($ruc));
-                                                $schemaSet('api_ruc_main_result', null);
-                                                $schemaSet('api_ruc_establishments_result', null);
-                                                $schemaSet('api_ruc_representatives_result', null);
+                                                $replaceExistingData = (bool) ($data['replace_existing_data'] ?? false);
+                                                $source = $data['source'] ?? 'system';
+                                                $lookup = CompanyRucLookup::query()
+                                                    ->where('tax_id', $ruc)
+                                                    ->first();
+                                                $fromCache = $lookup instanceof CompanyRucLookup;
 
-                                                try {
-                                                    $rucData = $apiPeruClient->lookupRuc($ruc);
-                                                } catch (ApiPeruException $exception) {
+                                                if ($source === 'system' && ! $fromCache) {
                                                     Notification::make()
-                                                        ->danger()
-                                                        ->title('No se pudo consultar el RUC')
-                                                        ->body($exception->getMessage())
+                                                        ->warning()
+                                                        ->title('Datos no disponibles')
+                                                        ->body('Este RUC no tiene datos guardados. Selecciona API Perú para consultar el registro.')
                                                         ->send();
 
                                                     return;
                                                 }
 
-                                                $replaceExistingData = (bool) ($data['replace_existing_data'] ?? false);
-                                                $legalName = is_string($rucData['nombre_o_razon_social'] ?? null)
-                                                    ? trim($rucData['nombre_o_razon_social'])
-                                                    : '';
-
                                                 if (
-                                                    $legalName !== ''
-                                                    && (! filled($schemaGet('legal_name')) || $replaceExistingData)
+                                                    in_array($source, ['migo', 'api'], true)
+                                                    && ! self::confirmApiPassword($data['admin_password'] ?? null)
                                                 ) {
-                                                    $entityType = CompanyLegalEntityType::fromLegalName($legalName);
-                                                    $schemaSet('legal_name', CompanyLegalEntityType::withoutSuffix($legalName));
-                                                    $schemaSet('legal_entity_type', $entityType?->value);
-                                                    $schemaSet('company_code', $codeGenerator->baseCode($legalName));
+                                                    return;
                                                 }
 
-                                                $fiscalAddress = $rucData['direccion_completa'] ?? $rucData['direccion'] ?? null;
+                                                if ($source === 'migo' && ! $fromCache) {
+                                                    try {
+                                                        $rucData = $migoApiClient->lookupRuc($ruc);
+                                                    } catch (MigoApiException $exception) {
+                                                        Notification::make()
+                                                            ->danger()
+                                                            ->title('No se pudo consultar el RUC')
+                                                            ->body($exception->getMessage())
+                                                            ->send();
 
-                                                if (
-                                                    is_string($fiscalAddress)
-                                                    && trim($fiscalAddress) !== ''
-                                                    && (! filled($schemaGet('fiscal_address')) || $replaceExistingData)
-                                                ) {
-                                                    $schemaSet('fiscal_address', $fiscalAddress);
+                                                        return;
+                                                    }
+
+                                                    $activitiesError = null;
+
+                                                    try {
+                                                        $activities = $migoApiClient->lookupRucActivities($ruc);
+                                                    } catch (MigoApiException $exception) {
+                                                        $activities = [];
+                                                        $activitiesError = $exception->getMessage();
+                                                    }
+
+                                                    $rucData['actividades_economicas'] = $activities;
+
+                                                    try {
+                                                        $representatives = $migoApiClient->lookupRucRepresentatives($ruc);
+                                                        $representativesError = null;
+                                                    } catch (MigoApiException $exception) {
+                                                        $representatives = [];
+                                                        $representativesError = $exception->getMessage();
+                                                    }
+
+                                                    $lookup = CompanyRucLookup::query()->create([
+                                                        'tax_id' => $ruc,
+                                                        'main_data' => $rucData,
+                                                        'establishments' => [],
+                                                        'representatives' => $representatives,
+                                                        'establishments_error' => null,
+                                                        'representatives_error' => $representativesError,
+                                                        'fetched_at' => now(),
+                                                    ]);
                                                 }
 
-                                                $mainResult = self::formatApiPeruData($rucData);
+                                                if ($source === 'api' && ! $fromCache) {
+                                                    try {
+                                                        $rucData = $apiPeruClient->lookupRuc($ruc);
+                                                    } catch (ApiPeruException $exception) {
+                                                        Notification::make()
+                                                            ->danger()
+                                                            ->title('No se pudo consultar el RUC')
+                                                            ->body($exception->getMessage())
+                                                            ->send();
 
-                                                $establishmentsError = null;
+                                                        return;
+                                                    }
 
-                                                try {
-                                                    $establishments = $apiPeruClient->lookupRucEstablishments($ruc);
-                                                    $establishmentsResult = self::formatApiPeruRecords(
-                                                        $establishments,
-                                                        'Establecimiento',
-                                                        'API Perú no informó establecimientos ni actividades económicas para este RUC.',
-                                                    );
-                                                } catch (ApiPeruException $exception) {
-                                                    $establishmentsError = $exception->getMessage();
-                                                    $establishmentsResult = $establishmentsError;
+                                                    try {
+                                                        $representatives = $apiPeruClient->lookupRucRepresentatives($ruc);
+                                                        $representativesError = null;
+                                                    } catch (ApiPeruException $exception) {
+                                                        $representatives = [];
+                                                        $representativesError = $exception->getMessage();
+                                                    }
+
+                                                    $lookup = CompanyRucLookup::query()->create([
+                                                        'tax_id' => $ruc,
+                                                        'main_data' => $rucData,
+                                                        'establishments' => [],
+                                                        'representatives' => $representatives,
+                                                        'establishments_error' => null,
+                                                        'representatives_error' => $representativesError,
+                                                        'fetched_at' => now(),
+                                                    ]);
                                                 }
 
-                                                $representativesError = null;
+                                                $rucData = $lookup->main_data;
+                                                $representatives = $lookup->representatives;
+                                                $representativesError = $lookup->representatives_error;
 
-                                                try {
-                                                    $representatives = $apiPeruClient->lookupRucRepresentatives($ruc);
-                                                    $representativesResult = self::formatApiPeruRecords(
-                                                        $representatives,
-                                                        'Representante',
-                                                        'API Perú no informó representantes legales para este RUC.',
-                                                    );
-                                                } catch (ApiPeruException $exception) {
-                                                    $representativesError = $exception->getMessage();
-                                                    $representativesResult = $representativesError;
-                                                }
-
-                                                $schemaSet('api_ruc_main_result', $mainResult);
-                                                $schemaSet('api_ruc_establishments_result', $establishmentsResult);
-                                                $schemaSet('api_ruc_representatives_result', $representativesResult);
-                                                self::cacheRucResults(
-                                                    $ruc,
-                                                    $mainResult,
-                                                    $establishmentsResult,
-                                                    $representativesResult,
+                                                self::applyRucDataToForm(
+                                                    $rucData,
+                                                    $representatives,
+                                                    $replaceExistingData,
+                                                    $schemaGet,
+                                                    $schemaSet,
+                                                    $codeGenerator,
                                                 );
 
                                                 $supplementaryErrors = array_filter([
-                                                    $establishmentsError === null ? null : 'actividades/establecimientos',
+                                                    $activitiesError ?? null,
                                                     $representativesError === null ? null : 'representantes legales',
                                                 ]);
 
                                                 $notification = Notification::make()
-                                                    ->title('Ficha RUC consultada')
+                                                    ->title('Datos del RUC cargados')
                                                     ->body($supplementaryErrors === []
-                                                        ? 'Los resultados son solo de consulta y no se guardan automáticamente en la ficha de la empresa.'
-                                                        : 'La ficha principal está disponible. No se pudieron consultar: '.implode(' y ', $supplementaryErrors).'. Revisa el detalle mostrado en el formulario. Los resultados no se guardan automáticamente en la ficha de la empresa.');
+                                                        ? ($fromCache
+                                                            ? 'Los datos del sistema se cargaron sin realizar consultas.'
+                                                            : 'Los datos se guardaron en el sistema.')
+                                                        : 'La ficha principal está disponible. No se pudieron consultar: '.implode(' y ', $supplementaryErrors).'.');
 
                                                 if ($supplementaryErrors === []) {
                                                     $notification->success();
@@ -274,7 +309,7 @@ class CompanyForm
                                     ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
                             ]),
                         TextInput::make('legal_name')
-                            ->label('Razón social')
+                            ->label('Nombre o razón social')
                             ->placeholder('Escribe la razón social de la empresa')
                             ->required()
                             ->maxLength(255)
@@ -364,21 +399,34 @@ class CompanyForm
                                 $set('company_code', $codeGenerator->baseCode($nameWithType));
                             })
                             ->columnSpan(['default' => 'full', 'md' => 1]),
-                        ToggleButtons::make('is_active')
-                            ->label('Estado de la empresa')
-                            ->boolean('Activa', 'De baja')
-                            ->inline()
-                            ->fullWidth()
-                            ->default(true)
-                            ->columnSpan(['default' => 'full', 'md' => 1]),
+                        Grid::make(['default' => 1, 'md' => 2])
+                            ->columnSpanFull()
+                            ->schema([
+                                ToggleButtons::make('is_active')
+                                    ->label('Estado de la empresa')
+                                    ->boolean('Activa', 'De baja')
+                                    ->inline()
+                                    ->fullWidth()
+                                    ->default(true),
+                                TextInput::make('sunat_ubigeo')
+                                    ->label('Ubigeo SUNAT'),
+                            ]),
+                        Grid::make(['default' => 1, 'md' => 2])
+                            ->columnSpanFull()
+                            ->schema([
+                                TextInput::make('registry_status')
+                                    ->label('Estado del contribuyente'),
+                                TextInput::make('tax_condition')
+                                    ->label('Condición del contribuyente'),
+                            ]),
                     ]),
                 Section::make('Domicilio y contacto')
                     ->icon(Heroicon::OutlinedMapPin)
                     ->columns(1)
                     ->schema([
                         Textarea::make('fiscal_address')
-                            ->label('Domicilio fiscal')
-                            ->placeholder('Dirección registrada para fines fiscales')
+                            ->label('Dirección completa')
+                            ->placeholder('Dirección registrada en SUNAT')
                             ->rows(2)
                             ->extraInputAttributes(self::uppercaseInputAttributes())
                             ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
@@ -407,38 +455,50 @@ class CompanyForm
                     ->default(null),
                 Hidden::make('secondary_color')
                     ->default(null),
-                Section::make('Personal y responsables')
+                Section::make('Representantes y responsables')
                     ->icon(Heroicon::OutlinedUserGroup)
                     ->columnSpanFull()
                     ->columns(['default' => 1, 'md' => 2])
                     ->schema([
-                        Grid::make(['default' => 1, 'md' => 3])
+                        Grid::make(['default' => 1, 'md' => 5])
                             ->columnSpanFull()
                             ->extraAttributes([
-                                'class' => 'company-form__responsibility-row',
+                                'class' => 'company-form__representatives-group',
                             ])
                             ->schema([
-                                TextInput::make('general_manager')
-                                    ->label('Gerente general')
-                                    ->placeholder('Ingresa el nombre del gerente general')
-                                    ->maxLength(255)
-                                    ->nullable()
-                                    ->extraInputAttributes(self::uppercaseInputAttributes())
-                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
-                                TextInput::make('general_manager_title')
-                                    ->label('Cargo')
-                                    ->placeholder('Ingresa el cargo')
-                                    ->maxLength(255)
-                                    ->nullable()
-                                    ->extraInputAttributes(self::uppercaseInputAttributes())
-                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
+                                Repeater::make('ruc_representatives')
+                                    ->label('Representantes legales')
+                                    ->schema([
+                                        TextInput::make('numero_de_documento')
+                                            ->label('DNI')
+                                            ->columnSpan(1),
+                                        TextInput::make('nombre')
+                                            ->label('Nombre')
+                                            ->columnSpan(1),
+                                        TextInput::make('cargo')
+                                            ->label('Cargo')
+                                            ->columnSpan(1),
+                                        DatePicker::make('fecha_desde')
+                                            ->label('Vigente desde')
+                                            ->columnSpan(1),
+                                    ])
+                                    ->columns(4)
+                                    ->addable(false)
+                                    ->deletable(false)
+                                    ->reorderable(false)
+                                    ->visible(fn (Get $get): bool => filled($get('ruc_representatives')))
+                                    ->extraAttributes([
+                                        'class' => 'company-form__sunat-repeater company-form__representatives-repeater',
+                                    ])
+                                    ->columnSpan(4),
                                 TextInput::make('employee_count')
                                     ->label('Número de trabajadores')
                                     ->placeholder('Ingresa la cantidad de trabajadores')
                                     ->numeric()
                                     ->integer()
                                     ->minValue(0)
-                                    ->nullable(),
+                                    ->nullable()
+                                    ->columnSpan(1),
                             ]),
                         Grid::make(['default' => 1, 'md' => 3])
                             ->columnSpanFull()
@@ -446,13 +506,6 @@ class CompanyForm
                                 'class' => 'company-form__responsibility-row',
                             ])
                             ->schema([
-                                TextInput::make('sales_contact')
-                                    ->label('Encargado de ventas')
-                                    ->placeholder('Nombre del encargado')
-                                    ->maxLength(255)
-                                    ->default(null)
-                                    ->extraInputAttributes(self::uppercaseInputAttributes())
-                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
                                 TextInput::make('sales_contact_dni')
                                     ->label('DNI')
                                     ->placeholder('Ingresa los 8 dígitos')
@@ -463,6 +516,13 @@ class CompanyForm
                                     ->validationMessages([
                                         'regex' => 'El DNI del encargado de ventas debe tener exactamente 8 dígitos.',
                                     ]),
+                                TextInput::make('sales_contact')
+                                    ->label('Encargado de ventas')
+                                    ->placeholder('Nombre del encargado')
+                                    ->maxLength(255)
+                                    ->default(null)
+                                    ->extraInputAttributes(self::uppercaseInputAttributes())
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
                                 DatePicker::make('sales_contact_hired_at')
                                     ->label('Fecha de ingreso')
                                     ->nullable(),
@@ -473,13 +533,6 @@ class CompanyForm
                                 'class' => 'company-form__responsibility-row',
                             ])
                             ->schema([
-                                TextInput::make('warehouse_contact')
-                                    ->label('Encargado del almacén')
-                                    ->placeholder('Ingresa el nombre del encargado')
-                                    ->maxLength(255)
-                                    ->nullable()
-                                    ->extraInputAttributes(self::uppercaseInputAttributes())
-                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
                                 TextInput::make('warehouse_contact_dni')
                                     ->label('DNI')
                                     ->placeholder('Ingresa los 8 dígitos')
@@ -490,6 +543,13 @@ class CompanyForm
                                     ->validationMessages([
                                         'regex' => 'El DNI del encargado del almacén debe tener exactamente 8 dígitos.',
                                     ]),
+                                TextInput::make('warehouse_contact')
+                                    ->label('Encargado del almacén')
+                                    ->placeholder('Ingresa el nombre del encargado')
+                                    ->maxLength(255)
+                                    ->nullable()
+                                    ->extraInputAttributes(self::uppercaseInputAttributes())
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
                                 DatePicker::make('warehouse_contact_hired_at')
                                     ->label('Fecha de ingreso')
                                     ->nullable(),
@@ -500,13 +560,6 @@ class CompanyForm
                                 'class' => 'company-form__responsibility-row',
                             ])
                             ->schema([
-                                TextInput::make('warehouse_manager')
-                                    ->label('Jefe de almacén')
-                                    ->placeholder('Ingresa el nombre del jefe')
-                                    ->maxLength(255)
-                                    ->nullable()
-                                    ->extraInputAttributes(self::uppercaseInputAttributes())
-                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
                                 TextInput::make('warehouse_manager_dni')
                                     ->label('DNI')
                                     ->placeholder('Ingresa los 8 dígitos')
@@ -517,6 +570,13 @@ class CompanyForm
                                     ->validationMessages([
                                         'regex' => 'El DNI del jefe de almacén debe tener exactamente 8 dígitos.',
                                     ]),
+                                TextInput::make('warehouse_manager')
+                                    ->label('Jefe de almacén')
+                                    ->placeholder('Ingresa el nombre del jefe')
+                                    ->maxLength(255)
+                                    ->nullable()
+                                    ->extraInputAttributes(self::uppercaseInputAttributes())
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
                                 DatePicker::make('warehouse_manager_hired_at')
                                     ->label('Fecha de ingreso')
                                     ->nullable(),
@@ -527,80 +587,88 @@ class CompanyForm
                     ->columnSpanFull()
                     ->columns(['default' => 1, 'md' => 2])
                     ->schema([
-                        Select::make('activity_number')
-                            ->label('Actividad')
-                            ->options(self::activityOptions())
-                            ->placeholder('Selecciona el número de actividad')
-                            ->multiple()
-                            ->searchable()
-                            ->live()
-                            ->nullable()
-                            ->stateCast(new ActivityNumbersStateCast)
-                            ->dehydrateStateUsing(fn (mixed $state): ?string => self::serializeActivityNumbers($state))
-                            ->afterStateUpdated(function (mixed $state, Set $set): void {
-                                $set('activity_detail', self::activityDetail($state));
-                            }),
-                        DatePicker::make('invoice_start_date')
-                            ->label('Fecha de inicio de facturación')
-                            ->nullable()
-                            ->columnSpan(['default' => 'full', 'md' => 1]),
-                        Textarea::make('activity_detail')
-                            ->label('Detalle de la actividad')
-                            ->rows(2)
-                            ->autosize()
-                            ->nullable()
-                            ->disabled()
-                            ->saved()
-                            ->extraAttributes(['class' => 'company-form__read-only-field'])
-                            ->extraInputAttributes(['class' => 'company-form__read-only-input'])
-                            ->afterStateHydrated(function (mixed $state, Get $get, Set $set): void {
-                                $set('activity_detail', self::activityDetail($get('activity_number')));
-                            })
-                            ->dehydrateStateUsing(fn (mixed $state, Get $get): ?string => self::activityDetail($get('activity_number'))),
-                        Textarea::make('observation')
-                            ->label('Observación')
-                            ->placeholder('Añade una observación')
-                            ->rows(3)
-                            ->nullable()
-                            ->extraInputAttributes(self::uppercaseInputAttributes())
-                            ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
-                    ]),
-                Section::make('Resultado de consulta RUC')
-                    ->icon(Heroicon::OutlinedMagnifyingGlass)
-                    ->columnSpanFull()
-                    ->columns(2)
-                    ->visible(fn (Get $get): bool => filled($get('api_ruc_main_result'))
-                        || filled($get('api_ruc_establishments_result'))
-                        || filled($get('api_ruc_representatives_result')))
-                    ->schema([
-                        Textarea::make('api_ruc_main_result')
-                            ->label('Datos principales SUNAT')
-                            ->rows(8)
-                            ->disabled()
-                            ->dehydrated(false)
-                            ->afterStateHydrated(function (mixed $state, Get $get, Set $set): void {
-                                self::restoreRucResult($get('tax_id'), 'api_ruc_main_result', $state, $set);
-                            })
-                            ->visible(fn (Get $get): bool => filled($get('api_ruc_main_result')))
+                        Placeholder::make('company_activity_heading')
+                            ->hiddenLabel()
+                            ->content('Actividad de la empresa')
+                            ->extraAttributes(['class' => 'company-form__subheading'])
                             ->columnSpanFull(),
-                        Textarea::make('api_ruc_establishments_result')
-                            ->label('Actividades económicas y establecimientos')
-                            ->rows(6)
-                            ->disabled()
-                            ->dehydrated(false)
-                            ->afterStateHydrated(function (mixed $state, Get $get, Set $set): void {
-                                self::restoreRucResult($get('tax_id'), 'api_ruc_establishments_result', $state, $set);
-                            })
-                            ->visible(fn (Get $get): bool => filled($get('api_ruc_establishments_result'))),
-                        Textarea::make('api_ruc_representatives_result')
-                            ->label('Representantes legales')
-                            ->rows(6)
-                            ->disabled()
-                            ->dehydrated(false)
-                            ->afterStateHydrated(function (mixed $state, Get $get, Set $set): void {
-                                self::restoreRucResult($get('tax_id'), 'api_ruc_representatives_result', $state, $set);
-                            })
-                            ->visible(fn (Get $get): bool => filled($get('api_ruc_representatives_result'))),
+                        Grid::make(['default' => 1, 'md' => 3])
+                            ->columnSpanFull()
+                            ->schema([
+                                Select::make('primary_activity_number')
+                                    ->label('Actividad principal')
+                                    ->options(self::activityOptions())
+                                    ->placeholder('Selecciona la actividad principal')
+                                    ->searchable()
+                                    ->live()
+                                    ->nullable()
+                                    ->extraAttributes(['class' => 'company-form__primary-activity'])
+                                    ->afterStateUpdated(function (?string $state, Set $set, Get $get): void {
+                                        $secondaryNumbers = array_values(array_filter(
+                                            self::activityNumbers($get('activity_number')),
+                                            fn (string $number): bool => $number !== $state,
+                                        ));
+
+                                        $set('activity_number', $secondaryNumbers);
+                                        $set('activity_detail', self::activityDetail($secondaryNumbers, $state));
+                                    }),
+                                Select::make('activity_number')
+                                    ->label('Actividades secundarias')
+                                    ->options(fn (Get $get): array => array_diff_key(
+                                        self::activityOptions(),
+                                        array_flip(array_filter([$get('primary_activity_number')])),
+                                    ))
+                                    ->placeholder('Selecciona las actividades secundarias')
+                                    ->multiple()
+                                    ->searchable()
+                                    ->live()
+                                    ->nullable()
+                                    ->extraAttributes(['class' => 'company-form__secondary-activity'])
+                                    ->stateCast(new ActivityNumbersStateCast)
+                                    ->dehydrateStateUsing(fn (mixed $state): ?string => self::serializeActivityNumbers($state))
+                                    ->afterStateHydrated(function (mixed $state, Get $get, Set $set): void {
+                                        if (filled($get('primary_activity_number'))) {
+                                            return;
+                                        }
+
+                                        $activityNumbers = self::activityNumbers($state);
+
+                                        if ($activityNumbers === []) {
+                                            return;
+                                        }
+
+                                        $primaryActivityNumber = array_shift($activityNumbers);
+                                        $set('primary_activity_number', $primaryActivityNumber);
+                                        $set('activity_number', $activityNumbers);
+
+                                        if (! filled($get('activity_detail'))) {
+                                            $set('activity_detail', self::activityDetail($activityNumbers, $primaryActivityNumber));
+                                        }
+                                    })
+                                    ->afterStateUpdated(function (mixed $state, Set $set, Get $get): void {
+                                        $set('activity_detail', self::activityDetail($state, $get('primary_activity_number')));
+                                    }),
+                                DatePicker::make('invoice_start_date')
+                                    ->label('Fecha de inicio de facturación')
+                                    ->nullable(),
+                            ]),
+                        Grid::make(['default' => 1, 'md' => 2])
+                            ->columnSpanFull()
+                            ->schema([
+                                Textarea::make('activity_detail')
+                                    ->label('Detalle de la actividad')
+                                    ->rows(2)
+                                    ->autosize()
+                                    ->nullable()
+                                    ->extraAttributes(['class' => 'company-form__activity-detail']),
+                                Textarea::make('observation')
+                                    ->label('Observación')
+                                    ->placeholder('Añade una observación')
+                                    ->rows(3)
+                                    ->nullable()
+                                    ->extraInputAttributes(self::uppercaseInputAttributes())
+                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
+                            ]),
                     ]),
             ]);
     }
@@ -728,9 +796,9 @@ class CompanyForm
         return CompanyActivityCatalog::serialize($activityNumbers);
     }
 
-    private static function activityDetail(mixed $activityNumber): ?string
+    private static function activityDetail(mixed $activityNumber, mixed $primaryActivityNumber = null): ?string
     {
-        return CompanyActivityCatalog::detail($activityNumber);
+        return CompanyActivityCatalog::detail($activityNumber, $primaryActivityNumber);
     }
 
     private static function canManageSensitiveData(): bool
@@ -745,6 +813,180 @@ class CompanyForm
         if (! self::canQueryApi()) {
             throw new AuthorizationException;
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $rucData
+     * @param  list<array<string, mixed>>  $representatives
+     */
+    private static function applyRucDataToForm(
+        array $rucData,
+        array $representatives,
+        bool $replaceExistingData,
+        Get $get,
+        Set $set,
+        CompanyCodeGenerator $codeGenerator,
+    ): void {
+        $legalName = is_string($rucData['nombre_o_razon_social'] ?? null)
+            ? trim($rucData['nombre_o_razon_social'])
+            : '';
+
+        if ($legalName !== '' && (! filled($get('legal_name')) || $replaceExistingData)) {
+            $entityType = CompanyLegalEntityType::fromLegalName($legalName);
+            $set('legal_name', CompanyLegalEntityType::withoutSuffix($legalName));
+            $set('legal_entity_type', $entityType?->value);
+            $set('company_code', $codeGenerator->baseCode($legalName));
+        }
+
+        $fiscalAddress = $rucData['direccion_completa'] ?? $rucData['direccion'] ?? null;
+
+        if (
+            is_string($fiscalAddress)
+            && trim($fiscalAddress) !== ''
+            && (! filled($get('fiscal_address')) || $replaceExistingData)
+        ) {
+            $set('fiscal_address', $fiscalAddress);
+        }
+
+        $registryStatus = $rucData['estado'] ?? null;
+
+        if (is_string($registryStatus) && trim($registryStatus) !== '') {
+            $set('registry_status', Str::upper(Str::squish($registryStatus)));
+            $set('is_active', Str::upper(Str::squish($registryStatus)) === 'ACTIVO');
+        }
+
+        $taxCondition = $rucData['condicion'] ?? null;
+
+        if (is_string($taxCondition) && trim($taxCondition) !== '') {
+            $set('tax_condition', Str::upper(Str::squish($taxCondition)));
+        }
+
+        $sunatUbigeo = $rucData['ubigeo_sunat'] ?? null;
+        $sunatUbigeo13 = $rucData['ubigeo'] ?? null;
+        $isGoodTaxpayer = $rucData['es_buen_contribuyente'] ?? null;
+
+        if (is_string($sunatUbigeo) && trim($sunatUbigeo) !== '') {
+            $set('sunat_ubigeo', Str::squish($sunatUbigeo));
+        }
+
+        if (is_string($sunatUbigeo13) && trim($sunatUbigeo13) !== '') {
+            $set('sunat_ubigeo_13', Str::squish($sunatUbigeo13));
+        }
+
+        if (is_string($isGoodTaxpayer) && trim($isGoodTaxpayer) !== '') {
+            $set('is_good_taxpayer', Str::upper(Str::squish($isGoodTaxpayer)));
+        }
+
+        $activities = $rucData['actividades_economicas'] ?? null;
+        $employeeCount = is_array($activities)
+            ? ($activities['numero_trabajadores'] ?? null)
+            : null;
+
+        if (
+            is_numeric($employeeCount)
+            && (int) $employeeCount >= 0
+            && (! filled($get('employee_count')) || $replaceExistingData)
+        ) {
+            $set('employee_count', (int) $employeeCount);
+        }
+
+        $normalizedRepresentatives = self::normalizeRepresentatives($representatives);
+
+        $set('ruc_representatives', $normalizedRepresentatives);
+
+        $activityDescriptions = self::activityDescriptions($rucData);
+        $activityNumbers = CompanyActivityCatalog::numbersForDescriptions($activityDescriptions);
+
+        if (
+            $activityNumbers !== []
+            && (! filled($get('primary_activity_number')) || $replaceExistingData)
+        ) {
+            $primaryActivityNumber = array_shift($activityNumbers);
+            $set('primary_activity_number', $primaryActivityNumber);
+            $set('activity_number', $activityNumbers);
+            $set('activity_detail', CompanyActivityCatalog::detail($activityNumbers, $primaryActivityNumber));
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $rucData
+     * @return list<string>
+     */
+    private static function activityDescriptions(array $rucData): array
+    {
+        $activities = $rucData['actividades_economicas'] ?? [];
+
+        if (is_array($activities)) {
+            $descriptions = [
+                $activities['actividad_economica_rev4_principal'] ?? null,
+                $activities['actividad_economica_rev3_principal'] ?? null,
+                $activities['actividad_economica_rev3_secundaria'] ?? null,
+            ];
+            $descriptions = array_values(array_unique(array_filter(
+                $descriptions,
+                fn (mixed $description): bool => is_string($description)
+                    && trim($description) !== ''
+                    && trim($description) !== '-',
+            )));
+
+            if ($descriptions !== []) {
+                return $descriptions;
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $representatives
+     * @return list<array<string, ?string>>
+     */
+    private static function normalizeRepresentatives(array $representatives): array
+    {
+        return array_map(
+            fn (array $representative): array => [
+                'tipo_de_documento' => self::normalizeSunatText($representative['tipo_de_documento'] ?? null),
+                'numero_de_documento' => self::normalizeSunatText($representative['numero_de_documento'] ?? null),
+                'nombre' => self::normalizeSunatText($representative['nombre'] ?? null),
+                'cargo' => self::normalizeSunatText($representative['cargo'] ?? null),
+                'fecha_desde' => self::normalizeSunatDate($representative['fecha_desde'] ?? null),
+            ],
+            $representatives,
+        );
+    }
+
+    private static function normalizeSunatText(mixed $value): ?string
+    {
+        if (! is_scalar($value)) {
+            return null;
+        }
+
+        $text = trim((string) $value);
+
+        return $text === '' ? null : Str::upper(Str::squish($text));
+    }
+
+    private static function normalizeSunatDate(mixed $value): ?string
+    {
+        $text = self::normalizeSunatText($value);
+
+        if ($text === null) {
+            return null;
+        }
+
+        foreach (['!d/m/Y', '!Y-m-d'] as $format) {
+            $date = \DateTimeImmutable::createFromFormat($format, $text);
+            $errors = \DateTimeImmutable::getLastErrors();
+
+            if (
+                $date instanceof \DateTimeImmutable
+                && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
+            ) {
+                return $date->format('Y-m-d');
+            }
+        }
+
+        return $text;
     }
 
     private static function confirmApiPassword(mixed $password): bool
@@ -770,101 +1012,32 @@ class CompanyForm
         return true;
     }
 
-    private static function cacheRucResults(
-        string $ruc,
-        string $mainResult,
-        string $establishmentsResult,
-        string $representativesResult,
+    private static function restoreRucData(
+        mixed $ruc,
+        Get $get,
+        Set $set,
+        CompanyCodeGenerator $codeGenerator,
     ): void {
-        session()->put(self::rucSessionKey($ruc), [
-            'api_ruc_main_result' => $mainResult,
-            'api_ruc_establishments_result' => $establishmentsResult,
-            'api_ruc_representatives_result' => $representativesResult,
-        ]);
-    }
-
-    private static function restoreRucResult(mixed $ruc, string $fieldName, mixed $state, Set $set): void
-    {
-        if (filled($state) || ! self::canQueryApi() || ! is_string($ruc) || preg_match('/\A[0-9]{11}\z/', $ruc) !== 1) {
+        if (! is_string($ruc) || preg_match('/\A[0-9]{11}\z/', $ruc) !== 1) {
             return;
         }
 
-        $cachedResult = session()->get(self::rucSessionKey($ruc));
-        $value = is_array($cachedResult) ? ($cachedResult[$fieldName] ?? null) : null;
+        $lookup = CompanyRucLookup::query()
+            ->where('tax_id', $ruc)
+            ->first();
 
-        if (is_string($value) && $value !== '') {
-            $set($fieldName, $value);
-        }
-    }
-
-    private static function rucSessionKey(string $ruc): string
-    {
-        $user = Filament::auth()->user();
-
-        if (! $user instanceof User) {
-            throw new AuthorizationException;
+        if (! $lookup instanceof CompanyRucLookup) {
+            return;
         }
 
-        return "api-peru.ruc.{$user->getKey()}.{$ruc}";
-    }
-
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private static function formatApiPeruData(array $data): string
-    {
-        $lines = [];
-
-        foreach ($data as $key => $value) {
-            if (! is_string($key)) {
-                continue;
-            }
-
-            $label = self::API_FIELD_LABELS[$key] ?? Str::headline($key);
-            $lines[] = "{$label}: ".self::formatApiPeruValue($value);
-        }
-
-        return implode("\n", $lines);
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $records
-     */
-    private static function formatApiPeruRecords(array $records, string $label, string $emptyMessage): string
-    {
-        if ($records === []) {
-            return $emptyMessage;
-        }
-
-        $formattedRecords = [];
-
-        foreach ($records as $index => $record) {
-            $formattedRecords[] = $label.' '.($index + 1)."\n".self::formatApiPeruData($record);
-        }
-
-        return implode("\n\n", $formattedRecords);
-    }
-
-    private static function formatApiPeruValue(mixed $value): string
-    {
-        if (is_bool($value)) {
-            return $value ? 'Sí' : 'No';
-        }
-
-        if (is_array($value)) {
-            $values = array_map(self::formatApiPeruValue(...), $value);
-            $values = array_values(array_filter($values, fn (string $item): bool => $item !== 'No disponible'));
-
-            return $values === [] ? 'No disponible' : implode(' · ', $values);
-        }
-
-        if (! is_scalar($value)) {
-            return 'No disponible';
-        }
-
-        $formattedValue = trim((string) $value);
-
-        return $formattedValue !== '' ? $formattedValue : 'No disponible';
+        self::applyRucDataToForm(
+            $lookup->main_data,
+            $lookup->representatives,
+            false,
+            $get,
+            $set,
+            $codeGenerator,
+        );
     }
 
     /**

@@ -97,7 +97,7 @@ class CompanyResourceTest extends TestCase
         foreach ([
             'Datos de la empresa',
             'Domicilio y contacto',
-            'Personal y responsables',
+            'Representantes y responsables',
             'Actividad y facturación',
         ] as $sectionTitle) {
             $editResponse->assertSeeText($sectionTitle);
@@ -122,6 +122,8 @@ class CompanyResourceTest extends TestCase
             ->assertActionExists('create');
 
         Livewire::test(EditCompany::class, ['record' => $company->getKey()])
+            ->assertActionExists('save')
+            ->assertActionExists('cancel')
             ->assertActionExists(
                 'visualIdentity',
                 fn (Action $action): bool => ! $action->isModalAutofocused()
@@ -158,6 +160,8 @@ class CompanyResourceTest extends TestCase
         ]);
 
         Livewire::test(CreateCompany::class)
+            ->assertActionExists('create')
+            ->assertActionExists('cancel')
             ->assertActionExists('visualIdentity')
             ->callAction('visualIdentity', [
                 'primary_color' => '#a1b2c3',
@@ -182,8 +186,8 @@ class CompanyResourceTest extends TestCase
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
         $activityDetail = implode("\n", [
-            '4663 — VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN',
-            '4659 — VENTA AL POR MAYOR DE OTROS TIPOS DE MAQUINARIA Y EQUIPO',
+            '4663 — VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN (PRINCIPAL)',
+            '4659 — VENTA AL POR MAYOR DE OTROS TIPOS DE MAQUINARIA Y EQUIPO (SECUNDARIA)',
         ]);
 
         Livewire::test(CreateCompany::class)
@@ -215,13 +219,27 @@ class CompanyResourceTest extends TestCase
                 ],
             )
             ->assertFormFieldDisabled('company_code')
-            ->assertFormFieldDisabled('activity_detail')
-            ->assertFormFieldDisabled('api_ruc_main_result')
-            ->assertFormFieldDisabled('api_ruc_establishments_result')
-            ->assertFormFieldDisabled('api_ruc_representatives_result')
-            ->assertFormFieldDoesNotExist('registry_status')
+            ->assertFormFieldEnabled('registry_status')
+            ->assertFormFieldEnabled('tax_condition')
+            ->assertFormFieldEnabled('sunat_ubigeo')
+            ->assertFormFieldEnabled('primary_activity_number')
+            ->assertFormFieldEnabled('activity_number')
+            ->assertFormFieldEnabled('activity_detail')
+            ->assertFormFieldEnabled('ruc_representatives')
+            ->assertFormFieldExists('registry_status')
+            ->assertFormFieldExists('tax_condition')
+            ->assertFormFieldExists('sunat_ubigeo')
+            ->assertFormFieldExists('ruc_representatives')
+            ->assertFormFieldDoesNotExist('sunat_ubigeo_13')
+            ->assertFormFieldDoesNotExist('is_good_taxpayer')
             ->assertFormFieldDoesNotExist('business_activity')
             ->assertFormFieldDoesNotExist('provisional_branch')
+            ->assertFormFieldDoesNotExist('ruc_establishments')
+            ->assertFormFieldDoesNotExist('general_manager')
+            ->assertFormFieldDoesNotExist('general_manager_title')
+            ->assertFormFieldDoesNotExist('api_ruc_main_result')
+            ->assertFormFieldDoesNotExist('api_ruc_establishments_result')
+            ->assertFormFieldDoesNotExist('api_ruc_representatives_result')
             ->assertFormFieldDoesNotExist('email_password')
             ->fillForm([
                 'legal_name' => 'Empresa de registro completo',
@@ -234,12 +252,11 @@ class CompanyResourceTest extends TestCase
                 'warehouse_manager' => 'JEFE DE ALMACÉN',
                 'warehouse_manager_dni' => '34567890',
                 'warehouse_manager_hired_at' => '2024-03-17',
-                'general_manager' => 'GERENTE GENERAL',
-                'general_manager_title' => 'GERENCIA GENERAL',
                 'invoice_start_date' => '2024-04-18',
                 'observation' => 'OBSERVACIÓN DE PRUEBA',
             ])
-            ->set('data.activity_number', ['4663', '4659'])
+            ->set('data.primary_activity_number', '4663')
+            ->set('data.activity_number', ['4659'])
             ->assertSet('data.activity_detail', $activityDetail)
             ->set('data.activity_detail', 'DETALLE MODIFICADO')
             ->call('create')
@@ -258,10 +275,9 @@ class CompanyResourceTest extends TestCase
             'warehouse_contact_dni' => '23456789',
             'warehouse_manager' => 'JEFE DE ALMACÉN',
             'warehouse_manager_dni' => '34567890',
-            'general_manager' => 'GERENTE GENERAL',
-            'general_manager_title' => 'GERENCIA GENERAL',
-            'activity_number' => '4663,4659',
-            'activity_detail' => $activityDetail,
+            'primary_activity_number' => '4663',
+            'activity_number' => '4659',
+            'activity_detail' => 'DETALLE MODIFICADO',
             'observation' => 'OBSERVACIÓN DE PRUEBA',
         ]);
         $this->assertSame('2024-01-15', $company->sales_contact_hired_at->toDateString());
@@ -271,15 +287,15 @@ class CompanyResourceTest extends TestCase
 
         Livewire::test(EditCompany::class, ['record' => $company->getKey()])
             ->assertFormFieldDisabled('company_code')
-            ->assertFormFieldDisabled('activity_detail')
-            ->assertSet('data.activity_number', ['4663', '4659'])
-            ->assertSet('data.activity_detail', $activityDetail)
+            ->assertSet('data.primary_activity_number', '4663')
+            ->assertSet('data.activity_number', ['4659'])
+            ->assertSet('data.activity_detail', 'DETALLE MODIFICADO')
             ->fillForm(['employee_count' => 29])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $this->assertSame(29, $company->fresh()->employee_count);
-        $this->assertSame($activityDetail, $company->fresh()->activity_detail);
+        $this->assertSame('DETALLE MODIFICADO', $company->fresh()->activity_detail);
 
         $singleActivityCompany = Company::query()->create([
             'legal_name' => 'Empresa con actividad anterior',
@@ -287,10 +303,11 @@ class CompanyResourceTest extends TestCase
         ]);
 
         Livewire::test(EditCompany::class, ['record' => $singleActivityCompany->getKey()])
-            ->assertSet('data.activity_number', ['4663'])
+            ->assertSet('data.primary_activity_number', '4663')
+            ->assertSet('data.activity_number', [])
             ->assertSet(
                 'data.activity_detail',
-                '4663 — VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN',
+                '4663 — VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN (PRINCIPAL)',
             );
     }
 
@@ -545,11 +562,18 @@ class CompanyResourceTest extends TestCase
             'warehouse_manager' => 'JEFE DE ALMACÉN',
             'warehouse_manager_dni' => '34567890',
             'warehouse_manager_hired_at' => '2024-03-17',
-            'general_manager' => 'GERENTE GENERAL',
-            'general_manager_title' => 'GERENCIA GENERAL',
+            'ruc_representatives' => [
+                [
+                    'numero_de_documento' => '48383654',
+                    'nombre' => 'PEREZ VALVERDE VICTOR HUMBERTO',
+                    'cargo' => 'GERENTE GENERAL',
+                    'fecha_desde' => '2020-09-30',
+                ],
+            ],
             'invoice_start_date' => '2024-04-18',
-            'activity_number' => '4663',
-            'activity_detail' => '4663 — VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN',
+            'primary_activity_number' => '4663',
+            'activity_number' => null,
+            'activity_detail' => '4663 — VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN (PRINCIPAL)',
             'observation' => 'OBSERVACIÓN DE PRUEBA',
             'email_password' => 'not-shown-in-company-details',
             'primary_color' => '#123456',
@@ -573,11 +597,13 @@ class CompanyResourceTest extends TestCase
             ->assertOk()
             ->assertSeeText('Datos de la empresa')
             ->assertSeeText('Identidad visual y cotización')
-            ->assertSeeText('Personal y responsables')
+            ->assertSeeText('Representantes y responsables')
             ->assertSeeText('Actividad y facturación')
             ->assertDontSeeText('Estado registral')
             ->assertSeeText('12')
             ->assertSeeText('4663')
+            ->assertSeeText('48383654')
+            ->assertSeeText('PEREZ VALVERDE VICTOR HUMBERTO')
             ->assertSeeText('12345678')
             ->assertSeeText('ENCARGADO DE ALMACÉN')
             ->assertSeeText('18/04/2024')

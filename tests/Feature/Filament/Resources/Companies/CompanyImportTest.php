@@ -214,10 +214,11 @@ class CompanyImportTest extends TestCase
         $this->assertSame('34567890', $importedCompany->warehouse_manager_dni);
         $this->assertSame('2024-03-17', $importedCompany->warehouse_manager_hired_at->format('Y-m-d'));
         $this->assertSame('2024-04-18', $importedCompany->invoice_start_date->format('Y-m-d'));
-        $this->assertSame('4663,4659', $importedCompany->activity_number);
+        $this->assertSame('4663', $importedCompany->primary_activity_number);
+        $this->assertSame('4659', $importedCompany->activity_number);
         $this->assertSame(
-            "4663 — VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN\n".
-            '4659 — VENTA AL POR MAYOR DE OTROS TIPOS DE MAQUINARIA Y EQUIPO',
+            "4663 — VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN (PRINCIPAL)\n".
+            '4659 — VENTA AL POR MAYOR DE OTROS TIPOS DE MAQUINARIA Y EQUIPO (SECUNDARIA)',
             $importedCompany->activity_detail,
         );
         $this->assertSame('OBSERVACIÓN IMPORTADA', $importedCompany->observation);
