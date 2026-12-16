@@ -32,7 +32,9 @@ class CreateCompanyTest extends TestCase
 
         Livewire::test(CreateCompany::class)
             ->fillForm(['legal_name' => 'Industrias Guerra'])
-            ->set('data.logo_path', $this->createLogoUpload())
+            ->callAction('visualIdentity', data: [
+                'logo_path' => $this->createLogoUpload(),
+            ])
             ->call('create')
             ->assertHasNoFormErrors()
             ->assertRedirect(CompanyResource::getUrl('index'));
@@ -56,10 +58,12 @@ class CreateCompanyTest extends TestCase
         Filament::setCurrentPanel('administracion');
 
         Livewire::test(CreateCompany::class)
-            ->fillForm([
-                'legal_name' => 'Empresa con colores manuales',
+            ->callAction('visualIdentity', data: [
                 'primary_color' => '#123456',
                 'secondary_color' => '#ABCDEF',
+            ])
+            ->fillForm([
+                'legal_name' => 'Empresa con colores manuales',
             ])
             ->call('create')
             ->assertHasNoFormErrors()
@@ -203,12 +207,11 @@ class CreateCompanyTest extends TestCase
         Filament::setCurrentPanel('administracion');
 
         Livewire::test(CreateCompany::class)
-            ->fillForm([
-                'legal_name' => 'Empresa con color inválido',
+            ->fillForm(['legal_name' => 'Empresa con color inválido'])
+            ->callAction('visualIdentity', data: [
                 'primary_color' => '#12G456',
                 'secondary_color' => '#123456',
             ])
-            ->call('create')
             ->assertHasFormErrors(['primary_color' => 'regex']);
 
         $this->assertDatabaseMissing('companies', [
@@ -226,7 +229,6 @@ class CreateCompanyTest extends TestCase
         ob_start();
         imagepng($image);
         $imageContents = ob_get_clean();
-        imagedestroy($image);
 
         return UploadedFile::fake()->createWithContent('logo.png', (string) $imageContents);
     }

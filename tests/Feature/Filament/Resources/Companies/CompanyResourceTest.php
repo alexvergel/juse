@@ -16,6 +16,7 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -56,7 +57,26 @@ class CompanyResourceTest extends TestCase
         $this->get(CompanyResource::getUrl('view', ['record' => $company]))
             ->assertOk()
             ->assertSee('fi-page-heading-icon', false)
-            ->assertSeeText('Consulta el detalle y los datos relacionados del registro.');
+            ->assertSeeText('Empresa de encabezados')
+            ->assertSeeText('Ficha de empresa: datos tributarios, contactos y operación.');
+    }
+
+    public function test_create_and_edit_header_buttons_submit_their_form(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $company = Company::query()->create(['legal_name' => 'Empresa para editar']);
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        $this->get(CompanyResource::getUrl('create'))
+            ->assertOk()
+            ->assertSee('form="form"', false);
+
+        $this->get(CompanyResource::getUrl('edit', ['record' => $company]))
+            ->assertOk()
+            ->assertSee('form="form"', false);
     }
 
     public function test_company_forms_omit_field_help_and_section_description_texts(): void
@@ -229,6 +249,18 @@ class CompanyResourceTest extends TestCase
             ->assertFormFieldExists('registry_status')
             ->assertFormFieldExists('tax_condition')
             ->assertFormFieldExists('sunat_ubigeo')
+            ->assertFormFieldExists(
+                'registry_status',
+                fn (TextInput $field): bool => $field->getPlaceholder() === 'Ingresa el estado del contribuyente',
+            )
+            ->assertFormFieldExists(
+                'tax_condition',
+                fn (TextInput $field): bool => $field->getPlaceholder() === 'Ingresa la condición del contribuyente',
+            )
+            ->assertFormFieldExists(
+                'sunat_ubigeo',
+                fn (TextInput $field): bool => $field->getPlaceholder() === 'Código de ubigeo',
+            )
             ->assertFormFieldExists('ruc_representatives')
             ->assertFormFieldDoesNotExist('sunat_ubigeo_13')
             ->assertFormFieldDoesNotExist('is_good_taxpayer')
@@ -287,6 +319,18 @@ class CompanyResourceTest extends TestCase
 
         Livewire::test(EditCompany::class, ['record' => $company->getKey()])
             ->assertFormFieldDisabled('company_code')
+            ->assertFormFieldExists(
+                'registry_status',
+                fn (TextInput $field): bool => $field->getPlaceholder() === 'Ingresa el estado del contribuyente',
+            )
+            ->assertFormFieldExists(
+                'tax_condition',
+                fn (TextInput $field): bool => $field->getPlaceholder() === 'Ingresa la condición del contribuyente',
+            )
+            ->assertFormFieldExists(
+                'sunat_ubigeo',
+                fn (TextInput $field): bool => $field->getPlaceholder() === 'Código de ubigeo',
+            )
             ->assertSet('data.primary_activity_number', '4663')
             ->assertSet('data.activity_number', ['4659'])
             ->assertSet('data.activity_detail', 'DETALLE MODIFICADO')
@@ -550,6 +594,9 @@ class CompanyResourceTest extends TestCase
         $company = Company::query()->create([
             'legal_name' => 'Empresa de ejemplo S.A.C.',
             'tax_id' => '20123456789',
+            'registry_status' => 'ACTIVO',
+            'tax_condition' => 'HABIDO',
+            'sunat_ubigeo' => '130104',
             'fiscal_address' => 'Domicilio fiscal completo',
             'local_address' => 'Dirección del local alquilado',
             'email' => 'contacto@ejemplo.com',
@@ -572,7 +619,7 @@ class CompanyResourceTest extends TestCase
             ],
             'invoice_start_date' => '2024-04-18',
             'primary_activity_number' => '4663',
-            'activity_number' => null,
+            'activity_number' => '4659',
             'activity_detail' => '4663 — VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN (PRINCIPAL)',
             'observation' => 'OBSERVACIÓN DE PRUEBA',
             'email_password' => 'not-shown-in-company-details',
@@ -595,9 +642,15 @@ class CompanyResourceTest extends TestCase
 
         $this->get(CompanyResource::getUrl('view', ['record' => $company]))
             ->assertOk()
-            ->assertSeeText('Datos de la empresa')
+            ->assertSeeText('Datos registrales y contacto')
+            ->assertSeeText('Estado del contribuyente')
+            ->assertSeeText('ACTIVO')
+            ->assertSeeText('Condición del contribuyente')
+            ->assertSeeText('HABIDO')
+            ->assertSeeText('Ubigeo SUNAT')
+            ->assertSeeText('130104')
             ->assertSeeText('Identidad visual y cotización')
-            ->assertSeeText('Representantes y responsables')
+            ->assertSeeText('Personas relacionadas')
             ->assertSeeText('Actividad y facturación')
             ->assertDontSeeText('Estado registral')
             ->assertSeeText('12')
@@ -606,7 +659,13 @@ class CompanyResourceTest extends TestCase
             ->assertSeeText('PEREZ VALVERDE VICTOR HUMBERTO')
             ->assertSeeText('12345678')
             ->assertSeeText('ENCARGADO DE ALMACÉN')
+            ->assertSeeText('JEFE DE ALMACÉN')
+            ->assertSeeText('34567890')
+            ->assertSeeText('15/01/2024')
+            ->assertSeeText('16/02/2024')
+            ->assertSeeText('17/03/2024')
             ->assertSeeText('18/04/2024')
+            ->assertSeeText('4659')
             ->assertSeeText('VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN')
             ->assertSeeText('OBSERVACIÓN DE PRUEBA')
             ->assertSee('Domicilio fiscal completo')
@@ -614,7 +673,13 @@ class CompanyResourceTest extends TestCase
             ->assertSee('contacto@ejemplo.com')
             ->assertDontSee('not-shown-in-company-details')
             ->assertSee('company-placeholder.svg')
-            ->assertSee('company-infolist-color__swatch', false)
+            ->assertSee('company-detail__color-swatch', false)
+            ->assertSee('company-detail__activity-chip--primary', false)
+            ->assertSee('company-detail__activity-chip--secondary', false)
+            ->assertSee(
+                'style="--company-primary: #123456; --company-primary-foreground: #FFFFFF; --company-secondary: #AABBCC; --company-secondary-foreground: #000000"',
+                false,
+            )
             ->assertSee('style="background-color: #123456"', false);
     }
 

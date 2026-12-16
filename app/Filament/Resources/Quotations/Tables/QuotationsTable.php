@@ -54,6 +54,7 @@ class QuotationsTable
                         return number_format((float) $total, 2, '.', ',').' '.$record->currency;
                     }),
             ])
+            ->stackedOnMobile()
             ->filters([])
             ->recordActions([
                 ViewAction::make()

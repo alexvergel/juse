@@ -70,6 +70,7 @@ class ValuationsTable
                     ->alignment(Alignment::End)
                     ->sortable(),
             ])
+            ->stackedOnMobile()
             ->filters([
                 //
             ])

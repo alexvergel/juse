@@ -14,7 +14,7 @@ class CreateCompany extends CreateRecord
     {
         return [
             ...parent::getHeaderActions(),
-            $this->getCreateFormAction(),
+            $this->getCreateFormAction()->formId('form'),
             ...($this->canCreateAnother() ? [$this->getCreateAnotherFormAction()] : []),
             $this->getCancelFormAction(),
             CompanyForm::visualIdentityAction('Registrar identidad visual'),

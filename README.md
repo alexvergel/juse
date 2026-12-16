@@ -107,7 +107,13 @@ En otra terminal, inicia Vite para compilar los cambios del frontend mientras de
 npm run dev
 ```
 
-Deja ambas terminales abiertas y visita [http://127.0.0.1:8000/cotizacion](http://127.0.0.1:8000/cotizacion).
+Para procesar las copias de seguridad que se soliciten desde administración, abre una tercera terminal y ejecuta:
+
+```powershell
+php artisan queue:work backups --queue=backups --timeout=3600 --tries=1
+```
+
+Deja las terminales abiertas y visita [http://127.0.0.1:8000/cotizacion](http://127.0.0.1:8000/cotizacion).
 
 Si prefieres no mantener Vite ejecutándose, usa `npm run build` cada vez que cambies los recursos del frontend.
 

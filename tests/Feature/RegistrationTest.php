@@ -34,16 +34,16 @@ class RegistrationTest extends TestCase
         $this->get('/registro')
             ->assertOk()
             ->assertSeeText('Solicita tu acceso a ORBIT')
-            ->assertSeeText('Completa tus datos. Un administrador revisará tu solicitud y asignará tu empresa y rol.')
+            ->assertSeeText('Completa tus datos. Un administrador revisará tu solicitud y asignará tu rol.')
             ->assertDontSeeText('Datos del trabajador')
             ->assertDontSeeText('Completa la información que se mostrará en el sistema.')
             ->assertSeeText('Nombres completos')
             ->assertSeeText('Apellido paterno')
             ->assertSeeText('Apellido materno')
-            ->assertSee('placeholder="Ej. Alex Jhair"', false)
-            ->assertSee('placeholder="Ej. Vergel"', false)
-            ->assertSee('placeholder="Ej. Rebaza"', false)
-            ->assertSee('placeholder="Ej. alexverg"', false)
+            ->assertSee('placeholder="Ej. Juan Luis"', false)
+            ->assertSee('placeholder="Ej. Quispe"', false)
+            ->assertSee('placeholder="Ej. Mamani"', false)
+            ->assertSee('placeholder="Ej. juanquma"', false)
             ->assertSee('placeholder="Mínimo 8 caracteres"', false)
             ->assertSee('placeholder="Repite tu contraseña"', false)
             ->assertSee('data-registration-email-domain', false)
@@ -201,56 +201,43 @@ class RegistrationTest extends TestCase
 
     public function test_pending_user_sees_an_activation_notice_when_attempting_to_log_in(): void
     {
-        $user = User::factory()->create([
+        User::factory()->create([
             'username' => 'alexverg',
             'email' => 'alexverg@juseci.com',
             'is_approved' => false,
             'password' => 'secure-password',
         ]);
 
-        Filament::setCurrentPanel('cotizacion');
-
-        Livewire::test(LoginPage::class)
-            ->fillForm([
-                'email' => 'alexverg',
+        $this->from('/iniciar-sesion')
+            ->post('/iniciar-sesion', [
+                'identity' => 'alexverg',
                 'password' => 'secure-password',
             ])
-            ->call('authenticate')
-            ->assertHasFormErrors(['email'])
-            ->assertSeeText('Un administrador debe activar tu cuenta antes de que puedas ingresar.');
+            ->assertRedirect('/iniciar-sesion')
+            ->assertSessionHasErrors([
+                'auth' => 'Tu solicitud está pendiente. Espera a que un administrador active tu usuario.',
+            ]);
 
         $this->assertGuest();
     }
 
-    public function test_panel_login_tells_a_user_to_request_access_when_their_role_does_not_allow_that_panel(): void
+    public function test_panel_login_page_redirects_to_the_central_login(): void
     {
-        $user = $this->createApprovedSalesUser();
-        Filament::setCurrentPanel('administracion');
+        Filament::setCurrentPanel('cotizacion');
 
         Livewire::test(LoginPage::class)
-            ->fillForm([
-                'email' => 'alexverg',
-                'password' => 'secure-password',
-            ])
-            ->call('authenticate')
-            ->assertHasFormErrors(['email'])
-            ->assertSeeText('Acceso denegado: tu usuario no tiene permisos para este módulo.');
-
-        $this->assertGuest();
+            ->assertRedirect(route('login'));
     }
 
     public function test_approved_user_can_log_in_with_a_username(): void
     {
         $user = $this->createApprovedSalesUser();
-        Filament::setCurrentPanel('cotizacion');
 
-        Livewire::test(LoginPage::class)
-            ->fillForm([
-                'email' => 'alexverg',
-                'password' => 'secure-password',
-            ])
-            ->call('authenticate')
-            ->assertHasNoFormErrors();
+        $this->post('/iniciar-sesion', [
+            'identity' => 'ALEXVERG',
+            'password' => 'secure-password',
+        ])
+            ->assertRedirectToRoute('filament.cotizacion.resources.valorizaciones.index');
 
         $this->assertAuthenticatedAs($user);
     }
@@ -258,15 +245,12 @@ class RegistrationTest extends TestCase
     public function test_approved_user_can_log_in_with_an_email_address(): void
     {
         $user = $this->createApprovedSalesUser();
-        Filament::setCurrentPanel('cotizacion');
 
-        Livewire::test(LoginPage::class)
-            ->fillForm([
-                'email' => 'alexverg@juseci.com',
-                'password' => 'secure-password',
-            ])
-            ->call('authenticate')
-            ->assertHasNoFormErrors();
+        $this->post('/iniciar-sesion', [
+            'identity' => 'alexverg@juseci.com',
+            'password' => 'secure-password',
+        ])
+            ->assertRedirectToRoute('filament.cotizacion.resources.valorizaciones.index');
 
         $this->assertAuthenticatedAs($user);
     }
@@ -303,7 +287,7 @@ class RegistrationTest extends TestCase
         $user->assignRole($role);
 
         $this->from('/iniciar-sesion')->post('/iniciar-sesion', [
-            'identity' => 'alexverg',
+            'identity' => 'alexverg@juseci.com',
             'password' => 'secure-password',
         ])
             ->assertRedirect('/iniciar-sesion')

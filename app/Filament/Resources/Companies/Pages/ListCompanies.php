@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Companies\Pages;
 
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Imports\CompaniesImport;
+use App\Imports\SelectedWorksheetImport;
 use App\Models\Company;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -29,6 +30,7 @@ class ListCompanies extends ListRecords
                 ->label('Importar Excel')
                 ->icon(Heroicon::OutlinedArrowUpTray)
                 ->modalHeading('Importar empresas')
+                ->modalDescription('En archivos con varias hojas, se procesará «Empresa» o «Empresas». Solo se aplicarán campos reconocidos; los campos omitidos conservarán sus datos.')
                 ->modalSubmitActionLabel('Importar')
                 ->authorize('create', Company::class)
                 ->schema([
@@ -57,7 +59,15 @@ class ListCompanies extends ListRecords
                                 throw new RuntimeException('No se pudo leer el archivo Excel cargado.');
                             }
 
-                            Excel::import($import, $filePath);
+                            Excel::import(
+                                SelectedWorksheetImport::forWorkbook(
+                                    $filePath,
+                                    ['Empresa', 'Empresas'],
+                                    'empresas',
+                                    $import,
+                                ),
+                                $filePath,
+                            );
 
                             if ($import->getProcessedRecords() === 0) {
                                 throw ValidationException::withMessages([

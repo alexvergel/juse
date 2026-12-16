@@ -52,6 +52,7 @@ class MasterClientsTable
                     ->color(fn (?string $state): string => MasterClient::statusColor($state))
                     ->sortable(),
             ])
+            ->stackedOnMobile()
             ->recordActions([
                 EditAction::make(),
                 DeleteAction::make()

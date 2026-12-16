@@ -75,6 +75,131 @@ class CompanyImportTest extends TestCase
         $this->assertSame('herradelnorte@gmail.com', $newCompany->getAttribute('email'));
     }
 
+    public function test_import_selects_the_company_sheet_and_preserves_fields_missing_from_the_file(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $existingCompany = Company::query()->create([
+            'legal_name' => 'Nombre anterior',
+            'tax_id' => '20613268520',
+            'local_address' => 'Dirección que debe conservarse',
+            'phone' => '900111222',
+            'email' => 'conservado@example.com',
+            'sales_contact' => 'Encargado existente',
+            'is_active' => false,
+        ]);
+        $filePath = $this->createMultiSheetSpreadsheet([
+            'Resumen' => [
+                'headings' => ['RAZÓN SOCIAL', 'RUC'],
+                'rows' => [['Empresa de otra hoja', '20111111111']],
+            ],
+            'EMPRESA' => [
+                'headings' => ['NOMBRE O RAZÓN SOCIAL', 'RUC'],
+                'rows' => [['Nombre actualizado', '20613268520']],
+            ],
+        ]);
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        try {
+            Livewire::test(ListCompanies::class)
+                ->mountAction('importExcel')
+                ->set('mountedActions.0.data.file', UploadedFile::fake()
+                    ->createWithContent('empresas-con-varias-hojas.xlsx', file_get_contents($filePath))
+                    ->mimeType('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))
+                ->callMountedAction()
+                ->assertHasNoFormErrors();
+        } finally {
+            if (is_file($filePath)) {
+                unlink($filePath);
+            }
+        }
+
+        $existingCompany->refresh();
+
+        $this->assertSame(1, Company::query()->count());
+        $this->assertSame('NOMBRE ACTUALIZADO', $existingCompany->legal_name);
+        $this->assertSame('Dirección que debe conservarse', $existingCompany->local_address);
+        $this->assertSame('900111222', $existingCompany->phone);
+        $this->assertSame('conservado@example.com', $existingCompany->email);
+        $this->assertSame('Encargado existente', $existingCompany->sales_contact);
+        $this->assertFalse($existingCompany->is_active);
+    }
+
+    public function test_import_rejects_a_workbook_without_a_company_sheet(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $filePath = $this->createMultiSheetSpreadsheet([
+            'Resumen' => [
+                'headings' => ['RAZÓN SOCIAL', 'RUC'],
+                'rows' => [['Empresa no seleccionable', '20111111111']],
+            ],
+            'CLIENTES' => [
+                'headings' => ['RAZÓN SOCIAL', 'RUC'],
+                'rows' => [['Cliente no seleccionable', '20122222222']],
+            ],
+        ]);
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        try {
+            Livewire::test(ListCompanies::class)
+                ->mountAction('importExcel')
+                ->set('mountedActions.0.data.file', UploadedFile::fake()
+                    ->createWithContent('libro-sin-hoja-empresa.xlsx', file_get_contents($filePath))
+                    ->mimeType('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))
+                ->callMountedAction()
+                ->assertNotified('No se pudo importar el archivo');
+        } finally {
+            if (is_file($filePath)) {
+                unlink($filePath);
+            }
+        }
+
+        $this->assertDatabaseCount('companies', 0);
+    }
+
+    public function test_import_rejects_a_workbook_with_multiple_company_sheets(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $filePath = $this->createMultiSheetSpreadsheet([
+            'Empresa' => [
+                'headings' => ['RAZÓN SOCIAL', 'RUC'],
+                'rows' => [['Empresa de primera hoja', '20111111111']],
+            ],
+            'EMPRESAS' => [
+                'headings' => ['RAZÓN SOCIAL', 'RUC'],
+                'rows' => [['Empresa de segunda hoja', '20122222222']],
+            ],
+        ]);
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        try {
+            Livewire::test(ListCompanies::class)
+                ->mountAction('importExcel')
+                ->set('mountedActions.0.data.file', UploadedFile::fake()
+                    ->createWithContent('empresas-con-hojas-ambiguas.xlsx', file_get_contents($filePath))
+                    ->mimeType('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))
+                ->callMountedAction()
+                ->assertNotified('No se pudo importar el archivo');
+        } finally {
+            if (is_file($filePath)) {
+                unlink($filePath);
+            }
+        }
+
+        $this->assertDatabaseCount('companies', 0);
+    }
+
     public function test_invalid_company_data_rejects_the_entire_excel_import(): void
     {
         $this->seed(AccessControlSeeder::class);
@@ -320,6 +445,36 @@ class CompanyImportTest extends TestCase
             ],
             ...$rows,
         ]);
+
+        $filePath = tempnam(sys_get_temp_dir(), 'juse-companies-');
+
+        if ($filePath === false) {
+            throw new \RuntimeException('No se pudo crear un archivo temporal para la prueba.');
+        }
+
+        (new Xlsx($spreadsheet))->save($filePath);
+        $spreadsheet->disconnectWorksheets();
+
+        return $filePath;
+    }
+
+    /**
+     * @param  array<string, array{headings: list<string>, rows: list<list<mixed>>}>  $worksheets
+     */
+    private function createMultiSheetSpreadsheet(array $worksheets): string
+    {
+        $spreadsheet = new Spreadsheet;
+
+        foreach ($worksheets as $name => $worksheetData) {
+            $worksheet = $name === array_key_first($worksheets)
+                ? $spreadsheet->getActiveSheet()
+                : $spreadsheet->createSheet();
+            $worksheet->setTitle($name);
+            $worksheet->fromArray([
+                $worksheetData['headings'],
+                ...$worksheetData['rows'],
+            ]);
+        }
 
         $filePath = tempnam(sys_get_temp_dir(), 'juse-companies-');
 

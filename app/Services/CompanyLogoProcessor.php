@@ -24,83 +24,79 @@ class CompanyLogoProcessor
     {
         $image = $this->decodeImage($imageContents);
 
-        try {
-            $width = imagesx($image);
-            $height = imagesy($image);
-            $sampleStep = max(1, (int) ceil(sqrt(($width * $height) / self::COLOR_SAMPLE_LIMIT)));
-            $buckets = [];
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $sampleStep = max(1, (int) ceil(sqrt(($width * $height) / self::COLOR_SAMPLE_LIMIT)));
+        $buckets = [];
 
-            for ($y = 0; $y < $height; $y += $sampleStep) {
-                for ($x = 0; $x < $width; $x += $sampleStep) {
-                    $pixel = imagecolorat($image, $x, $y);
+        for ($y = 0; $y < $height; $y += $sampleStep) {
+            for ($x = 0; $x < $width; $x += $sampleStep) {
+                $pixel = imagecolorat($image, $x, $y);
 
-                    if (imageistruecolor($image)) {
-                        $alpha = ($pixel >> 24) & 0x7F;
-                        $red = ($pixel >> 16) & 0xFF;
-                        $green = ($pixel >> 8) & 0xFF;
-                        $blue = $pixel & 0xFF;
-                    } else {
-                        $color = imagecolorsforindex($image, $pixel);
-                        $alpha = $color['alpha'];
-                        $red = $color['red'];
-                        $green = $color['green'];
-                        $blue = $color['blue'];
-                    }
-
-                    $isNearWhite = $red >= 245 && $green >= 245 && $blue >= 245;
-
-                    if ($alpha > 72 || $isNearWhite) {
-                        continue;
-                    }
-
-                    $bucketKey = (($red >> 4) << 8) | (($green >> 4) << 4) | ($blue >> 4);
-                    $buckets[$bucketKey] ??= [
-                        'count' => 0,
-                        'red' => 0,
-                        'green' => 0,
-                        'blue' => 0,
-                    ];
-                    $buckets[$bucketKey]['count']++;
-                    $buckets[$bucketKey]['red'] += $red;
-                    $buckets[$bucketKey]['green'] += $green;
-                    $buckets[$bucketKey]['blue'] += $blue;
+                if (imageistruecolor($image)) {
+                    $alpha = ($pixel >> 24) & 0x7F;
+                    $red = ($pixel >> 16) & 0xFF;
+                    $green = ($pixel >> 8) & 0xFF;
+                    $blue = $pixel & 0xFF;
+                } else {
+                    $color = imagecolorsforindex($image, $pixel);
+                    $alpha = $color['alpha'];
+                    $red = $color['red'];
+                    $green = $color['green'];
+                    $blue = $color['blue'];
                 }
-            }
 
-            uasort($buckets, fn (array $first, array $second): int => $second['count'] <=> $first['count']);
+                $isNearWhite = $red >= 245 && $green >= 245 && $blue >= 245;
 
-            $primary = null;
-            $secondary = null;
-
-            foreach ($buckets as $bucket) {
-                $red = (int) round($bucket['red'] / $bucket['count']);
-                $green = (int) round($bucket['green'] / $bucket['count']);
-                $blue = (int) round($bucket['blue'] / $bucket['count']);
-
-                if ($primary === null) {
-                    $primary = [$red, $green, $blue];
-
+                if ($alpha > 72 || $isNearWhite) {
                     continue;
                 }
 
-                $distanceSquared = ($red - $primary[0]) ** 2
-                    + ($green - $primary[1]) ** 2
-                    + ($blue - $primary[2]) ** 2;
+                $bucketKey = (($red >> 4) << 8) | (($green >> 4) << 4) | ($blue >> 4);
+                $buckets[$bucketKey] ??= [
+                    'count' => 0,
+                    'red' => 0,
+                    'green' => 0,
+                    'blue' => 0,
+                ];
+                $buckets[$bucketKey]['count']++;
+                $buckets[$bucketKey]['red'] += $red;
+                $buckets[$bucketKey]['green'] += $green;
+                $buckets[$bucketKey]['blue'] += $blue;
+            }
+        }
 
-                if ($distanceSquared >= 3600) {
-                    $secondary = [$red, $green, $blue];
+        uasort($buckets, fn (array $first, array $second): int => $second['count'] <=> $first['count']);
 
-                    break;
-                }
+        $primary = null;
+        $secondary = null;
+
+        foreach ($buckets as $bucket) {
+            $red = (int) round($bucket['red'] / $bucket['count']);
+            $green = (int) round($bucket['green'] / $bucket['count']);
+            $blue = (int) round($bucket['blue'] / $bucket['count']);
+
+            if ($primary === null) {
+                $primary = [$red, $green, $blue];
+
+                continue;
             }
 
-            return [
-                'primary' => $primary === null ? null : $this->toHexColor($primary),
-                'secondary' => $secondary === null ? null : $this->toHexColor($secondary),
-            ];
-        } finally {
-            imagedestroy($image);
+            $distanceSquared = ($red - $primary[0]) ** 2
+                + ($green - $primary[1]) ** 2
+                + ($blue - $primary[2]) ** 2;
+
+            if ($distanceSquared >= 3600) {
+                $secondary = [$red, $green, $blue];
+
+                break;
+            }
         }
+
+        return [
+            'primary' => $primary === null ? null : $this->toHexColor($primary),
+            'secondary' => $secondary === null ? null : $this->toHexColor($secondary),
+        ];
     }
 
     public function storeWebp(string $imageContents): string
@@ -119,50 +115,42 @@ class CompanyLogoProcessor
     {
         $source = $this->decodeImage($imageContents);
 
+        $sourceWidth = imagesx($source);
+        $sourceHeight = imagesy($source);
+        $scale = min(1, self::MAX_OUTPUT_DIMENSION / max($sourceWidth, $sourceHeight));
+        $width = max(1, (int) round($sourceWidth * $scale));
+        $height = max(1, (int) round($sourceHeight * $scale));
+        $output = imagecreatetruecolor($width, $height);
+
+        if (! $output instanceof \GdImage) {
+            throw new RuntimeException('No se pudo preparar el logotipo para optimización.');
+        }
+
+        imagealphablending($output, false);
+        imagesavealpha($output, true);
+        $transparent = imagecolorallocatealpha($output, 0, 0, 0, 127);
+        imagefilledrectangle($output, 0, 0, $width, $height, $transparent);
+
+        if (! imagecopyresampled($output, $source, 0, 0, 0, 0, $width, $height, $sourceWidth, $sourceHeight)) {
+            throw new RuntimeException('No se pudo redimensionar el logotipo.');
+        }
+
+        ob_start();
+
         try {
-            $sourceWidth = imagesx($source);
-            $sourceHeight = imagesy($source);
-            $scale = min(1, self::MAX_OUTPUT_DIMENSION / max($sourceWidth, $sourceHeight));
-            $width = max(1, (int) round($sourceWidth * $scale));
-            $height = max(1, (int) round($sourceHeight * $scale));
-            $output = imagecreatetruecolor($width, $height);
-
-            if (! $output instanceof \GdImage) {
-                throw new RuntimeException('No se pudo preparar el logotipo para optimización.');
+            if (! imagewebp($output, null, self::WEBP_QUALITY)) {
+                throw new RuntimeException('No se pudo convertir el logotipo a WebP.');
             }
 
-            try {
-                imagealphablending($output, false);
-                imagesavealpha($output, true);
-                $transparent = imagecolorallocatealpha($output, 0, 0, 0, 127);
-                imagefilledrectangle($output, 0, 0, $width, $height, $transparent);
+            $webpContents = ob_get_contents();
 
-                if (! imagecopyresampled($output, $source, 0, 0, 0, 0, $width, $height, $sourceWidth, $sourceHeight)) {
-                    throw new RuntimeException('No se pudo redimensionar el logotipo.');
-                }
-
-                ob_start();
-
-                try {
-                    if (! imagewebp($output, null, self::WEBP_QUALITY)) {
-                        throw new RuntimeException('No se pudo convertir el logotipo a WebP.');
-                    }
-
-                    $webpContents = ob_get_contents();
-
-                    if (! \is_string($webpContents) || $webpContents === '') {
-                        throw new RuntimeException('La conversión del logotipo produjo un archivo vacío.');
-                    }
-
-                    return $webpContents;
-                } finally {
-                    ob_end_clean();
-                }
-            } finally {
-                imagedestroy($output);
+            if (! \is_string($webpContents) || $webpContents === '') {
+                throw new RuntimeException('La conversión del logotipo produjo un archivo vacío.');
             }
+
+            return $webpContents;
         } finally {
-            imagedestroy($source);
+            ob_end_clean();
         }
     }
 

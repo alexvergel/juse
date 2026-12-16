@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Employees;
 use App\Filament\Resources\Employees\Pages\CreateEmployee;
 use App\Filament\Resources\Employees\Pages\EditEmployee;
 use App\Filament\Resources\Employees\Pages\ListEmployees;
+use App\Filament\Resources\Employees\Pages\ManageEmployeeApprovals;
 use App\Filament\Resources\Employees\Schemas\EmployeeForm;
 use App\Filament\Resources\Users\Tables\UsersTable;
 use App\Models\User;
@@ -44,7 +45,7 @@ class EmployeeResource extends Resource
             ->whereDoesntHave('roles', fn (Builder $query): Builder => $query
                 ->where('guard_name', 'web')
                 ->whereIn('name', User::ADMINISTRATOR_ROLES))
-            ->with('roles.area');
+            ->with(['roles.area', 'companyMemberships.company']);
     }
 
     public static function getNavigationBadge(): ?string
@@ -77,6 +78,7 @@ class EmployeeResource extends Resource
             'index' => ListEmployees::route('/'),
             'create' => CreateEmployee::route('/crear'),
             'edit' => EditEmployee::route('/{record}/editar'),
+            'aprobaciones' => ManageEmployeeApprovals::route('/aprobaciones'),
         ];
     }
 }

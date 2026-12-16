@@ -41,8 +41,8 @@ class AdministrationDashboardTest extends TestCase
             ->assertSee('data-administration-dashboard-chart', false)
             ->assertSeeText('Productos: 1 registro')
             ->assertDontSeeText('Actividad comercial')
-            ->assertDontSeeText('Valorizaciones')
-            ->assertDontSeeText('Cotizaciones')
+            ->assertSeeText('Valorizaciones del mes')
+            ->assertSeeText('Cotizaciones del mes')
             ->assertSeeTextInOrder([
                 'Dashboard',
                 'Empresas',
@@ -66,7 +66,7 @@ class AdministrationDashboardTest extends TestCase
             ->assertSeeText('Clientes')
             ->assertSeeText('Repuestos')
             ->assertSeeText('Asignaciones')
-            ->assertDontSeeText('Accesos a empresas')
+            ->assertSeeText('Accesos a empresas')
             ->assertDontSeeText('Cambios recientes')
             ->assertDontSeeText('Actualizado');
     }

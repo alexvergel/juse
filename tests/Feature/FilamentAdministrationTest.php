@@ -6,6 +6,7 @@ use App\Filament\Resources\Areas\AreaResource;
 use App\Filament\Resources\Areas\Pages\CreateArea;
 use App\Filament\Resources\Areas\Pages\ListAreas;
 use App\Filament\Resources\CompanyMemberships\Pages\ListCompanyMemberships;
+use App\Filament\Resources\CompanyProducts\Pages\ListCompanyProducts;
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Filament\Resources\Employees\Pages\CreateEmployee;
 use App\Filament\Resources\Employees\Pages\ListEmployees;
@@ -39,6 +40,7 @@ class FilamentAdministrationTest extends TestCase
         $user->assignRole('super_admin');
 
         $this->actingAs($user);
+        Filament::setCurrentPanel('administracion');
 
         $this->get('/administracion')
             ->assertOk()
@@ -61,9 +63,11 @@ class FilamentAdministrationTest extends TestCase
             ->assertSeeText('Datos del empleado')
             ->assertSeeText('Cuenta de acceso');
         $this->get('/administracion/productos')
+            ->assertOk();
+        Livewire::test(ListCompanyProducts::class)
             ->assertOk()
-            ->assertSeeText('Asignar producto')
-            ->assertSeeText('vincular un producto del catálogo maestro con una empresa');
+            ->assertActionExists('assignProducts')
+            ->assertSeeText('Distribuye productos al azar entre sus familias, revisa la selección y confirma. El catálogo maestro permanece intacto.');
         $this->get('/administracion/productos/crear')
             ->assertOk()
             ->assertSeeText('Empresa')
@@ -192,6 +196,7 @@ class FilamentAdministrationTest extends TestCase
         $admin = User::factory()->create();
         $admin->assignRole('super_admin');
         $user = User::factory()->create(['username' => 'alexjhai']);
+        $user->assignRole('catalog_manager');
         User::factory()->create(['username' => 'alexjhae']);
 
         $this->actingAs($admin);

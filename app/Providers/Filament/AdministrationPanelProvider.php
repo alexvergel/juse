@@ -4,6 +4,8 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Login;
 use App\Filament\Pages\AdministrationDashboard;
+use App\Filament\Pages\AuditLog;
+use App\Filament\Pages\BackupManager;
 use App\Filament\Pages\GlobalQuotationSettings;
 use App\Filament\Resources\AreaCompanyAssignments\AreaCompanyAssignmentResource;
 use App\Filament\Resources\Areas\AreaResource;
@@ -13,10 +15,13 @@ use App\Filament\Resources\CompanyClients\Pages\AssignCompanyClients;
 use App\Filament\Resources\CompanyMemberships\CompanyMembershipResource;
 use App\Filament\Resources\CompanyProducts\CompanyProductResource;
 use App\Filament\Resources\Employees\EmployeeResource;
+use App\Filament\Resources\Employees\Pages\ManageEmployeeApprovals;
 use App\Filament\Resources\MasterClients\MasterClientResource;
 use App\Filament\Resources\MasterProducts\MasterProductResource;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Widgets\OverviewStats;
+use App\Filament\Widgets\RecentValuations;
 use Filament\Enums\UserMenuPosition;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -134,13 +139,43 @@ class AdministrationPanelProvider extends PanelProvider
                         ->sort(6)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && AssignCompanyClients::canAccess()),
+                    NavigationItem::make('Accesos a empresas')
+                        ->key(CompanyMembershipResource::class)
+                        ->icon(CompanyMembershipResource::getNavigationIcon())
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.accesos-empresas.*'))
+                        ->url(fn (): string => route('filament.administracion.resources.accesos-empresas.index'))
+                        ->group(null)
+                        ->sort(7)
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && CompanyMembershipResource::canAccess()),
+                    NavigationItem::make('Aprobaciones de empleados')
+                        ->key(ManageEmployeeApprovals::class)
+                        ->icon(Heroicon::OutlinedClock)
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.empleados.aprobaciones'))
+                        ->url(fn (): string => route('filament.administracion.resources.empleados.aprobaciones'))
+                        ->group(null)
+                        ->sort(8)
+                        ->badge(fn (): ?string => EmployeeResource::getNavigationBadge(), color: EmployeeResource::getNavigationBadgeColor())
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && ManageEmployeeApprovals::canAccess()),
+                    NavigationItem::make('Auditoría')
+                        ->key(AuditLog::class)
+                        ->icon(Heroicon::OutlinedClipboardDocumentList)
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.pages.auditoria'))
+                        ->url(fn (): string => route('filament.administracion.pages.auditoria'))
+                        ->group(null)
+                        ->sort(9)
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && AuditLog::canAccess()),
                     NavigationItem::make('Empleados')
                         ->key(EmployeeResource::class)
                         ->icon(EmployeeResource::getNavigationIcon())
-                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.empleados.*'))
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.empleados.index')
+                            || request()->routeIs('filament.administracion.resources.empleados.create')
+                            || request()->routeIs('filament.administracion.resources.empleados.edit'))
                         ->url(fn (): string => route('filament.administracion.resources.empleados.index'))
                         ->group(null)
-                        ->sort(7)
+                        ->sort(10)
                         ->badge(fn (): ?string => EmployeeResource::getNavigationBadge(), color: EmployeeResource::getNavigationBadgeColor())
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && EmployeeResource::canAccess()),
@@ -150,7 +185,7 @@ class AdministrationPanelProvider extends PanelProvider
                         ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.areas.*'))
                         ->url(fn (): string => route('filament.administracion.resources.areas.index'))
                         ->group(null)
-                        ->sort(8)
+                        ->sort(11)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && AreaResource::canAccess()),
                     NavigationItem::make('Roles')
@@ -159,7 +194,7 @@ class AdministrationPanelProvider extends PanelProvider
                         ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.roles.*'))
                         ->url(fn (): string => route('filament.administracion.resources.roles.index'))
                         ->group(null)
-                        ->sort(9)
+                        ->sort(12)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && RoleResource::canAccess()),
                     NavigationItem::make('Administradores')
@@ -168,16 +203,25 @@ class AdministrationPanelProvider extends PanelProvider
                         ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.administradores.*'))
                         ->url(fn (): string => route('filament.administracion.resources.administradores.index'))
                         ->group(null)
-                        ->sort(10)
+                        ->sort(13)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && UserResource::canAccess()),
+                    NavigationItem::make('Backups')
+                        ->key(BackupManager::class)
+                        ->icon(Heroicon::OutlinedArchiveBox)
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.pages.backups'))
+                        ->url(fn (): string => route('filament.administracion.pages.backups'))
+                        ->group(null)
+                        ->sort(14)
+                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
+                            && BackupManager::canAccess()),
                     NavigationItem::make('Configuración')
                         ->key(GlobalQuotationSettings::class)
                         ->icon(Heroicon::OutlinedCog6Tooth)
                         ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.pages.configuracion'))
                         ->url(fn (): string => route('filament.administracion.pages.configuracion'))
                         ->group(null)
-                        ->sort(11)
+                        ->sort(15)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && GlobalQuotationSettings::canAccess()),
                 ]);
@@ -197,7 +241,13 @@ class AdministrationPanelProvider extends PanelProvider
             ])
             ->pages([
                 AdministrationDashboard::class,
+                AuditLog::class,
+                BackupManager::class,
                 GlobalQuotationSettings::class,
+            ])
+            ->widgets([
+                OverviewStats::class,
+                RecentValuations::class,
             ])
             ->userMenu(position: UserMenuPosition::Sidebar)
             ->renderHook(

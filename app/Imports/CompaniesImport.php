@@ -18,46 +18,77 @@ use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
 class CompaniesImport implements ToCollection, WithChunkReading, WithHeadingRow
 {
-    private const array REQUIRED_HEADINGS = [
-        'estado',
-        'razon_social',
-        'ruc',
-        'local_alquilado',
-        'celular',
-        'correo',
-        'encargado_de_ventas',
-    ];
-
     /**
      * @var array<string, string>
      */
-    private const array HEADING_ALIASES = [
-        'direccion_del_local_alquilado' => 'local_alquilado',
-        'telefono' => 'celular',
-        'correo_electronico' => 'correo',
-        'cargo' => 'cargo_del_gerente_general',
-        'numero_de_actividad' => 'actividad',
-    ];
-
-    /**
-     * @var array<string, string>
-     */
-    private const array OPTIONAL_FIELD_HEADINGS = [
+    private const array HEADING_FIELDS = [
+        'estado' => 'is_active',
+        'estado_de_la_empresa' => 'is_active',
+        'is_active' => 'is_active',
+        'razon_social' => 'legal_name',
+        'nombre_o_razon_social' => 'legal_name',
+        'legal_name' => 'legal_name',
+        'ruc' => 'tax_id',
+        'tax_id' => 'tax_id',
+        'local_alquilado' => 'local_address',
+        'direccion_del_local' => 'local_address',
+        'direccion_del_local_alquilado' => 'local_address',
+        'local_address' => 'local_address',
+        'celular' => 'phone',
+        'telefono' => 'phone',
+        'phone' => 'phone',
+        'correo' => 'email',
+        'correo_electronico' => 'email',
+        'email' => 'email',
+        'encargado_de_ventas' => 'sales_contact',
+        'sales_contact' => 'sales_contact',
         'domicilio_fiscal' => 'fiscal_address',
-        'gerente_general' => 'general_manager',
-        'cargo_del_gerente_general' => 'general_manager_title',
+        'direccion_completa' => 'fiscal_address',
+        'fiscal_address' => 'fiscal_address',
+        'tipo_societario' => 'legal_entity_type',
+        'legal_entity_type' => 'legal_entity_type',
+        'ubigeo_sunat' => 'sunat_ubigeo',
+        'sunat_ubigeo' => 'sunat_ubigeo',
+        'estado_del_contribuyente' => 'registry_status',
+        'registry_status' => 'registry_status',
+        'condicion_del_contribuyente' => 'tax_condition',
+        'tax_condition' => 'tax_condition',
         'numero_de_trabajadores' => 'employee_count',
+        'n_de_trabajadores' => 'employee_count',
+        'employee_count' => 'employee_count',
         'dni_del_encargado_de_ventas' => 'sales_contact_dni',
+        'sales_contact_dni' => 'sales_contact_dni',
         'fecha_de_ingreso_del_encargado_de_ventas' => 'sales_contact_hired_at',
+        'sales_contact_hired_at' => 'sales_contact_hired_at',
         'encargado_del_almacen' => 'warehouse_contact',
+        'warehouse_contact' => 'warehouse_contact',
         'dni_del_encargado_del_almacen' => 'warehouse_contact_dni',
+        'warehouse_contact_dni' => 'warehouse_contact_dni',
         'fecha_de_ingreso_del_encargado_del_almacen' => 'warehouse_contact_hired_at',
+        'warehouse_contact_hired_at' => 'warehouse_contact_hired_at',
         'jefe_de_almacen' => 'warehouse_manager',
+        'warehouse_manager' => 'warehouse_manager',
         'dni_del_jefe_de_almacen' => 'warehouse_manager_dni',
+        'warehouse_manager_dni' => 'warehouse_manager_dni',
         'fecha_de_ingreso_del_jefe_de_almacen' => 'warehouse_manager_hired_at',
+        'warehouse_manager_hired_at' => 'warehouse_manager_hired_at',
         'fecha_de_inicio_de_facturacion' => 'invoice_start_date',
+        'invoice_start_date' => 'invoice_start_date',
         'actividad' => 'activity_number',
+        'numero_de_actividad' => 'activity_number',
+        'actividades_secundarias' => 'activity_number',
+        'activity_number' => 'activity_number',
+        'actividad_principal' => 'primary_activity_number',
+        'primary_activity_number' => 'primary_activity_number',
+        'detalle_de_la_actividad' => 'activity_detail',
+        'activity_detail' => 'activity_detail',
         'observacion' => 'observation',
+        'observation' => 'observation',
+        'gerente_general' => 'general_manager',
+        'general_manager' => 'general_manager',
+        'cargo' => 'general_manager_title',
+        'cargo_del_gerente_general' => 'general_manager_title',
+        'general_manager_title' => 'general_manager_title',
     ];
 
     /**
@@ -86,34 +117,18 @@ class CompaniesImport implements ToCollection, WithChunkReading, WithHeadingRow
 
             $values = $this->normalizeHeadings($values);
 
+            if ($values === []) {
+                throw ValidationException::withMessages([
+                    'file' => 'La hoja de empresas no contiene columnas reconocidas para importar.',
+                ]);
+            }
+
             if (collect($values)->filter(fn (mixed $value): bool => ! blank($value))->isEmpty()) {
                 continue;
             }
 
-            $missingHeadings = array_diff(self::REQUIRED_HEADINGS, array_keys($values));
-
-            if ($missingHeadings !== []) {
-                throw ValidationException::withMessages([
-                    'file' => 'Faltan columnas requeridas en el Excel: '.implode(', ', $missingHeadings).'.',
-                ]);
-            }
-
-            $record = [
-                'source_status' => $this->normalizeStatus($values['estado']),
-                'legal_name' => $this->normalizeText($values['razon_social']),
-                'tax_id' => $this->normalizeText($values['ruc']),
-                'local_address' => $this->normalizeText($values['local_alquilado']),
-                'phone' => $this->normalizeText($values['celular']),
-                'email' => $this->normalizeText($values['correo']),
-                'sales_contact' => $this->normalizeText($values['encargado_de_ventas']),
-            ];
-
-            $this->applyOptionalFields(
-                $record,
-                $values,
-                $this->processedRecords + count($records) + 1,
-            );
-
+            $recordNumber = $this->processedRecords + count($records) + 1;
+            $record = $this->normalizeRecord($values, $recordNumber);
             $records[] = $record;
         }
 
@@ -122,8 +137,8 @@ class CompaniesImport implements ToCollection, WithChunkReading, WithHeadingRow
         }
 
         $validator = Validator::make($records, [
-            '*.source_status' => ['required', 'string', 'max:100'],
-            '*.legal_name' => ['required', 'string', 'max:255'],
+            '*.is_active' => ['nullable', 'boolean'],
+            '*.legal_name' => ['nullable', 'string', 'max:255'],
             '*.tax_id' => ['nullable', 'string', 'regex:/\A\d{11}\z/'],
             '*.local_address' => ['nullable', 'string', 'max:1000'],
             '*.phone' => ['nullable', 'string', 'max:40'],
@@ -133,6 +148,9 @@ class CompaniesImport implements ToCollection, WithChunkReading, WithHeadingRow
             '*.general_manager' => ['nullable', 'string', 'max:255'],
             '*.general_manager_title' => ['nullable', 'string', 'max:255'],
             '*.employee_count' => ['nullable', 'integer', 'min:0'],
+            '*.sunat_ubigeo' => ['nullable', 'string', 'max:20'],
+            '*.registry_status' => ['nullable', 'string', 'max:100'],
+            '*.tax_condition' => ['nullable', 'string', 'max:100'],
             '*.sales_contact_dni' => ['nullable', 'regex:/\A[0-9]{8}\z/'],
             '*.sales_contact_hired_at' => ['nullable', 'date_format:Y-m-d'],
             '*.warehouse_contact' => ['nullable', 'string', 'max:255'],
@@ -146,8 +164,7 @@ class CompaniesImport implements ToCollection, WithChunkReading, WithHeadingRow
             '*.activity_detail' => ['nullable', 'string'],
             '*.observation' => ['nullable', 'string'],
         ], [
-            '*.source_status.required' => 'El estado es obligatorio.',
-            '*.legal_name.required' => 'La razón social es obligatoria.',
+            '*.legal_name.max' => 'La razón social no puede superar los 255 caracteres.',
             '*.tax_id.regex' => 'El RUC debe contener exactamente 11 dígitos.',
             '*.email.email' => 'El correo no tiene un formato válido.',
             '*.sales_contact_dni.regex' => 'El DNI del encargado de ventas debe contener exactamente 8 dígitos.',
@@ -177,29 +194,16 @@ class CompaniesImport implements ToCollection, WithChunkReading, WithHeadingRow
 
         foreach ($records as $record) {
             $company = $this->findExistingCompany($record);
-            $attributes = [
-                'legal_name' => $record['legal_name'],
-                'tax_id' => $record['tax_id'],
-                'local_address' => $record['local_address'],
-                'phone' => $record['phone'],
-                'email' => $record['email'],
-                'sales_contact' => $record['sales_contact'],
-                'is_active' => $record['source_status'] === 'ACTIVO',
-            ];
 
-            foreach (self::OPTIONAL_FIELD_HEADINGS as $attribute) {
-                if (array_key_exists($attribute, $record)) {
-                    $attributes[$attribute] = $record[$attribute];
-                }
+            if (! $company instanceof Company && blank($record['legal_name'] ?? null)) {
+                $recordNumber = $this->processedRecords + 1;
+
+                throw ValidationException::withMessages([
+                    'file' => 'No se importó el Excel. Registro '.$recordNumber.': la razón social es necesaria para registrar una empresa nueva.',
+                ]);
             }
 
-            if (array_key_exists('primary_activity_number', $record)) {
-                $attributes['primary_activity_number'] = $record['primary_activity_number'];
-            }
-
-            if (array_key_exists('activity_detail', $record)) {
-                $attributes['activity_detail'] = $record['activity_detail'];
-            }
+            $attributes = $record;
 
             if ($company instanceof Company) {
                 $company->fill($attributes);
@@ -235,56 +239,104 @@ class CompaniesImport implements ToCollection, WithChunkReading, WithHeadingRow
     }
 
     /**
-     * @param  array<string, mixed>  $record
-     * @param  array<int|string, mixed>  $values
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
      */
-    private function applyOptionalFields(array &$record, array $values, int $recordNumber): void
+    private function normalizeRecord(array $values, int $recordNumber): array
     {
-        foreach (self::OPTIONAL_FIELD_HEADINGS as $heading => $attribute) {
-            if (! array_key_exists($heading, $values) || blank($values[$heading])) {
+        $record = [];
+
+        foreach ($values as $attribute => $value) {
+            if (blank($value) || $attribute === 'legal_entity_type') {
                 continue;
             }
 
-            if ($attribute === 'activity_number') {
-                if (! CompanyActivityCatalog::hasOnlyKnownNumbers($values[$heading])) {
-                    throw ValidationException::withMessages([
-                        'file' => 'No se importó el Excel. Registro '.$recordNumber.' ('.$record['legal_name'].'): la actividad contiene un código no reconocido.',
-                    ]);
-                }
-
-                $activityNumbers = CompanyActivityCatalog::numbers($values[$heading]);
-
-                if ($activityNumbers !== []) {
-                    $primaryActivityNumber = array_shift($activityNumbers);
-                    $record['primary_activity_number'] = $primaryActivityNumber;
-                    $record['activity_number'] = CompanyActivityCatalog::serialize($activityNumbers);
-                    $record['activity_detail'] = CompanyActivityCatalog::detail(
-                        $activityNumbers,
-                        $primaryActivityNumber,
-                    );
-                }
+            if ($attribute === 'is_active') {
+                $record[$attribute] = $this->normalizeCompanyStatus(
+                    $value,
+                    $recordNumber,
+                    $values['legal_name'] ?? null,
+                );
 
                 continue;
             }
 
-            $record[$attribute] = $this->normalizeOptionalValue($attribute, $values[$heading]);
+            if ($attribute === 'tax_id') {
+                $record[$attribute] = $this->normalizeTaxId($value);
+
+                continue;
+            }
+
+            if ($attribute === 'legal_name') {
+                $record[$attribute] = $this->normalizeUppercaseText($value);
+
+                continue;
+            }
+
+            if ($attribute === 'email') {
+                $record[$attribute] = $this->normalizeText($value);
+
+                continue;
+            }
+
+            if ($attribute === 'employee_count') {
+                $record[$attribute] = $this->normalizeIntegerValue($value);
+
+                continue;
+            }
+
+            if ($attribute === 'primary_activity_number' && ! CompanyActivityCatalog::hasOnlyKnownNumbers($value)) {
+                throw ValidationException::withMessages([
+                    'file' => 'No se importó el Excel. Registro '.$recordNumber.': la actividad principal contiene un código no reconocido.',
+                ]);
+            }
+
+            $record[$attribute] = $this->normalizeOptionalValue($attribute, $value);
         }
 
-        if (blank($values['tipo_societario'] ?? null)) {
-            return;
+        if (array_key_exists('activity_number', $record)) {
+            if (! CompanyActivityCatalog::hasOnlyKnownNumbers($record['activity_number'])) {
+                throw ValidationException::withMessages([
+                    'file' => 'No se importó el Excel. Registro '.$recordNumber.': la actividad contiene un código no reconocido.',
+                ]);
+            }
+
+            $activityNumbers = CompanyActivityCatalog::numbers($record['activity_number']);
+            $primaryActivityNumber = $record['primary_activity_number'] ?? array_shift($activityNumbers);
+            $activityNumbers = array_values(array_filter(
+                $activityNumbers,
+                static fn (string $number): bool => $number !== $primaryActivityNumber,
+            ));
+
+            if ($primaryActivityNumber !== null) {
+                $record['primary_activity_number'] = $primaryActivityNumber;
+            }
+
+            $record['activity_number'] = CompanyActivityCatalog::serialize($activityNumbers);
+
+            if (! array_key_exists('activity_detail', $record)) {
+                $record['activity_detail'] = CompanyActivityCatalog::detail(
+                    $activityNumbers,
+                    $primaryActivityNumber,
+                );
+            }
         }
 
-        $legalEntityType = $this->normalizeLegalEntityType($values['tipo_societario']);
+        if (isset($values['legal_entity_type'])) {
+            $legalEntityType = $this->normalizeLegalEntityType($values['legal_entity_type']);
 
-        if (! $legalEntityType instanceof CompanyLegalEntityType) {
-            throw ValidationException::withMessages([
-                'file' => 'No se importó el Excel. Registro '.$recordNumber.' ('.$record['legal_name'].'): el tipo societario no es válido.',
-            ]);
+            if (! $legalEntityType instanceof CompanyLegalEntityType) {
+                throw ValidationException::withMessages([
+                    'file' => 'No se importó el Excel. Registro '.$recordNumber.': el tipo societario no es válido.',
+                ]);
+            }
+
+            if (isset($record['legal_name'])) {
+                $record['legal_name'] = $legalEntityType->appendTo($record['legal_name']);
+            }
         }
 
-        if ($record['legal_name'] !== null) {
-            $record['legal_name'] = $legalEntityType->appendTo($record['legal_name']);
-        }
+        return $record;
     }
 
     /**
@@ -296,12 +348,46 @@ class CompaniesImport implements ToCollection, WithChunkReading, WithHeadingRow
         $normalized = [];
 
         foreach ($values as $heading => $value) {
-            $heading = (string) $heading;
-            $canonicalHeading = self::HEADING_ALIASES[$heading] ?? $heading;
-            $normalized[$canonicalHeading] = $value;
+            $heading = Str::slug((string) $heading, '_');
+            $attribute = self::HEADING_FIELDS[$heading] ?? null;
+
+            if ($attribute === null) {
+                continue;
+            }
+
+            if (! array_key_exists($attribute, $normalized) || blank($normalized[$attribute])) {
+                $normalized[$attribute] = $value;
+            }
         }
 
         return $normalized;
+    }
+
+    private function normalizeCompanyStatus(mixed $value, int $recordNumber, mixed $companyName): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        $status = $this->normalizeText($value);
+        $status = $status === null
+            ? ''
+            : Str::of(Str::ascii($status))->upper()->replaceMatches('/[^A-Z0-9]+/', ' ')->squish()->toString();
+
+        if (in_array($status, ['ACTIVO', 'ACTIVA', 'ACTIVE', 'VIGENTE', 'SI', 'TRUE', '1'], true)) {
+            return true;
+        }
+
+        if (in_array($status, ['BAJA', 'DE BAJA', 'BAJA DE OFICIO', 'INACTIVO', 'INACTIVA', 'INACTIVE', 'NO', 'FALSE', '0'], true)) {
+            return false;
+        }
+
+        $name = $this->normalizeText($companyName);
+        $recordLabel = $name === null ? 'Registro '.$recordNumber : 'Registro '.$recordNumber.' ('.$name.')';
+
+        throw ValidationException::withMessages([
+            'file' => 'No se importó el Excel. '.$recordLabel.': el estado debe indicar Activo o De baja.',
+        ]);
     }
 
     private function normalizeOptionalValue(string $attribute, mixed $value): ?string
@@ -317,6 +403,30 @@ class CompaniesImport implements ToCollection, WithChunkReading, WithHeadingRow
         $text = $this->normalizeText($value);
 
         return $text === null ? null : Str::upper($text);
+    }
+
+    private function normalizeIntegerValue(mixed $value): ?string
+    {
+        if (is_float($value) && is_finite($value) && floor($value) === $value) {
+            return sprintf('%.0f', $value);
+        }
+
+        return $this->normalizeText($value);
+    }
+
+    private function normalizeTaxId(mixed $value): ?string
+    {
+        if (is_float($value) && is_finite($value) && floor($value) === $value) {
+            return sprintf('%.0f', $value);
+        }
+
+        $taxId = $this->normalizeText($value);
+
+        if ($taxId !== null && preg_match('/\A(\d{11})\.0+\z/D', $taxId, $matches) === 1) {
+            return $matches[1];
+        }
+
+        return $taxId;
     }
 
     private function normalizeDate(mixed $value): ?string
@@ -371,11 +481,11 @@ class CompaniesImport implements ToCollection, WithChunkReading, WithHeadingRow
     }
 
     /**
-     * @param  array{tax_id: ?string}  $record
+     * @param  array<string, mixed>  $record
      */
     private function assertUniqueInFile(array $record): void
     {
-        if ($record['tax_id'] === null) {
+        if (! isset($record['tax_id'])) {
             return;
         }
 
@@ -389,14 +499,18 @@ class CompaniesImport implements ToCollection, WithChunkReading, WithHeadingRow
     }
 
     /**
-     * @param  array{legal_name: ?string, tax_id: ?string}  $record
+     * @param  array<string, mixed>  $record
      */
     private function findExistingCompany(array $record): ?Company
     {
-        if ($record['tax_id'] !== null) {
+        if (isset($record['tax_id'])) {
             return Company::query()
                 ->where('tax_id', $record['tax_id'])
                 ->first();
+        }
+
+        if (! isset($record['legal_name'])) {
+            return null;
         }
 
         return Company::query()
@@ -415,10 +529,10 @@ class CompaniesImport implements ToCollection, WithChunkReading, WithHeadingRow
         return $text === '' ? null : $text;
     }
 
-    private function normalizeStatus(mixed $value): ?string
+    private function normalizeUppercaseText(mixed $value): ?string
     {
         $text = $this->normalizeText($value);
 
-        return $text === null ? null : Str::upper(Str::squish($text));
+        return $text === null ? null : Str::upper($text);
     }
 }

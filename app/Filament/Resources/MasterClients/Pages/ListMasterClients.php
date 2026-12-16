@@ -4,6 +4,7 @@ namespace App\Filament\Resources\MasterClients\Pages;
 
 use App\Filament\Resources\MasterClients\MasterClientResource;
 use App\Imports\MasterClientsImport;
+use App\Imports\SelectedWorksheetImport;
 use App\Models\CompanyClient;
 use App\Models\MasterClient;
 use App\Models\User;
@@ -48,7 +49,7 @@ class ListMasterClients extends ListRecords
                         ->rules(['extensions:xlsx'])
                         ->maxSize(20480)
                         ->storeFiles(false)
-                        ->helperText('Archivo Excel (.xlsx) con encabezados de cliente.')
+                        ->helperText('En archivos con varias hojas, se procesará «Cliente» o «Clientes». Solo se aplicarán campos reconocidos; los campos omitidos conservarán sus datos.')
                         ->required(),
                 ])
                 ->action(function (array $data): void {
@@ -74,7 +75,15 @@ class ListMasterClients extends ListRecords
                                 throw new RuntimeException('No se pudo leer el archivo Excel cargado.');
                             }
 
-                            Excel::import($import, $filePath);
+                            Excel::import(
+                                SelectedWorksheetImport::forWorkbook(
+                                    $filePath,
+                                    ['Cliente', 'Clientes'],
+                                    'clientes',
+                                    $import,
+                                ),
+                                $filePath,
+                            );
 
                             if ($import->getProcessedRecords() === 0) {
                                 throw ValidationException::withMessages([

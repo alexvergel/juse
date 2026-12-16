@@ -44,7 +44,7 @@ class FilamentPanelAccessTest extends TestCase
             ->assertSee('fi-sidebar-orbit-return', false)
             ->assertSee('href="'.route('home').'"', false)
             ->assertSeeText('Volver a ORBIT')
-            ->assertDontSeeText('Accesos a empresas');
+            ->assertSeeText('Accesos a empresas');
         $this->get('/administracion/roles')->assertOk();
         $this->get('/administracion/areas/crear')->assertOk();
         $this->get('/administracion/roles/crear')->assertOk();

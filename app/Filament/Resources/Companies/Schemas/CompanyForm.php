@@ -409,15 +409,18 @@ class CompanyForm
                                     ->fullWidth()
                                     ->default(true),
                                 TextInput::make('sunat_ubigeo')
-                                    ->label('Ubigeo SUNAT'),
+                                    ->label('Ubigeo SUNAT')
+                                    ->placeholder('Código de ubigeo'),
                             ]),
                         Grid::make(['default' => 1, 'md' => 2])
                             ->columnSpanFull()
                             ->schema([
                                 TextInput::make('registry_status')
-                                    ->label('Estado del contribuyente'),
+                                    ->label('Estado del contribuyente')
+                                    ->placeholder('Ingresa el estado del contribuyente'),
                                 TextInput::make('tax_condition')
-                                    ->label('Condición del contribuyente'),
+                                    ->label('Condición del contribuyente')
+                                    ->placeholder('Ingresa la condición del contribuyente'),
                             ]),
                     ]),
                 Section::make('Domicilio y contacto')
@@ -460,6 +463,11 @@ class CompanyForm
                     ->columnSpanFull()
                     ->columns(['default' => 1, 'md' => 2])
                     ->schema([
+                        Placeholder::make('representatives_heading')
+                            ->hiddenLabel()
+                            ->content('Representantes legales')
+                            ->extraAttributes(['class' => 'company-form__subheading'])
+                            ->columnSpanFull(),
                         Grid::make(['default' => 1, 'md' => 5])
                             ->columnSpanFull()
                             ->extraAttributes([
@@ -468,18 +476,23 @@ class CompanyForm
                             ->schema([
                                 Repeater::make('ruc_representatives')
                                     ->label('Representantes legales')
+                                    ->hiddenLabel()
                                     ->schema([
                                         TextInput::make('numero_de_documento')
                                             ->label('DNI')
+                                            ->placeholder('DNI de 8 dígitos')
                                             ->columnSpan(1),
                                         TextInput::make('nombre')
                                             ->label('Nombre')
+                                            ->placeholder('Nombre completo')
                                             ->columnSpan(1),
                                         TextInput::make('cargo')
                                             ->label('Cargo')
+                                            ->placeholder('Cargo del representante')
                                             ->columnSpan(1),
                                         DatePicker::make('fecha_desde')
                                             ->label('Vigente desde')
+                                            ->placeholder('Selecciona la fecha')
                                             ->columnSpan(1),
                                     ])
                                     ->columns(4)
@@ -525,6 +538,7 @@ class CompanyForm
                                     ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
                                 DatePicker::make('sales_contact_hired_at')
                                     ->label('Fecha de ingreso')
+                                    ->placeholder('Selecciona la fecha de ingreso')
                                     ->nullable(),
                             ]),
                         Grid::make(['default' => 1, 'md' => 3])
@@ -552,6 +566,7 @@ class CompanyForm
                                     ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
                                 DatePicker::make('warehouse_contact_hired_at')
                                     ->label('Fecha de ingreso')
+                                    ->placeholder('Selecciona la fecha de ingreso')
                                     ->nullable(),
                             ]),
                         Grid::make(['default' => 1, 'md' => 3])
@@ -579,6 +594,7 @@ class CompanyForm
                                     ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
                                 DatePicker::make('warehouse_manager_hired_at')
                                     ->label('Fecha de ingreso')
+                                    ->placeholder('Selecciona la fecha de ingreso')
                                     ->nullable(),
                             ]),
                     ]),
@@ -650,6 +666,7 @@ class CompanyForm
                                     }),
                                 DatePicker::make('invoice_start_date')
                                     ->label('Fecha de inicio de facturación')
+                                    ->placeholder('Selecciona la fecha de inicio')
                                     ->nullable(),
                             ]),
                         Grid::make(['default' => 1, 'md' => 2])
@@ -657,6 +674,7 @@ class CompanyForm
                             ->schema([
                                 Textarea::make('activity_detail')
                                     ->label('Detalle de la actividad')
+                                    ->placeholder('Describe la actividad de la empresa')
                                     ->rows(2)
                                     ->autosize()
                                     ->nullable()

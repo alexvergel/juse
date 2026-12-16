@@ -3,8 +3,10 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Resources\Companies\CompanyResource;
+use App\Filament\Resources\Companies\Pages\ViewCompany;
 use App\Filament\Resources\CompanyProducts\Pages\AssignCompanyProducts;
 use App\Filament\Resources\CompanyProducts\Pages\ListCompanyProducts;
+use App\Filament\Resources\Quotations\QuotationResource;
 use Filament\Pages\Page as FilamentPage;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Resources\Pages\EditRecord;
@@ -67,6 +69,7 @@ class PageHeaderMetadata
             CommercialReports::class => 'Analiza valorizaciones y cotizaciones para dar seguimiento a la actividad comercial.',
             AssignCompanyProducts::class => 'Elige la empresa, el rubro y la cantidad. ORBIT reparte la selección al azar entre las familias del catálogo para que puedas revisarla antes de asignarla.',
             ListCompanyProducts::class => null,
+            ViewCompany::class => 'Ficha de empresa: datos tributarios, contactos y operación.',
             default => self::resolveResourceSubheading($pageClass, $resourceClass),
         };
     }
@@ -82,6 +85,10 @@ class PageHeaderMetadata
 
         if ($resourceClass === CompanyResource::class && is_subclass_of($pageClass, ListRecords::class)) {
             return 'Consulta las empresas atendidas y administra sus datos, estado y logotipo.';
+        }
+
+        if ($resourceClass === QuotationResource::class && is_subclass_of($pageClass, ListRecords::class)) {
+            return 'Consulta las cotizaciones emitidas y accede a su detalle.';
         }
 
         if (is_subclass_of($pageClass, ListRecords::class)) {

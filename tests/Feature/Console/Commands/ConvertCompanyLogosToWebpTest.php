@@ -82,7 +82,6 @@ class ConvertCompanyLogosToWebpTest extends TestCase
         ob_start();
         imagepng($image);
         $contents = ob_get_clean();
-        imagedestroy($image);
 
         if (! \is_string($contents)) {
             $this->fail('Could not create the PNG test image.');

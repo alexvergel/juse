@@ -8,15 +8,19 @@ use App\Filament\Resources\CompanyClients\CompanyClientResource;
 use App\Filament\Resources\CompanyProducts\CompanyProductResource;
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Filament\Resources\MasterProducts\MasterProductResource;
+use App\Filament\Resources\Quotations\QuotationResource;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Resources\Valuations\ValuationResource;
 use App\Models\Area;
 use App\Models\Company;
 use App\Models\CompanyClient;
 use App\Models\CompanyProduct;
 use App\Models\MasterProduct;
+use App\Models\Quotation;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\Valuation;
 use Filament\Facades\Filament;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -107,6 +111,27 @@ class AdministrationDashboard extends BaseDashboard
 
         if (CompanyProductResource::canAccess()) {
             $addMetric('Catálogo', 'Asignaciones', CompanyProduct::query()->count(), 'Productos vinculados a empresas');
+        }
+
+        if (ValuationResource::canAccess()) {
+            $startOfMonth = now()->startOfMonth();
+            $endOfMonth = now()->endOfMonth();
+            $monthlyValuations = Valuation::query()
+                ->visibleTo(Filament::auth()->user())
+                ->whereBetween('valued_at', [$startOfMonth, $endOfMonth]);
+
+            $addMetric('Operación', 'Valorizaciones del mes', (clone $monthlyValuations)->count(), 'Registradas este mes');
+            $addMetric('Operación', 'Valorizado PEN del mes', (int) (clone $monthlyValuations)->sum('total_pen'), 'En soles peruanos');
+        }
+
+        if (QuotationResource::canAccess()) {
+            $startOfMonth = now()->startOfMonth();
+            $endOfMonth = now()->endOfMonth();
+            $monthlyQuotations = Quotation::query()
+                ->visibleTo(Filament::auth()->user())
+                ->whereBetween('issued_at', [$startOfMonth, $endOfMonth]);
+
+            $addMetric('Operación', 'Cotizaciones del mes', (clone $monthlyQuotations)->count(), 'Emitidas este mes');
         }
 
         $chartGroups = [];

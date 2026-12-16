@@ -26,6 +26,10 @@ class QuotationResource extends Resource
 
     protected static ?string $navigationLabel = 'Cotizaciones';
 
+    protected static ?string $modelLabel = 'cotización';
+
+    protected static ?string $pluralModelLabel = 'cotizaciones';
+
     protected static string|\UnitEnum|null $navigationGroup = 'Cotización';
 
     protected static ?int $navigationSort = 4;

@@ -172,6 +172,69 @@ class CompanyClientsImportTest extends TestCase
         $this->assertDatabaseCount('company_clients', 0);
     }
 
+    public function test_import_selects_the_client_sheet_and_imports_only_available_form_fields(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        Company::query()->create(['legal_name' => 'Empresa habilitada']);
+        $existingClient = MasterClient::query()->create([
+            'created_by' => $admin->getKey(),
+            'legal_name' => 'CLIENTE EXISTENTE',
+            'tax_id' => '20123456789',
+            'fiscal_address' => 'Domicilio conservado',
+            'email' => 'conservado@example.test',
+            'phone' => '999000111',
+            'status' => MasterClient::STATUS_INACTIVE,
+            'requester_area' => 'ÁREA ANTERIOR',
+        ]);
+        $filePath = $this->createMultiSheetSpreadsheet([
+            'Resumen' => [
+                'headings' => ['RUC', 'RAZÓN SOCIAL'],
+                'rows' => [['20911111111', 'Cliente de otra hoja']],
+            ],
+            'CLIENTES' => [
+                'headings' => ['RUC', 'RAZÓN SOCIAL', 'SOLICITANTE / ÁREA'],
+                'rows' => [
+                    ['20123456789', null, 'Área actualizada'],
+                    ['20987654321', 'Cliente nuevo', 'Área nueva'],
+                ],
+            ],
+        ]);
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        try {
+            Livewire::test(ListMasterClients::class)
+                ->mountAction('importExcel')
+                ->set('mountedActions.0.data.file', UploadedFile::fake()
+                    ->createWithContent('clientes-con-varias-hojas.xlsx', file_get_contents($filePath))
+                    ->mimeType('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))
+                ->callMountedAction()
+                ->assertHasNoFormErrors();
+        } finally {
+            if (is_file($filePath)) {
+                unlink($filePath);
+            }
+        }
+
+        $existingClient->refresh();
+        $newClient = MasterClient::query()->where('tax_id', '20987654321')->firstOrFail();
+
+        $this->assertSame(2, MasterClient::query()->count());
+        $this->assertSame('CLIENTE EXISTENTE', $existingClient->legal_name);
+        $this->assertSame('Domicilio conservado', $existingClient->fiscal_address);
+        $this->assertSame('conservado@example.test', $existingClient->email);
+        $this->assertSame(MasterClient::STATUS_INACTIVE, $existingClient->status);
+        $this->assertSame('ÁREA ACTUALIZADA', $existingClient->requester_area);
+        $this->assertSame('CLIENTE NUEVO', $newClient->legal_name);
+        $this->assertSame(MasterClient::STATUS_ACTIVE, $newClient->status);
+        $this->assertSame('ÁREA NUEVA', $newClient->requester_area);
+        $this->assertNull($newClient->email);
+        $this->assertDatabaseCount('company_clients', 0);
+    }
+
     public function test_invalid_row_in_a_later_chunk_rolls_back_the_entire_client_import(): void
     {
         $this->seed(AccessControlSeeder::class);
@@ -420,6 +483,36 @@ class CompanyClientsImportTest extends TestCase
             $headings,
             ...$rows,
         ]);
+
+        $filePath = tempnam(sys_get_temp_dir(), 'juse-clients-');
+
+        if ($filePath === false) {
+            throw new \RuntimeException('No se pudo crear un archivo temporal para la prueba.');
+        }
+
+        (new Xlsx($spreadsheet))->save($filePath);
+        $spreadsheet->disconnectWorksheets();
+
+        return $filePath;
+    }
+
+    /**
+     * @param  array<string, array{headings: list<string>, rows: list<list<mixed>>}>  $worksheets
+     */
+    private function createMultiSheetSpreadsheet(array $worksheets): string
+    {
+        $spreadsheet = new Spreadsheet;
+
+        foreach ($worksheets as $name => $worksheetData) {
+            $worksheet = $name === array_key_first($worksheets)
+                ? $spreadsheet->getActiveSheet()
+                : $spreadsheet->createSheet();
+            $worksheet->setTitle($name);
+            $worksheet->fromArray([
+                $worksheetData['headings'],
+                ...$worksheetData['rows'],
+            ]);
+        }
 
         $filePath = tempnam(sys_get_temp_dir(), 'juse-clients-');
 

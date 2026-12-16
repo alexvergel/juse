@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Users\Tables;
 
 use App\Models\Area;
+use App\Models\Company;
+use App\Models\CompanyMembership;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\PanelCatalog;
@@ -65,6 +67,17 @@ class UsersTable
                 ->label('Área')
                 ->listWithLineBreaks()
                 ->placeholder('Sin área asignada');
+
+            $columns[] = TextColumn::make('companyMemberships')
+                ->label('Empresas vinculadas')
+                ->state(fn (User $record): array => $record->companyMemberships
+                    ->filter(fn (CompanyMembership $membership): bool => $membership->is_active
+                        && $membership->company instanceof Company)
+                    ->map(fn (CompanyMembership $membership): string => $membership->company->legal_name)
+                    ->values()
+                    ->all())
+                ->listWithLineBreaks()
+                ->placeholder('Sin empresa asignada');
         }
 
         $recordActions = [EditAction::make()];

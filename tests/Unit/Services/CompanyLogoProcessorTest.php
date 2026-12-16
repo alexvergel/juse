@@ -17,7 +17,6 @@ class CompanyLogoProcessorTest extends TestCase
         ob_start();
         imagepng($image);
         $pngContents = ob_get_clean();
-        imagedestroy($image);
 
         $webpContents = $processor->convertToWebp((string) $pngContents);
         $information = getimagesizefromstring($webpContents);
@@ -40,7 +39,6 @@ class CompanyLogoProcessorTest extends TestCase
         ob_start();
         imagepng($image);
         $pngContents = ob_get_clean();
-        imagedestroy($image);
 
         $this->assertSame([
             'primary' => '#B41928',
@@ -56,7 +54,6 @@ class CompanyLogoProcessorTest extends TestCase
         ob_start();
         imagepng($image);
         $pngContents = ob_get_clean();
-        imagedestroy($image);
 
         $this->assertSame([
             'primary' => null,
