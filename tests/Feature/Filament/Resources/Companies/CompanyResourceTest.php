@@ -7,7 +7,6 @@ use App\Filament\Resources\Companies\Pages\CreateCompany;
 use App\Filament\Resources\Companies\Pages\EditCompany;
 use App\Filament\Resources\Companies\Pages\ListCompanies;
 use App\Models\Company;
-use App\Models\CompanyMembership;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
@@ -59,6 +58,30 @@ class CompanyResourceTest extends TestCase
             ->assertSee('fi-page-heading-icon', false)
             ->assertSeeText('Empresa de encabezados')
             ->assertSeeText('Ficha de empresa: datos tributarios, contactos y operación.');
+    }
+
+    public function test_company_view_omits_global_quotation_settings(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $company = Company::query()->create([
+            'legal_name' => 'Empresa sin ajustes generales',
+            'quotation_layout' => 'Diseño específico',
+            'tax_rate' => 18,
+            'product_block_days' => 10,
+        ]);
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        $this->get(CompanyResource::getUrl('view', ['record' => $company]))
+            ->assertOk()
+            ->assertSeeText('Identidad visual')
+            ->assertDontSeeText('Identidad visual y cotización')
+            ->assertDontSeeText('Formato de cotización')
+            ->assertDontSeeText('Tasa de impuesto')
+            ->assertDontSeeText('Bloqueo de productos')
+            ->assertDontSeeText('Diseño específico');
     }
 
     public function test_create_and_edit_header_buttons_submit_their_form(): void
@@ -195,6 +218,64 @@ class CompanyResourceTest extends TestCase
             'legal_name' => 'EMPRESA CON IDENTIDAD VISUAL',
             'primary_color' => '#A1B2C3',
             'secondary_color' => '#C3B2A1',
+        ]);
+    }
+
+    public function test_super_admin_can_swap_visual_identity_colors_when_editing_and_registering_companies(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $company = Company::query()->create([
+            'legal_name' => 'Empresa para intercambiar colores',
+            'primary_color' => '#112233',
+            'secondary_color' => '#AABBCC',
+        ]);
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(EditCompany::class, ['record' => $company->getKey()])
+            ->mountAction('visualIdentity')
+            ->fillForm([
+                'primary_color' => '#112233',
+                'secondary_color' => '#AABBCC',
+            ])
+            ->assertActionExists(TestAction::make('swapColors')->schemaComponent('secondary_color'))
+            ->callAction(TestAction::make('swapColors')->schemaComponent('secondary_color'))
+            ->assertSchemaStateSet([
+                'primary_color' => '#AABBCC',
+                'secondary_color' => '#112233',
+            ])
+            ->callMountedAction()
+            ->assertSet('data.primary_color', '#AABBCC')
+            ->assertSet('data.secondary_color', '#112233')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('companies', [
+            'id' => $company->getKey(),
+            'primary_color' => '#AABBCC',
+            'secondary_color' => '#112233',
+        ]);
+
+        Livewire::test(CreateCompany::class)
+            ->fillForm(['legal_name' => 'Empresa registrada con colores intercambiados'])
+            ->mountAction('visualIdentity')
+            ->fillForm([
+                'primary_color' => '#ABCDEF',
+                'secondary_color' => '#123456',
+            ])
+            ->callAction(TestAction::make('swapColors')->schemaComponent('secondary_color'))
+            ->callMountedAction()
+            ->assertSet('data.primary_color', '#123456')
+            ->assertSet('data.secondary_color', '#ABCDEF')
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('companies', [
+            'legal_name' => 'EMPRESA REGISTRADA CON COLORES INTERCAMBIADOS',
+            'primary_color' => '#123456',
+            'secondary_color' => '#ABCDEF',
         ]);
     }
 
@@ -649,7 +730,10 @@ class CompanyResourceTest extends TestCase
             ->assertSeeText('HABIDO')
             ->assertSeeText('Ubigeo SUNAT')
             ->assertSeeText('130104')
-            ->assertSeeText('Identidad visual y cotización')
+            ->assertSeeText('Identidad visual')
+            ->assertDontSeeText('Formato de cotización')
+            ->assertDontSeeText('Tasa de impuesto')
+            ->assertDontSeeText('Bloqueo de productos')
             ->assertSeeText('Personas relacionadas')
             ->assertSeeText('Actividad y facturación')
             ->assertDontSeeText('Estado registral')
@@ -718,6 +802,10 @@ class CompanyResourceTest extends TestCase
                 'RUC 20123456789',
             ])
             ->assertSee('company-card__layout')
+            ->assertSee('--cols-default: repeat(1, minmax(0, 1fr))', false)
+            ->assertSee('--cols-md: repeat(2, minmax(0, 1fr))', false)
+            ->assertSee('--cols-xl: repeat(4, minmax(0, 1fr))', false)
+            ->assertSee('--cols-2xl: repeat(5, minmax(0, 1fr))', false)
             ->assertSee('company-card__media')
             ->assertSee('--company-card-primary: #B41928', false)
             ->assertSee('--company-card-secondary: #1E50AA', false)
@@ -776,19 +864,14 @@ class CompanyResourceTest extends TestCase
             ->assertDontSee('--company-card-primary:', false);
     }
 
-    public function test_super_admin_cannot_delete_a_company_with_memberships(): void
+    public function test_super_admin_cannot_delete_a_company_with_area_assignments(): void
     {
         $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
         $admin->assignRole('super_admin');
         $company = Company::query()->create(['legal_name' => 'Empresa asignada']);
-        $member = User::factory()->create();
         $role = Role::query()->where('name', 'ventas')->firstOrFail();
-        CompanyMembership::query()->create([
-            'company_id' => $company->getKey(),
-            'user_id' => $member->getKey(),
-            'role_id' => $role->getKey(),
-        ]);
+        $role->area->companies()->attach($company);
 
         $this->assertFalse($admin->can('delete', $company));
     }

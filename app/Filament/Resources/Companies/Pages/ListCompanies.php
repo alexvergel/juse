@@ -65,6 +65,9 @@ class ListCompanies extends ListRecords
                                     ['Empresa', 'Empresas'],
                                     'empresas',
                                     $import,
+                                    static function (int $worksheetIndex) use ($filePath, $import): void {
+                                        $import->configureForWorksheet($filePath, $worksheetIndex);
+                                    },
                                 ),
                                 $filePath,
                             );
@@ -85,9 +88,14 @@ class ListCompanies extends ListRecords
                         return;
                     }
 
+                    $skippedRecords = $import->getSkippedRecords();
+                    $skippedMessage = $skippedRecords === 0
+                        ? ''
+                        : ' '.$skippedRecords.' '.($skippedRecords === 1 ? 'fila omitida' : 'filas omitidas').' por no tener razón social ni RUC.';
+
                     Notification::make()
                         ->title('Importación completada')
-                        ->body("{$import->getProcessedRecords()} empresas procesadas: {$import->getCreatedRecords()} nuevas y {$import->getUpdatedRecords()} actualizadas.")
+                        ->body("{$import->getProcessedRecords()} empresas procesadas: {$import->getCreatedRecords()} nuevas y {$import->getUpdatedRecords()} actualizadas.{$skippedMessage}")
                         ->success()
                         ->send();
                 }),

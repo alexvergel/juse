@@ -28,17 +28,9 @@ class EmployeeResourceTest extends TestCase
         $employee = User::factory()->create();
         $employee->assignRole('ventas');
         $company = Company::query()->create(['legal_name' => 'Empresa vinculada']);
-        $employee->companyMemberships()->create([
-            'company_id' => $company->getKey(),
-            'role_id' => Role::query()->where('name', 'admin_empresa')->valueOrFail('id'),
-        ]);
+        $salesRole = Role::query()->where('name', 'ventas')->firstOrFail();
+        $salesRole->area->companies()->attach($company);
         $unassignedEmployee = User::factory()->create();
-        $inactiveCompany = Company::query()->create(['legal_name' => 'Empresa sin acceso activo']);
-        $unassignedEmployee->companyMemberships()->create([
-            'company_id' => $inactiveCompany->getKey(),
-            'role_id' => Role::query()->where('name', 'admin_empresa')->valueOrFail('id'),
-            'is_active' => false,
-        ]);
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
 
@@ -48,10 +40,9 @@ class EmployeeResourceTest extends TestCase
             ->assertSeeText('Área')
             ->assertSeeText('Cotización')
             ->assertSeeText('Sin área asignada')
-            ->assertSeeText('Empresas vinculadas')
+            ->assertSeeText('Empresas del área')
             ->assertSeeText('Empresa vinculada')
-            ->assertDontSeeText('Empresa sin acceso activo')
-            ->assertSeeText('Sin empresa asignada');
+            ->assertSeeText('Sin empresas asignadas');
     }
 
     public function test_approval_page_lists_only_pending_employees_and_activates_the_selected_account(): void

@@ -59,8 +59,8 @@ class CompanyInfolist
                                     ->label('Teléfono')
                                     ->columnSpan(['default' => 'full', 'md' => 1]),
                             ]),
-                        Section::make('Identidad visual y cotización')
-                            ->description('Logotipo, colores y preferencias de cotización.')
+                        Section::make('Identidad visual')
+                            ->description('Logotipo y colores de la empresa.')
                             ->icon(Heroicon::OutlinedSwatch)
                             ->columns(1)
                             ->columnSpan(['default' => 'full', 'xl' => 1])
@@ -78,14 +78,6 @@ class CompanyInfolist
                                 TextEntry::make('secondary_color')
                                     ->label('Color secundario')
                                     ->formatStateUsing(fn (?string $state): HtmlString|string => self::formatColorEntry($state)),
-                                TextEntry::make('quotation_layout')
-                                    ->label('Diseño de cotización'),
-                                TextEntry::make('tax_rate')
-                                    ->label('IGV')
-                                    ->suffix('%'),
-                                TextEntry::make('product_block_days')
-                                    ->label('Días de bloqueo de productos')
-                                    ->suffix(' días'),
                             ]),
                     ]),
                 Grid::make(['default' => 1, 'xl' => 2])

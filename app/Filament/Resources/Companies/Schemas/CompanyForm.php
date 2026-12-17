@@ -787,6 +787,17 @@ class CompanyForm
                 ->extraAttributes(['class' => 'company-form__color-field'])
                 ->extraInputAttributes(self::uppercaseInputAttributes())
                 ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state))
+                ->belowContent(
+                    Action::make('swapColors')
+                        ->label('Intercambiar colores')
+                        ->icon(Heroicon::OutlinedArrowsRightLeft)
+                        ->color('gray')
+                        ->action(function (Get $get, Set $set): void {
+                            $primaryColor = $get('primary_color');
+                            $set('primary_color', $get('secondary_color'));
+                            $set('secondary_color', $primaryColor);
+                        }),
+                )
                 ->default(null),
         ];
     }

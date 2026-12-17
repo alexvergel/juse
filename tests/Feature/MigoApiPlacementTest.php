@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Companies\Pages\CreateCompany;
+use App\Filament\Resources\MasterClients\Pages\CreateMasterClient;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
@@ -15,6 +16,67 @@ use Tests\TestCase;
 class MigoApiPlacementTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_super_admin_can_load_client_ruc_data_and_activities_from_migo(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        config(['services.migo.key' => 'migo-key-for-test']);
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.migo.pe/api/v1/ruc' => Http::response([
+                'success' => true,
+                'ruc' => '20616851871',
+                'nombre_o_razon_social' => 'FERROJAS CIPRI S.A.C.',
+                'estado_del_contribuyente' => 'ACTIVO',
+                'condicion_de_domicilio' => 'HABIDO',
+                'direccion' => 'CAL. FRANCISCO DE ZELA NRO. 1223 EL PORVENIR',
+            ]),
+            'api.migo.pe/api/v1/ruc/actividad/20616851871*' => Http::response([
+                'success' => true,
+                'ruc' => '20616851871',
+                'actividad_economica_rev4_principal' => 'VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN',
+                'actividad_economica_rev3_secundaria' => 'VENTA AL POR MAYOR DE MAQUINARIA',
+                'numero_trabajadores' => '28',
+            ]),
+        ]);
+
+        Livewire::test(CreateMasterClient::class)
+            ->assertFormFieldDoesNotExist('dni')
+            ->fillForm(['tax_id' => '20616851871'])
+            ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'source' => 'migo',
+                'admin_password' => 'password',
+            ])
+            ->assertHasNoFormErrors()
+            ->assertSet('data.legal_name', 'FERROJAS CIPRI S.A.C.')
+            ->assertSet('data.fiscal_address', 'CAL. FRANCISCO DE ZELA NRO. 1223 EL PORVENIR')
+            ->assertSet('data.tax_registry_status', 'ACTIVO - HABIDO')
+            ->assertSet('data.primary_activity', 'VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN')
+            ->assertSet('data.secondary_activity', 'VENTA AL POR MAYOR DE MAQUINARIA')
+            ->assertSet('data.employee_count', 28)
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('master_clients', [
+            'legal_name' => 'FERROJAS CIPRI S.A.C.',
+            'tax_id' => '20616851871',
+            'employee_count' => 28,
+            'tax_registry_status' => 'ACTIVO - HABIDO',
+        ]);
+        $this->assertDatabaseMissing('company_ruc_lookups', [
+            'tax_id' => '20616851871',
+        ]);
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.migo.pe/api/v1/ruc'
+            && $request['token'] === 'migo-key-for-test'
+            && $request['ruc'] === '20616851871');
+        Http::assertSentCount(2);
+    }
 
     public function test_super_admin_can_load_ruc_data_and_activities_from_migo(): void
     {

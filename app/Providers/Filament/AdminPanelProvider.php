@@ -8,6 +8,7 @@ use App\Filament\Resources\CompanyClients\CompanyClientReadOnlyResource;
 use App\Filament\Resources\CompanyProducts\CompanyProductResource;
 use App\Filament\Resources\Quotations\QuotationResource;
 use App\Filament\Resources\Valuations\ValuationResource;
+use Filament\Actions\Action;
 use Filament\Enums\UserMenuPosition;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -68,6 +69,9 @@ class AdminPanelProvider extends PanelProvider
                 CommercialReports::class,
             ])
             ->userMenu(position: UserMenuPosition::Topbar)
+            ->userMenuItems([
+                'logout' => fn (Action $action): Action => $action->label('Cerrar sesión'),
+            ])
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
                 fn (): View => view('components.favicon-links'),

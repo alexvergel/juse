@@ -40,10 +40,12 @@ class GlobalQuotationSettingsTest extends TestCase
 
         $this->get('/administracion/configuracion')
             ->assertOk()
-            ->assertSeeText('Apariencia')
+            ->assertDontSeeText('Apariencia')
             ->assertSeeText('Cotización')
             ->assertSeeText('Tipo de cambio (S/ por USD)')
-            ->assertSee('fi-sidebar-theme-toggle', false);
+            ->assertDontSee('fi-sidebar-theme-toggle', false)
+            ->assertSee('role="switch"', false)
+            ->assertSee('class="liq-sw"', false);
 
         Livewire::test(GlobalQuotationSettings::class)
             ->assertOk()

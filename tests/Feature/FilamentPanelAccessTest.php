@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Models\Area;
 use App\Models\Company;
-use App\Models\CompanyMembership;
 use App\Models\CompanyProduct;
 use App\Models\MasterProduct;
 use App\Models\Role;
@@ -34,17 +33,23 @@ class FilamentPanelAccessTest extends TestCase
         $this->get('/administracion/administradores/crear')->assertOk();
         $this->get('/administracion/empleados/crear')->assertOk();
         $this->get('/administracion/empresas/crear')->assertOk();
-        $this->get('/administracion/accesos-empresas/crear')->assertOk();
+        $this->get('/administracion/accesos-empresas/crear')->assertNotFound();
+        $this->get('/administracion/asignacion-empresas')->assertOk();
         $this->get('/administracion/areas')
             ->assertOk()
             ->assertSee(asset('images/orbit-v2-mark-light.svg'), false)
             ->assertSee(asset('images/orbit-v2-mark-dark.svg'), false)
             ->assertSee('media="(prefers-color-scheme: light)"', false)
             ->assertSee('media="(prefers-color-scheme: dark)"', false)
-            ->assertSee('fi-sidebar-orbit-return', false)
+            ->assertSee('fi-sidebar-orbit-actions', false)
+            ->assertSee('href="'.route('filament.administracion.pages.configuracion').'"', false)
+            ->assertSee('aria-label="Configuración"', false)
             ->assertSee('href="'.route('home').'"', false)
-            ->assertSeeText('Volver a ORBIT')
-            ->assertSeeText('Accesos a empresas');
+            ->assertSee('aria-label="Volver a ORBIT"', false)
+            ->assertSee('data-theme-toggle', false)
+            ->assertSeeText('Cerrar sesión')
+            ->assertSeeText('Asignación empresas')
+            ->assertDontSeeText('Accesos a empresas');
         $this->get('/administracion/roles')->assertOk();
         $this->get('/administracion/areas/crear')->assertOk();
         $this->get('/administracion/roles/crear')->assertOk();
@@ -62,6 +67,7 @@ class FilamentPanelAccessTest extends TestCase
             ->assertSee('media="(prefers-color-scheme: light)"', false)
             ->assertSee('media="(prefers-color-scheme: dark)"', false)
             ->assertSee('fi-ta fi-loading', false)
+            ->assertSeeText('Cerrar sesión')
             ->assertSeeText('Volver a ORBIT')
             ->assertDontSeeText('Inicio');
         $this->get('/cotizacion/company-clients')->assertNotFound();
@@ -164,9 +170,9 @@ class FilamentPanelAccessTest extends TestCase
 
         $this->get('/administracion/configuracion')
             ->assertOk()
-            ->assertSeeText('Apariencia')
+            ->assertDontSeeText('Apariencia')
             ->assertSeeText('Cotización')
-            ->assertSee('fi-sidebar-theme-toggle', false);
+            ->assertDontSee('fi-sidebar-theme-toggle', false);
     }
 
     public function test_panel_login_pages_redirect_to_the_shared_login(): void
@@ -186,12 +192,8 @@ class FilamentPanelAccessTest extends TestCase
         $user = User::factory()->create();
         $role = Role::query()->where('name', 'ventas')->firstOrFail();
 
-        CompanyMembership::query()->create([
-            'company_id' => $company->getKey(),
-            'user_id' => $user->getKey(),
-            'role_id' => $role->getKey(),
-            'is_active' => true,
-        ]);
+        $user->assignRole($role);
+        $role->area->companies()->attach($company);
 
         $this->actingAs($user);
 
@@ -213,12 +215,8 @@ class FilamentPanelAccessTest extends TestCase
         $user = User::factory()->create();
         $role = Role::query()->where('name', 'ventas')->firstOrFail();
 
-        CompanyMembership::query()->create([
-            'company_id' => $assignedCompany->getKey(),
-            'user_id' => $user->getKey(),
-            'role_id' => $role->getKey(),
-            'is_active' => true,
-        ]);
+        $user->assignRole($role);
+        $role->area->companies()->attach($assignedCompany);
 
         $assignedProduct = MasterProduct::query()->create([
             'type' => 'product',

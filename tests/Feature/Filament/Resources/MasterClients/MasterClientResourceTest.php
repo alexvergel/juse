@@ -7,7 +7,6 @@ use App\Filament\Resources\MasterClients\Pages\CreateMasterClient;
 use App\Filament\Resources\MasterClients\Pages\EditMasterClient;
 use App\Models\Company;
 use App\Models\CompanyClient;
-use App\Models\CompanyMembership;
 use App\Models\MasterClient;
 use App\Models\Role;
 use App\Models\User;
@@ -23,20 +22,20 @@ class MasterClientResourceTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_super_admin_can_save_client_registration_details_and_keep_the_email_password_private(): void
+    public function test_super_admin_can_save_client_registration_details_without_email_password_field(): void
     {
         $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
         $admin->assignRole('super_admin');
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
-        $emailPassword = 'example-client-mail-password-2026';
 
         Livewire::test(CreateMasterClient::class)
+            ->assertFormFieldDoesNotExist('dni')
+            ->assertFormFieldDoesNotExist('email_password')
             ->fillForm([
                 'legal_name' => 'Cliente de registro completo',
                 'tax_id' => '20123456789',
-                'dni' => '12345678',
                 'employee_count' => 19,
                 'primary_activity' => 'SERVICIOS MINEROS',
                 'secondary_activity' => 'VENTA DE SUMINISTROS',
@@ -50,7 +49,6 @@ class MasterClientResourceTest extends TestCase
                 'transport_assumed_by' => 'CLIENTE',
                 'phone' => '987654321',
                 'email' => 'contacto@cliente.test',
-                'email_password' => $emailPassword,
                 'requester_area' => 'COMPRAS',
                 'contact_person' => 'ENCARGADO DE COMPRAS',
                 'contact_person_dni' => '23456789',
@@ -86,30 +84,19 @@ class MasterClientResourceTest extends TestCase
         ]);
         $this->assertSame('2024-05-19', $client->record_date->toDateString());
 
-        $this->assertNotSame(
-            $emailPassword,
-            DB::table('master_clients')->where('id', $client->getKey())->value('email_password'),
-        );
-        $this->assertSame($emailPassword, $client->email_password);
-        $this->assertArrayNotHasKey('email_password', $client->toArray());
-
         $activity = Activity::query()
             ->where('subject_type', MasterClient::class)
             ->where('subject_id', $client->getKey())
             ->firstOrFail();
 
-        $this->assertStringNotContainsString($emailPassword, $activity->properties->toJson());
-
         Livewire::test(EditMasterClient::class, ['record' => $client->getKey()])
-            ->assertSet('data.email_password', null)
+            ->assertFormFieldDoesNotExist('email_password')
             ->fillForm([
                 'employee_count' => 20,
-                'email_password' => '',
             ])
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $this->assertSame($emailPassword, $client->fresh()->email_password);
         $this->assertSame(20, $client->fresh()->employee_count);
     }
 
@@ -120,11 +107,7 @@ class MasterClientResourceTest extends TestCase
         $manager->assignRole('admin_empresa');
         $company = Company::query()->create(['legal_name' => 'Empresa administrada']);
         $role = Role::query()->where('name', 'admin_empresa')->firstOrFail();
-        CompanyMembership::query()->create([
-            'company_id' => $company->getKey(),
-            'user_id' => $manager->getKey(),
-            'role_id' => $role->getKey(),
-        ]);
+        $role->area->companies()->attach($company);
         $client = MasterClient::query()->create([
             'created_by' => $manager->getKey(),
             'legal_name' => 'Cliente con datos restringidos',

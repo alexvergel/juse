@@ -45,7 +45,7 @@ class EmployeeResource extends Resource
             ->whereDoesntHave('roles', fn (Builder $query): Builder => $query
                 ->where('guard_name', 'web')
                 ->whereIn('name', User::ADMINISTRATOR_ROLES))
-            ->with(['roles.area', 'companyMemberships.company']);
+            ->with(['roles.area.companies']);
     }
 
     public static function getNavigationBadge(): ?string

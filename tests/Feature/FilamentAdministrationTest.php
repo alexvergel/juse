@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Filament\Resources\Areas\AreaResource;
 use App\Filament\Resources\Areas\Pages\CreateArea;
 use App\Filament\Resources\Areas\Pages\ListAreas;
-use App\Filament\Resources\CompanyMemberships\Pages\ListCompanyMemberships;
 use App\Filament\Resources\CompanyProducts\Pages\ListCompanyProducts;
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Filament\Resources\Employees\Pages\CreateEmployee;
@@ -138,12 +137,7 @@ class FilamentAdministrationTest extends TestCase
         $salesRole = Role::query()->where('name', 'ventas')->firstOrFail();
         $employee->assignRole($salesRole);
         $company = Company::query()->create(['legal_name' => 'Empresa del empleado']);
-        CompanyMembership::query()->create([
-            'company_id' => $company->getKey(),
-            'user_id' => $employee->getKey(),
-            'role_id' => $salesRole->getKey(),
-            'is_active' => true,
-        ]);
+        $salesRole->area->companies()->attach($company);
 
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
@@ -160,34 +154,17 @@ class FilamentAdministrationTest extends TestCase
             ->assertSeeText('Empresa del empleado');
     }
 
-    public function test_company_membership_search_uses_derived_user_name_fields(): void
+    public function test_old_company_membership_route_is_not_registered(): void
     {
-        $superAdminRole = Role::query()->create(['name' => 'super_admin', 'guard_name' => 'web']);
-        $userRole = Role::query()->create(['name' => 'ventas', 'guard_name' => 'web']);
+        $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
-        $admin->assignRole($superAdminRole);
-        $user = User::factory()->create([
-            'first_names' => 'Alex Jhair',
-            'paternal_surname' => 'Vergel',
-            'maternal_surname' => 'Rebaza',
-        ]);
-        $company = Company::query()->create(['legal_name' => 'Empresa habilitada']);
-        $membership = CompanyMembership::query()->create([
-            'company_id' => $company->getKey(),
-            'user_id' => $user->getKey(),
-            'role_id' => $userRole->getKey(),
-        ]);
+        $admin->assignRole('super_admin');
 
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
 
-        Livewire::test(ListCompanyMemberships::class)
-            ->assertOk()
-            ->call('loadTable')
-            ->searchTable('Vergel')
-            ->assertCanSeeTableRecords([$membership])
-            ->assertSeeText('Alex Jhair Vergel')
-            ->assertDontSeeText('Rebaza');
+        $this->get('/administracion/accesos-empresas')
+            ->assertNotFound();
     }
 
     public function test_super_admin_cannot_assign_a_username_already_in_use(): void
@@ -517,7 +494,7 @@ class FilamentAdministrationTest extends TestCase
         );
     }
 
-    public function test_super_admin_can_delete_area_with_assigned_roles_and_keep_roles_and_memberships(): void
+    public function test_super_admin_can_delete_area_with_assigned_roles_and_keep_roles(): void
     {
         $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
@@ -535,15 +512,10 @@ class FilamentAdministrationTest extends TestCase
             'legal_name' => 'Empresa asignada',
         ]);
 
-        CompanyMembership::query()->create([
-            'company_id' => $company->getKey(),
-            'user_id' => User::factory()->create()->getKey(),
-            'role_id' => $role->getKey(),
-            'is_active' => true,
-        ]);
+        $area->companies()->attach($company);
 
         $this->assertTrue($admin->can('delete', $area));
-        $this->assertFalse($admin->can('delete', $role));
+        $this->assertTrue($admin->can('delete', $role));
 
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
@@ -557,9 +529,9 @@ class FilamentAdministrationTest extends TestCase
             'id' => $role->getKey(),
             'area_id' => null,
         ]);
-        $this->assertDatabaseHas('company_user', [
+        $this->assertDatabaseMissing('area_company', [
+            'area_id' => $area->getKey(),
             'company_id' => $company->getKey(),
-            'role_id' => $role->getKey(),
         ]);
     }
 

@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Filament\Auth\Login as LoginPage;
 use App\Models\Area;
 use App\Models\Company;
-use App\Models\CompanyMembership;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
@@ -441,12 +440,8 @@ class RegistrationTest extends TestCase
             'password' => 'secure-password',
         ]);
 
-        CompanyMembership::query()->create([
-            'company_id' => $company->getKey(),
-            'user_id' => $user->getKey(),
-            'role_id' => $role->getKey(),
-            'is_active' => true,
-        ]);
+        $user->assignRole($role);
+        $role->area->companies()->attach($company);
 
         return $user;
     }

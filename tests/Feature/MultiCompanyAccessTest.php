@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Companies\CompanyResource;
-use App\Filament\Resources\CompanyMemberships\CompanyMembershipResource;
 use App\Filament\Resources\CompanyProducts\CompanyProductResource;
 use App\Models\Area;
 use App\Models\Company;
@@ -22,18 +21,22 @@ class MultiCompanyAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_approved_users_can_view_the_shared_company_directory_without_company_memberships(): void
+    public function test_approved_users_can_access_companies_assigned_to_their_area_role(): void
     {
         $user = User::factory()->create();
         $company = Company::query()->create(['legal_name' => 'Empresa A']);
         $otherCompany = Company::query()->create(['legal_name' => 'Empresa B']);
-        $role = Role::query()->create(['name' => 'ventas', 'guard_name' => 'web']);
-
-        CompanyMembership::query()->create([
-            'company_id' => $company->id,
-            'user_id' => $user->id,
-            'role_id' => $role->id,
+        $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $role = Role::query()->create([
+            'name' => 'ventas_area_scope',
+            'guard_name' => 'web',
+            'area_id' => $area->getKey(),
         ]);
+        $role->givePermissionTo(
+            Permission::query()->create(['name' => 'companies.view', 'guard_name' => 'web']),
+        );
+        $area->companies()->attach($company);
+        $user->assignRole($role);
 
         $this->assertTrue($user->hasCompanyAccess($company));
         $this->assertFalse($user->hasCompanyAccess($otherCompany));
@@ -46,7 +49,7 @@ class MultiCompanyAccessTest extends TestCase
         $visibleCompanyIds = CompanyResource::getEloquentQuery()->pluck('id')->all();
         $this->assertEqualsCanonicalizing([$company->id, $otherCompany->id], $visibleCompanyIds);
 
-        $user->companyMemberships()->where('company_id', $company->id)->update(['is_active' => false]);
+        $area->companies()->detach($company);
 
         $this->assertFalse($user->hasCompanyAccess($company));
         $this->assertEqualsCanonicalizing(
@@ -55,20 +58,22 @@ class MultiCompanyAccessTest extends TestCase
         );
     }
 
-    public function test_company_permissions_come_from_the_role_assigned_in_that_company(): void
+    public function test_company_permissions_come_from_the_role_assigned_to_the_users_area(): void
     {
         $user = User::factory()->create();
         $company = Company::query()->create(['legal_name' => 'Empresa A']);
         $otherCompany = Company::query()->create(['legal_name' => 'Empresa B']);
-        $role = Role::query()->create(['name' => 'admin_empresa', 'guard_name' => 'web']);
+        $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $role = Role::query()->create([
+            'name' => 'admin_empresa_area_scope',
+            'guard_name' => 'web',
+            'area_id' => $area->getKey(),
+        ]);
         $permission = Permission::query()->create(['name' => 'companies.update', 'guard_name' => 'web']);
         $role->givePermissionTo($permission);
 
-        CompanyMembership::query()->create([
-            'company_id' => $company->id,
-            'user_id' => $user->id,
-            'role_id' => $role->id,
-        ]);
+        $area->companies()->attach($company);
+        $user->assignRole($role);
 
         $this->assertTrue($user->hasCompanyPermission($company, 'companies.update'));
         $this->assertFalse($user->hasCompanyPermission($otherCompany, 'companies.update'));
@@ -174,13 +179,17 @@ class MultiCompanyAccessTest extends TestCase
             'legal_name' => 'Empresa inactiva',
             'is_active' => false,
         ]);
-        $role = Role::query()->create(['name' => 'ventas', 'guard_name' => 'web']);
-
-        CompanyMembership::query()->create([
-            'company_id' => $company->id,
-            'user_id' => $user->id,
-            'role_id' => $role->id,
+        $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $role = Role::query()->create([
+            'name' => 'ventas_area_scope',
+            'guard_name' => 'web',
+            'area_id' => $area->getKey(),
         ]);
+        $role->givePermissionTo(
+            Permission::query()->create(['name' => 'companies.view', 'guard_name' => 'web']),
+        );
+        $area->companies()->attach($company);
+        $user->assignRole($role);
 
         $this->assertFalse($user->hasCompanyAccess($company));
     }
@@ -190,11 +199,6 @@ class MultiCompanyAccessTest extends TestCase
         $user = User::factory()->create();
         $company = Company::query()->create(['legal_name' => 'Empresa A']);
         $otherCompany = Company::query()->create(['legal_name' => 'Empresa B']);
-        $role = Role::query()->create(['name' => 'catalog_admin', 'guard_name' => 'web']);
-        $role->givePermissionTo(
-            Permission::query()->create(['name' => 'company_catalog.view', 'guard_name' => 'web']),
-            Permission::query()->create(['name' => 'company_catalog.manage', 'guard_name' => 'web']),
-        );
         $product = MasterProduct::query()->create([
             'type' => 'product',
             'code' => 'TEST-002',
@@ -213,11 +217,18 @@ class MultiCompanyAccessTest extends TestCase
             'currency' => 'USD',
         ]);
 
-        CompanyMembership::query()->create([
-            'company_id' => $company->id,
-            'user_id' => $user->id,
-            'role_id' => $role->id,
+        $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $role = Role::query()->create([
+            'name' => 'catalog_admin_area_scope',
+            'guard_name' => 'web',
+            'area_id' => $area->getKey(),
         ]);
+        $role->givePermissionTo(
+            Permission::query()->create(['name' => 'company_catalog.view', 'guard_name' => 'web']),
+            Permission::query()->create(['name' => 'company_catalog.manage', 'guard_name' => 'web']),
+        );
+        $area->companies()->attach($company);
+        $user->assignRole($role);
 
         $this->assertTrue($user->can('view', $companyProduct));
         $this->assertTrue($user->can('update', $companyProduct));
@@ -230,15 +241,15 @@ class MultiCompanyAccessTest extends TestCase
         $this->assertSame([$companyProduct->id], $visibleCatalogIds);
     }
 
-    public function test_only_super_admin_can_manage_company_memberships(): void
+    public function test_only_super_admin_can_manage_area_company_assignments(): void
     {
         $user = User::factory()->create();
-        $this->assertFalse($user->can('create', CompanyMembership::class));
+        $this->assertFalse($user->can('create', Area::class));
 
         $role = Role::query()->create(['name' => 'super_admin', 'guard_name' => 'web']);
         $user->assignRole($role);
 
-        $this->assertTrue($user->can('create', CompanyMembership::class));
+        $this->assertTrue($user->can('create', Area::class));
     }
 
     public function test_user_audit_never_records_password_values(): void
@@ -263,46 +274,23 @@ class MultiCompanyAccessTest extends TestCase
         $this->assertArrayNotHasKey('password', $activity->properties['old']);
     }
 
-    public function test_company_admin_can_only_manage_memberships_in_their_company(): void
+    public function test_legacy_company_membership_does_not_grant_area_management_access(): void
     {
-        $admin = User::factory()->create();
-        $member = User::factory()->create();
+        $user = User::factory()->create();
         $company = Company::query()->create(['legal_name' => 'Empresa A']);
-        $otherCompany = Company::query()->create(['legal_name' => 'Empresa B']);
-        $adminRole = Role::query()->create(['name' => 'admin_empresa', 'guard_name' => 'web']);
-        $adminRole->givePermissionTo(
+        $role = Role::query()->create(['name' => 'admin_empresa', 'guard_name' => 'web']);
+        $role->givePermissionTo(
             Permission::query()->create(['name' => 'companies.users.manage', 'guard_name' => 'web']),
         );
-        $memberRole = Role::query()->create(['name' => 'ventas', 'guard_name' => 'web']);
 
         CompanyMembership::query()->create([
             'company_id' => $company->id,
-            'user_id' => $admin->id,
-            'role_id' => $adminRole->id,
-        ]);
-        $managedMembership = CompanyMembership::query()->create([
-            'company_id' => $company->id,
-            'user_id' => $member->id,
-            'role_id' => $memberRole->id,
-        ]);
-        $otherMembership = CompanyMembership::query()->create([
-            'company_id' => $otherCompany->id,
-            'user_id' => User::factory()->create()->id,
-            'role_id' => $memberRole->id,
+            'user_id' => $user->id,
+            'role_id' => $role->id,
         ]);
 
-        $this->assertTrue($admin->can('view', $managedMembership));
-        $this->assertFalse($admin->can('view', $otherMembership));
-        $this->assertTrue($admin->can('create', CompanyMembership::class));
-
-        $this->actingAs($admin);
-        Filament::setCurrentPanel('admin');
-
-        $visibleMembershipIds = CompanyMembershipResource::getEloquentQuery()->pluck('id')->all();
-        $this->assertEqualsCanonicalizing(
-            [$admin->companyMemberships()->first()->id, $managedMembership->id],
-            $visibleMembershipIds,
-        );
+        $this->assertFalse($user->can('create', Area::class));
+        $this->assertFalse($user->hasCompanyPermission($company, 'companies.users.manage'));
     }
 
     public function test_only_super_admin_can_manage_users_and_global_roles(): void

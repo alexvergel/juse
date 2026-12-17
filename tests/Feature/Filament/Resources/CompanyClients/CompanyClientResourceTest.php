@@ -10,9 +10,9 @@ use App\Filament\Resources\MasterClients\MasterClientResource;
 use App\Filament\Resources\MasterClients\Pages\CreateMasterClient;
 use App\Filament\Resources\MasterClients\Pages\EditMasterClient;
 use App\Filament\Resources\MasterClients\Pages\ListMasterClients;
+use App\Models\Area;
 use App\Models\Company;
 use App\Models\CompanyClient;
-use App\Models\CompanyMembership;
 use App\Models\MasterClient;
 use App\Models\Role;
 use App\Models\User;
@@ -146,12 +146,11 @@ class CompanyClientResourceTest extends TestCase
         $role = Role::query()->create([
             'name' => 'client_viewer',
             'guard_name' => 'web',
+            'area_id' => Area::query()->where('nombre', 'Cotización')->valueOrFail('id'),
         ]);
         $role->givePermissionTo(Permission::findByName('clients.view', 'web'));
-        $visibleCompany->memberships()->create([
-            'user_id' => $user->getKey(),
-            'role_id' => $role->getKey(),
-        ]);
+        $user->assignRole($role);
+        $role->area->companies()->attach($visibleCompany);
         $visibleClient = MasterClient::query()->create(['legal_name' => 'B cliente visible']);
         CompanyClient::query()->create([
             'company_id' => $visibleCompany->getKey(),
@@ -345,11 +344,8 @@ class CompanyClientResourceTest extends TestCase
         $role = Role::query()->where('name', 'admin_empresa')->firstOrFail();
         $manageableCompany = Company::query()->create(['legal_name' => 'Empresa administrada']);
         $unassignedCompany = Company::query()->create(['legal_name' => 'Empresa no asignada']);
-        CompanyMembership::query()->create([
-            'company_id' => $manageableCompany->getKey(),
-            'user_id' => $user->getKey(),
-            'role_id' => $role->getKey(),
-        ]);
+        $user->assignRole($role);
+        $role->area->companies()->attach($manageableCompany);
         $masterClient = MasterClient::query()->create([
             'created_by' => $user->getKey(),
             'legal_name' => 'Cliente de la empresa',
@@ -512,16 +508,15 @@ class CompanyClientResourceTest extends TestCase
         $role = Role::query()->create([
             'name' => 'client_viewer',
             'guard_name' => 'web',
+            'area_id' => Area::query()->where('nombre', 'Cotización')->valueOrFail('id'),
         ]);
         $role->givePermissionTo(Permission::findByName('clients.view', 'web'));
-        $membership = $visibleCompany->memberships()->create([
-            'user_id' => $user->getKey(),
-            'role_id' => $role->getKey(),
-        ]);
+        $user->assignRole($role);
+        $role->area->companies()->attach($visibleCompany);
         $visibleClient = MasterClient::query()->create(['legal_name' => 'Cliente visible']);
         $hiddenClient = MasterClient::query()->create(['legal_name' => 'Cliente restringido']);
         $visibleAssociation = CompanyClient::query()->create([
-            'company_id' => $membership->company_id,
+            'company_id' => $visibleCompany->getKey(),
             'master_client_id' => $visibleClient->getKey(),
         ]);
         CompanyClient::query()->create([

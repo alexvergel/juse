@@ -101,6 +101,7 @@ class CompaniesTable
             ->contentGrid([
                 'md' => 2,
                 'xl' => 4,
+                '2xl' => 5,
             ])
             ->recordClasses('company-card')
             ->recordActions([

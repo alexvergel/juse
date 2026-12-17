@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
-use App\Models\CompanyMembership;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
@@ -151,12 +150,8 @@ class ExampleTest extends TestCase
         $user = User::factory()->create();
         $role = Role::query()->where('name', 'ventas')->firstOrFail();
 
-        CompanyMembership::query()->create([
-            'company_id' => $company->getKey(),
-            'user_id' => $user->getKey(),
-            'role_id' => $role->getKey(),
-            'is_active' => true,
-        ]);
+        $user->assignRole($role);
+        $role->area->companies()->attach($company);
 
         $this->actingAs($user)
             ->get('/')

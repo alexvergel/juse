@@ -75,14 +75,20 @@ class BackupManager extends Page
     {
         abort_unless(static::canAccess(), 403);
 
-        Artisan::queue('backup:run')
-            ->onConnection('backups')
-            ->onQueue('backups');
+        $exitCode = Artisan::call('backup:run');
+
+        if ($exitCode !== 0) {
+            $output = trim(Artisan::output());
+
+            throw new RuntimeException(
+                $output !== '' ? $output : 'No se pudo crear la copia de seguridad.',
+            );
+        }
 
         Notification::make()
             ->success()
-            ->title('Copia de seguridad solicitada')
-            ->body('Se procesará en segundo plano.')
+            ->title('Copia de base de datos creada')
+            ->body('El archivo está disponible para descargar.')
             ->send();
     }
 

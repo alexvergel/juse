@@ -41,7 +41,7 @@ class CompanyActivityCatalog
         if (is_int($activityNumbers)) {
             $activityNumbers = [$activityNumbers];
         } elseif (is_string($activityNumbers)) {
-            $activityNumbers = explode(',', $activityNumbers);
+            $activityNumbers = self::splitActivityNumbers($activityNumbers);
         } elseif (! is_array($activityNumbers)) {
             return [];
         }
@@ -95,7 +95,7 @@ class CompanyActivityCatalog
         if (is_int($activityNumbers)) {
             $activityNumbers = [$activityNumbers];
         } elseif (is_string($activityNumbers)) {
-            $activityNumbers = explode(',', $activityNumbers);
+            $activityNumbers = self::splitActivityNumbers($activityNumbers);
         } elseif (! is_array($activityNumbers)) {
             return false;
         }
@@ -181,5 +181,13 @@ class CompanyActivityCatalog
     private static function normalizedDescription(string $description): string
     {
         return Str::upper(Str::squish(Str::ascii($description)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function splitActivityNumbers(string $activityNumbers): array
+    {
+        return preg_split('/[,;\/]+/', $activityNumbers, -1, PREG_SPLIT_NO_EMPTY) ?: [];
     }
 }

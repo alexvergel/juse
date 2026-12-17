@@ -6,11 +6,11 @@ use App\Filament\Pages\BackupManager;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
-use Illuminate\Foundation\Console\QueuedCommand;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use RuntimeException;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -18,23 +18,55 @@ class BackupManagerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_super_admin_queues_backup_work_on_the_long_running_queue(): void
+    public function test_super_admin_creates_a_backup_synchronously(): void
     {
         $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
         $admin->assignRole('super_admin');
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
-        Queue::fake([QueuedCommand::class]);
+        Artisan::shouldReceive('call')
+            ->once()
+            ->with('backup:run')
+            ->andReturn(0);
+
+        Livewire::test(BackupManager::class)
+            ->call('createBackup')
+            ->assertNotified('Copia de base de datos creada');
+    }
+
+    public function test_backup_command_failure_is_reported(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+        Artisan::shouldReceive('call')
+            ->once()
+            ->with('backup:run')
+            ->andReturn(1);
+        Artisan::shouldReceive('output')
+            ->once()
+            ->andReturn('mysqldump no disponible');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('mysqldump no disponible');
 
         Livewire::test(BackupManager::class)
             ->call('createBackup');
+    }
 
-        Queue::assertPushed(
-            QueuedCommand::class,
-            fn (QueuedCommand $command): bool => $command->connection === 'backups'
-                && $command->queue === 'backups'
-                && $command->displayName() === 'backup:run',
+    public function test_backup_source_only_includes_the_database_dump(): void
+    {
+        $this->assertSame([], config('backup.backup.source.files.include'));
+        $this->assertSame(
+            [config('database.default')],
+            config('backup.backup.source.databases'),
+        );
+        $this->assertSame(
+            'C:/xampp/mysql/mysql.sock',
+            config('database.connections.mysql.dump.socket'),
         );
     }
 

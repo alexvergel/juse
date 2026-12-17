@@ -36,7 +36,7 @@ class CompanyPolicy
             return false;
         }
 
-        return ! $company->memberships()->exists()
+        return ! $company->areas()->exists()
             && ! $company->catalogProducts()->exists()
             && ! $company->clients()->exists()
             && ! $company->valuations()->exists()

@@ -81,6 +81,9 @@ class ListMasterClients extends ListRecords
                                     ['Cliente', 'Clientes'],
                                     'clientes',
                                     $import,
+                                    static function (int $worksheetIndex) use ($filePath, $import): void {
+                                        $import->configureForWorksheet($filePath, $worksheetIndex);
+                                    },
                                 ),
                                 $filePath,
                             );
@@ -101,11 +104,60 @@ class ListMasterClients extends ListRecords
                         return;
                     }
 
-                    Notification::make()
+                    $skippedRecords = $import->getSkippedRecords();
+                    $skippedOptionalValues = $import->getSkippedOptionalValues();
+                    $processedRecords = $import->getProcessedRecords();
+                    $createdRecords = $import->getCreatedRecords();
+                    $updatedRecords = $import->getUpdatedRecords();
+                    $processedLabel = $processedRecords === 1 ? 'cliente procesado' : 'clientes procesados';
+                    $createdLabel = $createdRecords === 1 ? 'nuevo' : 'nuevos';
+                    $updatedLabel = $updatedRecords === 1 ? 'actualizado' : 'actualizados';
+                    $body = "{$processedRecords} {$processedLabel}: {$createdRecords} {$createdLabel} y {$updatedRecords} {$updatedLabel}.";
+
+                    if ($skippedRecords > 0) {
+                        $skippedRecordLabel = $skippedRecords === 1 ? 'fila omitida' : 'filas omitidas';
+                        $body .= " {$skippedRecords} {$skippedRecordLabel} por falta de datos de identificación o nombre para crear el cliente.";
+                    }
+
+                    $optionalFieldLabels = [
+                        'tax_id' => 'RUC',
+                        'dni' => 'DNI',
+                        'fiscal_address' => 'domicilio fiscal',
+                        'phone' => 'celular',
+                        'email' => 'correo',
+                        'employee_count' => 'número de trabajadores',
+                        'contact_person_dni' => 'DNI del encargado',
+                        'record_date' => 'fecha',
+                    ];
+                    $skippedOptionalFields = [];
+
+                    foreach ($optionalFieldLabels as $attribute => $label) {
+                        if (isset($skippedOptionalValues[$attribute])) {
+                            $skippedOptionalFields[] = $label.': '.$skippedOptionalValues[$attribute];
+                        }
+                    }
+
+                    if ($skippedOptionalFields !== []) {
+                        $body .= ' Se omitieron valores no válidos en campos opcionales: '.implode(', ', $skippedOptionalFields).'.';
+                    }
+
+                    $sensitiveFieldsOmitted = $import->hasSensitiveFieldsOmitted();
+
+                    if ($sensitiveFieldsOmitted) {
+                        $body .= ' Se ignoraron las contraseñas de correo porque tu rol no puede administrarlas.';
+                    }
+
+                    $notification = Notification::make()
                         ->title('Importación completada')
-                        ->body("{$import->getProcessedRecords()} clientes procesados: {$import->getCreatedRecords()} nuevos y {$import->getUpdatedRecords()} actualizados.")
-                        ->success()
-                        ->send();
+                        ->body($body);
+
+                    if ($skippedRecords > 0 || $skippedOptionalFields !== [] || $sensitiveFieldsOmitted) {
+                        $notification->warning();
+                    } else {
+                        $notification->success();
+                    }
+
+                    $notification->send();
                 }),
         ];
     }

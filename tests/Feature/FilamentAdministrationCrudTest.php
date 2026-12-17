@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Areas\Pages\ListAreas;
 use App\Filament\Resources\CompanyClients\Pages\ListCompanyClients;
-use App\Filament\Resources\CompanyMemberships\Pages\ListCompanyMemberships;
 use App\Filament\Resources\CompanyProducts\Pages\ListCompanyProducts;
 use App\Filament\Resources\MasterProducts\Pages\ListMasterProducts;
 use App\Filament\Resources\Roles\Pages\EditRole;
@@ -12,7 +11,6 @@ use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Models\Area;
 use App\Models\Company;
 use App\Models\CompanyClient;
-use App\Models\CompanyMembership;
 use App\Models\CompanyProduct;
 use App\Models\MasterClient;
 use App\Models\MasterProduct;
@@ -137,26 +135,15 @@ class FilamentAdministrationCrudTest extends TestCase
         $this->assertModelMissing($companyClient);
     }
 
-    public function test_super_admin_can_delete_a_company_membership_from_its_list(): void
+    public function test_old_company_membership_route_is_not_registered(): void
     {
         $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
         $admin->assignRole('super_admin');
-        $member = User::factory()->create();
-        $company = Company::query()->create(['legal_name' => 'Empresa temporal']);
-        $role = Role::query()->where('name', 'ventas')->firstOrFail();
-        $membership = CompanyMembership::query()->create([
-            'company_id' => $company->getKey(),
-            'user_id' => $member->getKey(),
-            'role_id' => $role->getKey(),
-        ]);
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
 
-        Livewire::test(ListCompanyMemberships::class)
-            ->callAction(TestAction::make('delete')->table($membership))
-            ->assertHasNoFormErrors();
-
-        $this->assertModelMissing($membership);
+        $this->get('/administracion/accesos-empresas')
+            ->assertNotFound();
     }
 }

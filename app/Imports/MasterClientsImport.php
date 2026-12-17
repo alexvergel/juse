@@ -12,11 +12,27 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithStartRow;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Reader\IReadFilter;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 
-class MasterClientsImport implements ToCollection, WithChunkReading, WithHeadingRow
+class MasterClientsImport implements ToCollection, WithChunkReading, WithStartRow
 {
+    /**
+     * @var list<string>
+     */
+    private const array OPTIONAL_VALIDATION_FIELDS = [
+        'tax_id',
+        'dni',
+        'fiscal_address',
+        'phone',
+        'email',
+        'employee_count',
+        'contact_person_dni',
+        'record_date',
+    ];
+
     private const array HEADING_FIELDS = [
         'nombre_completo_razon_social' => 'legal_name',
         'nombre_o_razon_social' => 'legal_name',
@@ -48,17 +64,22 @@ class MasterClientsImport implements ToCollection, WithChunkReading, WithHeading
         'reinfo' => 'reinfo',
         'tax_registry_status' => 'tax_registry_status',
         'estado_en_padrones' => 'tax_registry_status',
+        'padrones' => 'tax_registry_status',
         'productive_site_address' => 'productive_site_address',
         'pr_s_productiva' => 'productive_site_address',
+        'pr_sproductiva' => 'productive_site_address',
         'direccion_de_la_sede_productiva' => 'productive_site_address',
         'deposit_address' => 'deposit_address',
         'de_deposito' => 'deposit_address',
         'direccion_del_deposito' => 'deposit_address',
         'invoice_documents' => 'invoice_documents',
         'factura_y_documentos' => 'invoice_documents',
+        'factura_y_documnts' => 'invoice_documents',
         'grr' => 'grr',
         'transport_assumed_by' => 'transport_assumed_by',
         'transporte_asumido_por' => 'transport_assumed_by',
+        'transporte_sera_asumido_por' => 'transport_assumed_by',
+        'trnasporte_sera_asumido_por' => 'transport_assumed_by',
         'requester_area' => 'requester_area',
         'solicitante_area' => 'requester_area',
         'solicitantearea' => 'requester_area',
@@ -66,8 +87,11 @@ class MasterClientsImport implements ToCollection, WithChunkReading, WithHeading
         'encargado' => 'contact_person',
         'contact_person_dni' => 'contact_person_dni',
         'dni_del_encargado' => 'contact_person_dni',
+        'dni_encargado' => 'contact_person_dni',
         'manager' => 'manager',
         'gerente' => 'manager',
+        'contrasena_de_correo' => 'email_password',
+        'email_password' => 'email_password',
         'record_date' => 'record_date',
         'fecha' => 'record_date',
         'fecha_de_registro' => 'record_date',
@@ -77,9 +101,11 @@ class MasterClientsImport implements ToCollection, WithChunkReading, WithHeading
     ];
 
     /**
-     * @var array<string, bool>
+     * @var array<int, string>
      */
-    private array $seenClients = [];
+    private array $columnAttributes = [];
+
+    private int $headingRow = 1;
 
     private int $processedRecords = 0;
 
@@ -87,13 +113,95 @@ class MasterClientsImport implements ToCollection, WithChunkReading, WithHeading
 
     private int $updatedRecords = 0;
 
+    private int $skippedRecords = 0;
+
+    /**
+     * @var array<string, int>
+     */
+    private array $skippedOptionalValues = [];
+
+    private bool $sensitiveFieldsOmitted = false;
+
     public function __construct(
         private User $user,
     ) {}
 
+    public function configureForWorksheet(string $filePath, int $worksheetIndex): void
+    {
+        $reader = IOFactory::createReaderForFile($filePath);
+        $worksheetNames = $reader->listWorksheetNames($filePath);
+        $worksheetName = $worksheetNames[$worksheetIndex] ?? null;
+
+        if (! is_string($worksheetName)) {
+            throw ValidationException::withMessages([
+                'file' => 'No se pudo identificar la hoja de clientes dentro del archivo.',
+            ]);
+        }
+
+        $reader->setReadDataOnly(true);
+        $reader->setLoadSheetsOnly([$worksheetName]);
+        $reader->setReadFilter(new class implements IReadFilter
+        {
+            public function readCell(string $columnAddress, int $row, string $worksheetName = ''): bool
+            {
+                return $row <= 25;
+            }
+        });
+
+        $spreadsheet = $reader->load($filePath);
+
+        try {
+            $worksheet = $spreadsheet->getSheetByName($worksheetName);
+
+            if ($worksheet === null) {
+                throw ValidationException::withMessages([
+                    'file' => 'No se pudo leer la hoja de clientes dentro del archivo.',
+                ]);
+            }
+
+            $highestColumn = $worksheet->getHighestDataColumn();
+            $lastHeaderRow = min(25, $worksheet->getHighestDataRow());
+
+            for ($row = 1; $row <= $lastHeaderRow; $row++) {
+                $headings = $worksheet->rangeToArray(
+                    "A{$row}:{$highestColumn}{$row}",
+                    null,
+                    false,
+                    false,
+                )[0] ?? [];
+                $columnAttributes = $this->mapHeadingFields($headings);
+
+                if (
+                    in_array('legal_name', $columnAttributes, true)
+                    && (
+                        in_array('tax_id', $columnAttributes, true)
+                        || in_array('dni', $columnAttributes, true)
+                    )
+                ) {
+                    $this->headingRow = $row;
+                    $this->columnAttributes = $columnAttributes;
+
+                    return;
+                }
+            }
+        } finally {
+            $spreadsheet->disconnectWorksheets();
+        }
+
+        throw ValidationException::withMessages([
+            'file' => 'No se encontró una fila de encabezados con nombre o razón social y RUC o DNI en la hoja de clientes.',
+        ]);
+    }
+
+    public function startRow(): int
+    {
+        return $this->headingRow + 1;
+    }
+
     public function collection(Collection $collection): void
     {
         $records = [];
+        $recordNumbers = [];
 
         foreach ($collection as $row) {
             $values = $row instanceof Collection ? $row->all() : $row;
@@ -104,27 +212,43 @@ class MasterClientsImport implements ToCollection, WithChunkReading, WithHeading
                 ]);
             }
 
-            $values = $this->normalizeHeadings($values);
+            $unmappedValues = $values;
+            $values = $this->normalizeColumns($values);
 
             if ($values === []) {
-                throw ValidationException::withMessages([
-                    'file' => 'La hoja de clientes no contiene columnas reconocidas para importar.',
-                ]);
+                if (collect($unmappedValues)->filter(fn (mixed $value): bool => ! blank($value))->isNotEmpty()) {
+                    $this->skippedRecords++;
+                }
+
+                continue;
             }
 
             if (collect($values)->filter(fn (mixed $value): bool => ! blank($value))->isEmpty()) {
                 continue;
             }
 
-            $recordNumber = $this->processedRecords + count($records) + 1;
-            $records[] = $this->normalizeRecord($values, $recordNumber);
+            $recordNumber = $this->processedRecords + $this->skippedRecords + count($records) + 1;
+            $record = $this->normalizeRecord($values, $recordNumber);
+
+            if (
+                ! isset($record['tax_id'])
+                && ! isset($record['dni'])
+                && blank($record['legal_name'] ?? null)
+            ) {
+                $this->skippedRecords++;
+
+                continue;
+            }
+
+            $records[] = $record;
+            $recordNumbers[] = $recordNumber;
         }
 
         if ($records === []) {
             return;
         }
 
-        $validator = Validator::make($records, [
+        $rules = [
             '*.legal_name' => ['nullable', 'string', 'max:255'],
             '*.tax_id' => ['nullable', 'string', 'regex:/\A\d{11}\z/'],
             '*.dni' => ['nullable', 'regex:/\A\d{8}\z/'],
@@ -135,7 +259,8 @@ class MasterClientsImport implements ToCollection, WithChunkReading, WithHeading
             '*.employee_count' => ['nullable', 'integer', 'min:0'],
             '*.contact_person_dni' => ['nullable', 'regex:/\A\d{8}\z/'],
             '*.record_date' => ['nullable', 'date_format:Y-m-d'],
-        ], [
+        ];
+        $messages = [
             '*.legal_name.max' => 'El nombre o razón social no puede superar los 255 caracteres.',
             '*.tax_id.regex' => 'El RUC debe contener exactamente 11 dígitos.',
             '*.dni.regex' => 'El DNI debe contener exactamente 8 dígitos.',
@@ -144,43 +269,54 @@ class MasterClientsImport implements ToCollection, WithChunkReading, WithHeading
             '*.employee_count.min' => 'El número de trabajadores debe ser igual o mayor que cero.',
             '*.contact_person_dni.regex' => 'El DNI del encargado debe contener exactamente 8 dígitos.',
             '*.record_date.date_format' => 'La fecha debe usar el formato DD/MM/AAAA o AAAA-MM-DD.',
-        ]);
+        ];
+        $validator = Validator::make($records, $rules, $messages);
+
+        while ($validator->fails()) {
+            $skippedOptionalValue = false;
+
+            foreach ($validator->errors()->keys() as $errorKey) {
+                [$recordIndex, $attribute] = array_pad(explode('.', $errorKey, 2), 2, null);
+
+                if (
+                    ! is_string($attribute)
+                    || ! in_array($attribute, self::OPTIONAL_VALIDATION_FIELDS, true)
+                    || ! array_key_exists($attribute, $records[(int) $recordIndex] ?? [])
+                ) {
+                    continue;
+                }
+
+                unset($records[(int) $recordIndex][$attribute]);
+                $this->skippedOptionalValues[$attribute] = ($this->skippedOptionalValues[$attribute] ?? 0) + 1;
+                $skippedOptionalValue = true;
+            }
+
+            if (! $skippedOptionalValue) {
+                break;
+            }
+
+            $validator = Validator::make($records, $rules, $messages);
+        }
 
         if ($validator->fails()) {
             $errorKey = array_key_first($validator->errors()->toArray());
             $recordIndex = (int) strtok((string) $errorKey, '.');
+            $recordNumber = $recordNumbers[$recordIndex] ?? $this->processedRecords + $recordIndex + 1;
             $clientName = $records[$recordIndex]['legal_name'] ?? 'sin nombre';
 
             throw ValidationException::withMessages([
-                'file' => 'No se importó el Excel. Registro '.($this->processedRecords + $recordIndex + 1).' ('.$clientName.'): '.$validator->errors()->first($errorKey),
+                'file' => 'No se importó el Excel. Registro '.$recordNumber.' ('.$clientName.'): '.$validator->errors()->first($errorKey),
             ]);
         }
 
         foreach ($records as $recordIndex => $record) {
-            $clientKey = $this->clientIdentityKey(
-                $record,
-                $this->processedRecords + $recordIndex + 1,
-            );
-
-            if (isset($this->seenClients[$clientKey])) {
-                $identifier = $record['tax_id'] ?? $record['dni'] ?? $record['legal_name'] ?? 'sin identificador';
-
-                throw ValidationException::withMessages([
-                    'file' => 'No se importó el Excel. Registro '.($this->processedRecords + $recordIndex + 1).': el cliente '.$identifier.' está duplicado en el archivo.',
-                ]);
-            }
-
-            $this->seenClients[$clientKey] = true;
-        }
-
-        foreach ($records as $recordIndex => $record) {
-            $recordNumber = $this->processedRecords + $recordIndex + 1;
+            $recordNumber = $recordNumbers[$recordIndex] ?? $this->processedRecords + $recordIndex + 1;
             $masterClient = $this->findMasterClient($record);
 
             if (! $masterClient instanceof MasterClient && blank($record['legal_name'] ?? null)) {
-                throw ValidationException::withMessages([
-                    'file' => 'No se importó el Excel. Registro '.$recordNumber.': el nombre o razón social es necesario para registrar un cliente nuevo.',
-                ]);
+                $this->skippedRecords++;
+
+                continue;
             }
 
             if ($masterClient instanceof MasterClient && ! $this->canManageMasterClient($masterClient)) {
@@ -226,17 +362,34 @@ class MasterClientsImport implements ToCollection, WithChunkReading, WithHeading
         return $this->updatedRecords;
     }
 
+    public function getSkippedRecords(): int
+    {
+        return $this->skippedRecords;
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function getSkippedOptionalValues(): array
+    {
+        return $this->skippedOptionalValues;
+    }
+
+    public function hasSensitiveFieldsOmitted(): bool
+    {
+        return $this->sensitiveFieldsOmitted;
+    }
+
     /**
      * @param  array<int|string, mixed>  $values
      * @return array<string, mixed>
      */
-    private function normalizeHeadings(array $values): array
+    private function normalizeColumns(array $values): array
     {
         $normalized = [];
 
-        foreach ($values as $heading => $value) {
-            $heading = Str::slug((string) $heading, '_');
-            $attribute = self::HEADING_FIELDS[$heading] ?? null;
+        foreach ($values as $columnIndex => $value) {
+            $attribute = $this->columnAttributes[$columnIndex] ?? null;
 
             if ($attribute === null) {
                 continue;
@@ -251,6 +404,26 @@ class MasterClientsImport implements ToCollection, WithChunkReading, WithHeading
     }
 
     /**
+     * @param  list<mixed>  $headings
+     * @return array<int, string>
+     */
+    private function mapHeadingFields(array $headings): array
+    {
+        $columnAttributes = [];
+
+        foreach ($headings as $columnIndex => $heading) {
+            $heading = Str::slug((string) $heading, '_');
+            $attribute = self::HEADING_FIELDS[$heading] ?? null;
+
+            if ($attribute !== null) {
+                $columnAttributes[$columnIndex] = $attribute;
+            }
+        }
+
+        return $columnAttributes;
+    }
+
+    /**
      * @param  array<string, mixed>  $values
      * @return array<string, mixed>
      */
@@ -260,6 +433,12 @@ class MasterClientsImport implements ToCollection, WithChunkReading, WithHeading
 
         foreach ($values as $attribute => $value) {
             if (blank($value)) {
+                continue;
+            }
+
+            if ($attribute === 'email_password' && ! $this->user->hasRole('super_admin')) {
+                $this->sensitiveFieldsOmitted = true;
+
                 continue;
             }
 
@@ -284,6 +463,7 @@ class MasterClientsImport implements ToCollection, WithChunkReading, WithHeading
                 'dni',
                 'contact_person_dni' => $this->normalizeDni($value),
                 'email' => $this->normalizeText($value),
+                'email_password' => is_scalar($value) ? (string) $value : null,
                 'employee_count' => $this->normalizeIntegerValue($value),
                 'record_date' => $this->normalizeDate($value),
                 'status' => $this->normalizeStatus($value, $recordNumber, $values['legal_name'] ?? null),
@@ -292,23 +472,6 @@ class MasterClientsImport implements ToCollection, WithChunkReading, WithHeading
         }
 
         return $record;
-    }
-
-    private function clientIdentityKey(array $record, int $recordNumber): string
-    {
-        foreach (['tax_id' => 'ruc:', 'dni' => 'dni:'] as $attribute => $prefix) {
-            if (isset($record[$attribute])) {
-                return $prefix.$record[$attribute];
-            }
-        }
-
-        if (isset($record['legal_name'])) {
-            return 'name:'.Str::lower($record['legal_name']);
-        }
-
-        throw ValidationException::withMessages([
-            'file' => 'No se importó el Excel. Registro '.$recordNumber.': incluye el RUC, el DNI o el nombre del cliente para identificarlo.',
-        ]);
     }
 
     private function normalizeStatus(mixed $value, int $recordNumber, mixed $clientName): string

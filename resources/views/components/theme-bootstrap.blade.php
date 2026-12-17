@@ -33,8 +33,15 @@
                     return;
                 }
 
-                toggle.setAttribute('aria-pressed', String(isDark));
-                toggle.setAttribute('aria-label', isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+                toggle.setAttribute('data-on', String(isDark));
+
+                if (toggle.getAttribute('role') === 'switch') {
+                    toggle.setAttribute('aria-checked', String(isDark));
+                } else {
+                    toggle.setAttribute('aria-pressed', String(isDark));
+                    toggle.setAttribute('aria-label', isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+                }
+
                 toggle.querySelector('[data-theme-icon="sun"]')?.classList.toggle('hidden', !isDark);
                 toggle.querySelector('[data-theme-icon="moon"]')?.classList.toggle('hidden', isDark);
 

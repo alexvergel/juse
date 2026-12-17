@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Actions\Valuations\SaveValuation;
 use App\Filament\Resources\Valuations\Pages\CreateValuation;
 use App\Filament\Resources\Valuations\ValuationResource;
+use App\Models\Area;
 use App\Models\Company;
 use App\Models\CompanyClient;
-use App\Models\CompanyMembership;
 use App\Models\CompanyProduct;
 use App\Models\MasterClient;
 use App\Models\MasterProduct;
@@ -331,11 +331,13 @@ class ValuationWorkflowTest extends TestCase
         $product = $this->createProduct($company);
         $otherCompanyProduct = $this->createProduct($otherCompany);
         $user = $this->userWithCompanyRole($company, 'ventas');
-        CompanyMembership::query()->create([
-            'company_id' => $otherCompany->id,
-            'user_id' => $user->id,
-            'role_id' => Role::findByName('ventas', 'web')->id,
-        ]);
+        $role = Role::query()
+            ->where('name', 'ventas')
+            ->where('guard_name', 'web')
+            ->firstOrFail();
+        $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $role->update(['area_id' => $area->getKey()]);
+        $area->companies()->attach($otherCompany);
 
         $this->freezeTime();
         $firstValuation = app(SaveValuation::class)->handle($user, $this->valuationData($company, $client, $product));
@@ -386,8 +388,14 @@ class ValuationWorkflowTest extends TestCase
             $this->assertDatabaseCount('product_unlocks', 0);
         }
 
-        $adminRole = Role::findByName('admin_empresa', 'web');
-        $user->companyMemberships()->where('company_id', $company->id)->update(['role_id' => $adminRole->id]);
+        $adminRole = Role::query()
+            ->where('name', 'admin_empresa')
+            ->where('guard_name', 'web')
+            ->firstOrFail();
+        $adminArea = Area::query()->where('nombre', 'Administración')->firstOrFail();
+        $adminRole->update(['area_id' => $adminArea->getKey()]);
+        $user->assignRole($adminRole);
+        $adminArea->companies()->attach($company);
 
         try {
             $action->handle($user, $this->valuationData($company, $client, $product, [
@@ -551,12 +559,15 @@ class ValuationWorkflowTest extends TestCase
     private function userWithCompanyRole(Company $company, string $roleName): User
     {
         $user = User::factory()->create();
-
-        CompanyMembership::query()->create([
-            'company_id' => $company->id,
-            'user_id' => $user->id,
-            'role_id' => Role::findByName($roleName, 'web')->id,
-        ]);
+        $role = Role::query()
+            ->where('name', $roleName)
+            ->where('guard_name', 'web')
+            ->firstOrFail();
+        $areaName = $roleName === 'ventas' ? 'Cotización' : 'Administración';
+        $area = Area::query()->where('nombre', $areaName)->firstOrFail();
+        $role->update(['area_id' => $area->getKey()]);
+        $user->assignRole($role);
+        $area->companies()->attach($company);
 
         return $user;
     }

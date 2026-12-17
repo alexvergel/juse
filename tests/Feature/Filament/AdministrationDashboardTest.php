@@ -55,8 +55,13 @@ class AdministrationDashboardTest extends TestCase
                 'Áreas',
                 'Roles',
                 'Administradores',
-                'Configuración',
             ])
+            ->assertSee('fi-sidebar-orbit-actions', false)
+            ->assertSee('href="'.route('filament.administracion.pages.configuracion').'"', false)
+            ->assertSee('aria-label="Configuración"', false)
+            ->assertSee('aria-label="Volver a ORBIT"', false)
+            ->assertSee('data-theme-toggle', false)
+            ->assertSeeText('Cerrar sesión')
             ->assertSeeText('1')
             ->assertSeeText('Empresas')
             ->assertSeeText('Empleados')
@@ -66,7 +71,7 @@ class AdministrationDashboardTest extends TestCase
             ->assertSeeText('Clientes')
             ->assertSeeText('Repuestos')
             ->assertSeeText('Asignaciones')
-            ->assertSeeText('Accesos a empresas')
+            ->assertDontSeeText('Accesos a empresas')
             ->assertDontSeeText('Cambios recientes')
             ->assertDontSeeText('Actualizado');
     }
@@ -111,6 +116,7 @@ class AdministrationDashboardTest extends TestCase
             ->assertDontSeeText('Áreas')
             ->assertDontSeeText('Roles')
             ->assertDontSeeText('Usuarios')
+            ->assertDontSee('href="'.route('filament.administracion.pages.configuracion').'"', false)
             ->assertDontSeeText('Cambios recientes');
     }
 }

@@ -10,10 +10,12 @@ use DateTimeImmutable;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 class CompanyImportTest extends TestCase
@@ -329,6 +331,15 @@ class CompanyImportTest extends TestCase
         $this->assertSame('DOMICILIO FISCAL', $importedCompany->fiscal_address);
         $this->assertSame('GERENTE GENERAL', $importedCompany->general_manager);
         $this->assertSame('GERENCIA GENERAL', $importedCompany->general_manager_title);
+        $this->assertSame([
+            [
+                'tipo_de_documento' => null,
+                'numero_de_documento' => null,
+                'nombre' => 'GERENTE GENERAL',
+                'cargo' => 'GERENCIA GENERAL',
+                'fecha_desde' => null,
+            ],
+        ], $importedCompany->ruc_representatives);
         $this->assertSame(28, $importedCompany->employee_count);
         $this->assertSame('12345678', $importedCompany->sales_contact_dni);
         $this->assertSame('2024-01-15', $importedCompany->sales_contact_hired_at->format('Y-m-d'));
@@ -353,13 +364,201 @@ class CompanyImportTest extends TestCase
         $this->assertSame('OBSERVACIÓN EXISTENTE', $existingCompany->observation);
     }
 
-    public function test_invalid_optional_registration_data_rejects_the_entire_import(): void
+    public function test_import_detects_preamble_and_maps_repeated_company_headings(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $existingCompany = Company::query()->create([
+            'legal_name' => 'NOMBRE ANTERIOR',
+            'tax_id' => '20613268520',
+            'employee_count' => 24,
+            'invoice_start_date' => '2021-06-07',
+            'email_password' => 'old-password',
+            'ruc_representatives' => [
+                [
+                    'tipo_de_documento' => 'DNI',
+                    'numero_de_documento' => '11223344',
+                    'nombre' => 'Gerente general',
+                    'cargo' => 'Representante anterior',
+                    'fecha_desde' => '2020-05-04',
+                ],
+                [
+                    'tipo_de_documento' => 'DNI',
+                    'numero_de_documento' => '44332211',
+                    'nombre' => 'Otra representante',
+                    'cargo' => 'Apoderada',
+                    'fecha_desde' => '2021-06-05',
+                ],
+            ],
+        ]);
+        $headings = [
+            'ITM',
+            'N° TRABAJADORES',
+            'ESTADO',
+            'RAZÓN SOCIAL',
+            'RUC',
+            'DOMICILIO FISCAL',
+            'LOCAL ALQUILADO',
+            'CELULAR',
+            'CORREO',
+            'CONTRASEÑA DE CORREO',
+            'ENCARGADO DE VENTAS',
+            'DNI',
+            'FECHA DE INGRESO',
+            'ENCARGADO DEL ALMACÉN',
+            'DNI',
+            'FECHA DE INGRESO',
+            'JEFE DE ALMACÉN',
+            'DNI',
+            'FECHA DE INGRESO',
+            'GERENTE GENERAL',
+            'CARGO',
+            'FECHA DE INICIO DE FACTURACIÓN',
+            'ACTIVIDAD',
+            'PROVICIONAL - SU. SUCURSAL',
+            'N° ACTIVIDAD',
+            'DETALLE',
+        ];
+        $filePath = $this->createSpreadsheetWithHeadings(
+            $headings,
+            [
+                [
+                    1,
+                    'No disponible',
+                    'PENDIENTE',
+                    'Empresa actualizada',
+                    '20613268520',
+                    'Domicilio fiscal nuevo',
+                    'Local nuevo',
+                    '900222333',
+                    'actualizada@example.com',
+                    'Mailbox-Pass-2026',
+                    'Contacto de ventas',
+                    '11112222',
+                    ExcelDate::dateTimeToExcel(new DateTimeImmutable('2022-01-15')),
+                    'Encargado de almacén',
+                    '22223333',
+                    ExcelDate::dateTimeToExcel(new DateTimeImmutable('2023-02-16')),
+                    'Jefe de almacén',
+                    '33334444',
+                    ExcelDate::dateTimeToExcel(new DateTimeImmutable('2024-03-17')),
+                    'Gerente general',
+                    'Gerencia',
+                    'Pendiente',
+                    '4663 / 4659 / 9999',
+                    'Sucursal provisional',
+                    '4663',
+                    'Detalle importado',
+                ],
+                [
+                    2,
+                    4,
+                    'SUSPENSIÓN TEMPORAL',
+                    'Empresa suspendida',
+                    '20111111111',
+                ],
+                [
+                    3,
+                    6,
+                    'PENDIENTE',
+                    null,
+                    null,
+                    null,
+                    '900333444',
+                ],
+            ],
+            [
+                ['REPORTE GENERAL'],
+                ['Información adicional del archivo'],
+            ],
+        );
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        try {
+            Livewire::test(ListCompanies::class)
+                ->mountAction('importExcel')
+                ->set('mountedActions.0.data.file', UploadedFile::fake()
+                    ->createWithContent('empresas-con-encabezados.xlsx', file_get_contents($filePath))
+                    ->mimeType('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'))
+                ->callMountedAction()
+                ->assertHasNoFormErrors()
+                ->assertNotified('Importación completada');
+        } finally {
+            if (is_file($filePath)) {
+                unlink($filePath);
+            }
+        }
+
+        $existingCompany->refresh();
+        $suspendedCompany = Company::query()->where('tax_id', '20111111111')->firstOrFail();
+
+        $this->assertSame(2, Company::query()->count());
+        $this->assertSame('EMPRESA ACTUALIZADA', $existingCompany->legal_name);
+        $this->assertFalse($existingCompany->is_active);
+        $this->assertSame(24, $existingCompany->employee_count);
+        $this->assertSame([
+            [
+                'tipo_de_documento' => 'DNI',
+                'numero_de_documento' => '11223344',
+                'nombre' => 'GERENTE GENERAL',
+                'cargo' => 'GERENCIA',
+                'fecha_desde' => '2020-05-04',
+            ],
+            [
+                'tipo_de_documento' => 'DNI',
+                'numero_de_documento' => '44332211',
+                'nombre' => 'Otra representante',
+                'cargo' => 'Apoderada',
+                'fecha_desde' => '2021-06-05',
+            ],
+        ], $existingCompany->ruc_representatives);
+        $this->assertSame('2021-06-07', $existingCompany->invoice_start_date->format('Y-m-d'));
+        $this->assertSame('Mailbox-Pass-2026', $existingCompany->email_password);
+        $this->assertNotSame(
+            'Mailbox-Pass-2026',
+            DB::table('companies')->where('id', $existingCompany->getKey())->value('email_password'),
+        );
+        $activity = Activity::query()
+            ->where('subject_type', Company::class)
+            ->where('subject_id', $existingCompany->getKey())
+            ->latest('id')
+            ->firstOrFail();
+        $this->assertStringNotContainsString('Mailbox-Pass-2026', $activity->properties->toJson());
+        $this->assertSame('11112222', $existingCompany->sales_contact_dni);
+        $this->assertSame('2022-01-15', $existingCompany->sales_contact_hired_at->format('Y-m-d'));
+        $this->assertSame('22223333', $existingCompany->warehouse_contact_dni);
+        $this->assertSame('2023-02-16', $existingCompany->warehouse_contact_hired_at->format('Y-m-d'));
+        $this->assertSame('33334444', $existingCompany->warehouse_manager_dni);
+        $this->assertSame('2024-03-17', $existingCompany->warehouse_manager_hired_at->format('Y-m-d'));
+        $this->assertSame('4663', $existingCompany->primary_activity_number);
+        $this->assertSame('4659', $existingCompany->activity_number);
+        $this->assertSame('DETALLE IMPORTADO', $existingCompany->activity_detail);
+        $this->assertSame('SUCURSAL PROVISIONAL', $existingCompany->provisional_branch);
+        $this->assertFalse($suspendedCompany->is_active);
+        $this->assertSame(4, $suspendedCompany->employee_count);
+    }
+
+    public function test_invalid_optional_phone_and_dni_values_do_not_reject_the_company(): void
     {
         $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
         $admin->assignRole('super_admin');
         $filePath = $this->createSpreadsheet([
-            [0, 'ID_IGNORADO', 'ACTIVO', 'EMPRESA CON DNI INVÁLIDO', '20614179211', 'Dirección', '959339890', 'empresa@example.com', 'Encargado', '1234567'],
+            [
+                0,
+                'ID_IGNORADO',
+                'ACTIVO',
+                'EMPRESA CON DATOS OPCIONALES INVÁLIDOS',
+                '20614179211',
+                'Dirección',
+                str_repeat('9', 41),
+                'empresa@example.com',
+                'Encargado',
+                '1234567',
+            ],
         ], ['DNI DEL ENCARGADO DE VENTAS']);
 
         $this->actingAs($admin);
@@ -379,7 +578,11 @@ class CompanyImportTest extends TestCase
             }
         }
 
-        $this->assertDatabaseCount('companies', 0);
+        $company = Company::query()->where('tax_id', '20614179211')->firstOrFail();
+
+        $this->assertSame(1, Company::query()->count());
+        $this->assertNull($company->phone);
+        $this->assertNull($company->sales_contact_dni);
     }
 
     public function test_unknown_activity_code_rejects_the_entire_import(): void
@@ -429,8 +632,7 @@ class CompanyImportTest extends TestCase
      */
     private function createSpreadsheet(array $rows, array $additionalHeadings = []): string
     {
-        $spreadsheet = new Spreadsheet;
-        $spreadsheet->getActiveSheet()->fromArray([
+        return $this->createSpreadsheetWithHeadings(
             [
                 'index',
                 'ID_EMPRESA',
@@ -443,6 +645,24 @@ class CompanyImportTest extends TestCase
                 'ENCARGADO DE VENTAS',
                 ...$additionalHeadings,
             ],
+            $rows,
+        );
+    }
+
+    /**
+     * @param  list<string>  $headings
+     * @param  list<list<mixed>>  $rows
+     * @param  list<list<mixed>>  $preambleRows
+     */
+    private function createSpreadsheetWithHeadings(
+        array $headings,
+        array $rows,
+        array $preambleRows = [],
+    ): string {
+        $spreadsheet = new Spreadsheet;
+        $spreadsheet->getActiveSheet()->fromArray([
+            ...$preambleRows,
+            $headings,
             ...$rows,
         ]);
 

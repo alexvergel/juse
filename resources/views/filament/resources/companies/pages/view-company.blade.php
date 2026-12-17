@@ -151,52 +151,38 @@
                 </dl>
             </section>
 
-            <section class="company-detail__section company-detail__section--secondary" aria-labelledby="company-quote-heading">
+            <section class="company-detail__section company-detail__section--secondary company-detail__section--identity" aria-labelledby="company-identity-heading">
                 <header class="company-detail__section-header">
-                    <h2 id="company-quote-heading">Identidad visual y cotización</h2>
+                    <h2 id="company-identity-heading">Identidad visual</h2>
                 </header>
 
-                <dl class="company-detail__fields company-detail__fields--compact">
-                    <div class="company-detail__field">
+                <dl class="company-detail__fields company-detail__fields--compact company-detail__palette">
+                    <div class="company-detail__field company-detail__palette-field">
                         <dt>Color principal</dt>
                         <dd class="company-detail__color-value">
-                            @if ($primaryColor)
-                                <span class="company-detail__color-swatch" style="background-color: {{ $primaryColor }}"></span>
-                                <span>{{ $primaryColor }}</span>
-                            @else
-                                Sin registrar
-                            @endif
+                            <span
+                                @class([
+                                    'company-detail__color-swatch',
+                                    'company-detail__color-swatch--empty' => ! $primaryColor,
+                                ])
+                                @if ($primaryColor) style="background-color: {{ $primaryColor }}" @endif
+                                aria-hidden="true"
+                            ></span>
+                            <span>{{ $primaryColor ?? 'Sin registrar' }}</span>
                         </dd>
                     </div>
-                    <div class="company-detail__field">
+                    <div class="company-detail__field company-detail__palette-field">
                         <dt>Color secundario</dt>
                         <dd class="company-detail__color-value">
-                            @if ($secondaryColor)
-                                <span class="company-detail__color-swatch" style="background-color: {{ $secondaryColor }}"></span>
-                                <span>{{ $secondaryColor }}</span>
-                            @else
-                                Sin registrar
-                            @endif
-                        </dd>
-                    </div>
-                    <div class="company-detail__field">
-                        <dt>Formato de cotización</dt>
-                        <dd>{{ $displayValue($company->quotation_layout) }}</dd>
-                    </div>
-                    <div class="company-detail__field">
-                        <dt>Tasa de impuesto</dt>
-                        <dd>
-                            {{ $company->tax_rate !== null ? number_format((float) $company->tax_rate, 2, '.', '').'%' : 'Sin registrar' }}
-                        </dd>
-                    </div>
-                    <div class="company-detail__field">
-                        <dt>Bloqueo de productos</dt>
-                        <dd>
-                            @if ($company->product_block_days !== null)
-                                {{ $company->product_block_days }} {{ (int) $company->product_block_days === 1 ? 'día' : 'días' }}
-                            @else
-                                Sin registrar
-                            @endif
+                            <span
+                                @class([
+                                    'company-detail__color-swatch',
+                                    'company-detail__color-swatch--empty' => ! $secondaryColor,
+                                ])
+                                @if ($secondaryColor) style="background-color: {{ $secondaryColor }}" @endif
+                                aria-hidden="true"
+                            ></span>
+                            <span>{{ $secondaryColor ?? 'Sin registrar' }}</span>
                         </dd>
                     </div>
                 </dl>

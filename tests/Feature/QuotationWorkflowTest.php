@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Actions\Quotations\CreateQuotation;
 use App\Actions\Valuations\SaveValuation;
+use App\Models\Area;
 use App\Models\Company;
 use App\Models\CompanyClient;
-use App\Models\CompanyMembership;
 use App\Models\CompanyProduct;
 use App\Models\MasterClient;
 use App\Models\MasterProduct;
@@ -102,21 +102,22 @@ class QuotationWorkflowTest extends TestCase
         $readOnlyRole = Role::query()->create([
             'name' => 'lector_valorizaciones',
             'guard_name' => 'web',
+            'area_id' => Area::query()->where('nombre', 'Cotización')->valueOrFail('id'),
         ]);
         $readOnlyRole->givePermissionTo(Permission::findByName('valuations.view', 'web'));
-        $salesRole = Role::findByName('ventas', 'web');
+        $salesRole = Role::query()
+            ->where('name', 'ventas')
+            ->where('guard_name', 'web')
+            ->firstOrFail();
+        $readOnlyArea = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $salesArea = Area::query()->where('nombre', 'Compras')->firstOrFail();
+        $salesRole->update(['area_id' => $salesArea->getKey()]);
         $readOnlyUser = User::factory()->create();
 
-        CompanyMembership::query()->create([
-            'company_id' => $company->id,
-            'user_id' => $readOnlyUser->id,
-            'role_id' => $readOnlyRole->id,
-        ]);
-        CompanyMembership::query()->create([
-            'company_id' => $otherCompany->id,
-            'user_id' => $readOnlyUser->id,
-            'role_id' => $salesRole->id,
-        ]);
+        $readOnlyUser->assignRole($readOnlyRole);
+        $readOnlyUser->assignRole($salesRole);
+        $readOnlyArea->companies()->syncWithoutDetaching([$company->getKey()]);
+        $salesArea->companies()->syncWithoutDetaching([$otherCompany->getKey()]);
 
         try {
             app(CreateQuotation::class)->handle($readOnlyUser, $valuation, [
@@ -203,11 +204,14 @@ class QuotationWorkflowTest extends TestCase
         ]);
         $user = User::factory()->create();
 
-        CompanyMembership::query()->create([
-            'company_id' => $company->id,
-            'user_id' => $user->id,
-            'role_id' => Role::findByName('ventas', 'web')->id,
-        ]);
+        $role = Role::query()
+            ->where('name', 'ventas')
+            ->where('guard_name', 'web')
+            ->firstOrFail();
+        $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $role->update(['area_id' => $area->getKey()]);
+        $user->assignRole($role);
+        $area->companies()->attach($company);
 
         return [$company, $client, $product, $user];
     }

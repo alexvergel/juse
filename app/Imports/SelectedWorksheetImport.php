@@ -2,6 +2,7 @@
 
 namespace App\Imports;
 
+use Closure;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Concerns\Import;
@@ -24,11 +25,14 @@ class SelectedWorksheetImport implements Import, WithChunkReading, WithMultipleS
         array $acceptedNames,
         string $recordType,
         Import $sheetImport,
+        ?Closure $configureSelectedSheet = null,
     ): self {
         $reader = IOFactory::createReaderForFile($filePath);
         $worksheetNames = $reader->listWorksheetNames($filePath);
 
         if (count($worksheetNames) === 1) {
+            $configureSelectedSheet?->__invoke(0);
+
             return new self(0, $sheetImport);
         }
 
@@ -57,7 +61,10 @@ class SelectedWorksheetImport implements Import, WithChunkReading, WithMultipleS
             ]);
         }
 
-        return new self($matchingIndices[0], $sheetImport);
+        $worksheetIndex = $matchingIndices[0];
+        $configureSelectedSheet?->__invoke($worksheetIndex);
+
+        return new self($worksheetIndex, $sheetImport);
     }
 
     public function sheets(): array

@@ -1,8 +1,21 @@
-<div class="fi-sidebar-orbit-return">
-    <div class="fi-sidebar-item fi-sidebar-item-has-url">
-        <a href="{{ route('home') }}" class="fi-sidebar-item-btn">
-            <x-filament::icon icon="heroicon-o-home" class="fi-sidebar-item-icon" />
-            <span class="fi-sidebar-item-label">Volver a ORBIT</span>
+<nav class="fi-sidebar-orbit-actions" aria-label="Accesos rápidos">
+    @if (\App\Filament\Pages\GlobalQuotationSettings::canAccess())
+        <a
+            href="{{ route('filament.administracion.pages.configuracion') }}"
+            class="fi-sidebar-orbit-action"
+            title="Configuración"
+            aria-label="Configuración"
+        >
+            <x-filament::icon icon="heroicon-o-cog-6-tooth" class="size-5" />
         </a>
-    </div>
-</div>
+    @endif
+
+    <a
+        href="{{ route('home') }}"
+        class="fi-sidebar-orbit-action"
+        title="Volver a ORBIT"
+        aria-label="Volver a ORBIT"
+    >
+        <x-filament::icon icon="heroicon-o-home" class="size-5" />
+    </a>
+</nav>

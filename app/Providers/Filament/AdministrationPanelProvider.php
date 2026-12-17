@@ -12,7 +12,6 @@ use App\Filament\Resources\Areas\AreaResource;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Filament\Resources\CompanyClients\CompanyClientResource;
 use App\Filament\Resources\CompanyClients\Pages\AssignCompanyClients;
-use App\Filament\Resources\CompanyMemberships\CompanyMembershipResource;
 use App\Filament\Resources\CompanyProducts\CompanyProductResource;
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Filament\Resources\Employees\Pages\ManageEmployeeApprovals;
@@ -22,6 +21,7 @@ use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Widgets\OverviewStats;
 use App\Filament\Widgets\RecentValuations;
+use Filament\Actions\Action;
 use Filament\Enums\UserMenuPosition;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -77,7 +77,7 @@ class AdministrationPanelProvider extends PanelProvider
                 return $navigation->items([
                     NavigationItem::make('Dashboard')
                         ->key(AdministrationDashboard::class)
-                        ->icon(Heroicon::OutlinedHome)
+                        ->icon(Heroicon::OutlinedRectangleGroup)
                         ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.pages.administration-dashboard'))
                         ->url(fn (): string => route('filament.administracion.pages.administration-dashboard'))
                         ->group(null)
@@ -139,15 +139,6 @@ class AdministrationPanelProvider extends PanelProvider
                         ->sort(6)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && AssignCompanyClients::canAccess()),
-                    NavigationItem::make('Accesos a empresas')
-                        ->key(CompanyMembershipResource::class)
-                        ->icon(CompanyMembershipResource::getNavigationIcon())
-                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.resources.accesos-empresas.*'))
-                        ->url(fn (): string => route('filament.administracion.resources.accesos-empresas.index'))
-                        ->group(null)
-                        ->sort(7)
-                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
-                            && CompanyMembershipResource::canAccess()),
                     NavigationItem::make('Aprobaciones de empleados')
                         ->key(ManageEmployeeApprovals::class)
                         ->icon(Heroicon::OutlinedClock)
@@ -215,22 +206,12 @@ class AdministrationPanelProvider extends PanelProvider
                         ->sort(14)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && BackupManager::canAccess()),
-                    NavigationItem::make('Configuración')
-                        ->key(GlobalQuotationSettings::class)
-                        ->icon(Heroicon::OutlinedCog6Tooth)
-                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.pages.configuracion'))
-                        ->url(fn (): string => route('filament.administracion.pages.configuracion'))
-                        ->group(null)
-                        ->sort(15)
-                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
-                            && GlobalQuotationSettings::canAccess()),
                 ]);
             })
             ->resources([
                 AreaResource::class,
                 AreaCompanyAssignmentResource::class,
                 CompanyClientResource::class,
-                CompanyMembershipResource::class,
                 CompanyProductResource::class,
                 CompanyResource::class,
                 EmployeeResource::class,
@@ -250,6 +231,13 @@ class AdministrationPanelProvider extends PanelProvider
                 RecentValuations::class,
             ])
             ->userMenu(position: UserMenuPosition::Sidebar)
+            ->userMenuItems([
+                'logout' => fn (Action $action): Action => $action->label('Cerrar sesión'),
+            ])
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_PROFILE_AFTER,
+                fn (): View => view('filament.components.administration-user-menu-theme'),
+            )
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
                 fn (): View => view('components.favicon-links'),

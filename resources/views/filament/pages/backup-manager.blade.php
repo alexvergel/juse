@@ -5,7 +5,7 @@
                 <div>
                     <h2 class="text-base font-semibold text-slate-950 dark:text-white">Copias disponibles</h2>
                     <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                        Solicita una copia nueva o descarga una existente.
+                        Crea una copia de la base de datos o descarga una existente.
                     </p>
                 </div>
                 <button
@@ -15,8 +15,8 @@
                     class="fi-btn fi-btn-color-primary inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold"
                 >
                     <x-filament::icon icon="heroicon-o-arrow-path" class="size-4" />
-                    <span wire:loading.remove wire:target="createBackup">Solicitar copia de seguridad</span>
-                    <span wire:loading wire:target="createBackup">Enviando solicitud...</span>
+                    <span wire:loading.remove wire:target="createBackup">Solicitar copia de base de datos</span>
+                    <span wire:loading wire:target="createBackup">Creando copia de base de datos...</span>
                 </button>
             </div>
         </section>

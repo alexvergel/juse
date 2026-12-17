@@ -84,13 +84,10 @@ class User extends Authenticatable implements FilamentUser
             return true;
         }
 
-        return $company->is_active && (
-            $this->hasAssignedPermission('companies.view')
-            || $this->companyMemberships()
-                ->where('company_id', $company->getKey())
-                ->where('is_active', true)
-                ->exists()
-        );
+        return $company->is_active
+            && $this->accessibleCompanies(['companies.view'])
+                ->whereKey($company->getKey())
+                ->exists();
     }
 
     public function hasCompanyPermission(Company $company, string $permission): bool
@@ -103,17 +100,7 @@ class User extends Authenticatable implements FilamentUser
             return false;
         }
 
-        if ($this->hasAssignedAreaCompanyPermission($company, [$permission])) {
-            return true;
-        }
-
-        return $this->companyMemberships()
-            ->where('company_id', $company->getKey())
-            ->where('is_active', true)
-            ->whereHas('role.permissions', function ($query) use ($permission): void {
-                $query->where('name', $permission);
-            })
-            ->exists();
+        return $this->hasAssignedAreaCompanyPermission($company, [$permission]);
     }
 
     /**
@@ -127,15 +114,7 @@ class User extends Authenticatable implements FilamentUser
 
         $permissions = (array) $permissions;
 
-        if ($this->assignedAreaCompanies($permissions)->exists()) {
-            return true;
-        }
-
-        return $this->companyMemberships()
-            ->where('is_active', true)
-            ->whereHas('company', fn ($query) => $query->where('is_active', true))
-            ->whereHas('role.permissions', fn ($query) => $query->whereIn('name', $permissions))
-            ->exists();
+        return $this->assignedAreaCompanies($permissions)->exists();
     }
 
     /**
@@ -152,21 +131,10 @@ class User extends Authenticatable implements FilamentUser
 
         $roleAreaIds = $this->assignedRoleAreaIds($permissions);
 
-        return $companies->where(function (Builder $query) use ($permissions, $roleAreaIds): void {
-            $query
-                ->whereHas('areas', fn (Builder $areaQuery) => $areaQuery->whereIn('areas.id', $roleAreaIds))
-                ->orWhereIn(
-                    'companies.id',
-                    $this->companyMemberships()
-                        ->where('is_active', true)
-                        ->whereHas('company', fn (Builder $companyQuery) => $companyQuery->where('is_active', true))
-                        ->whereHas(
-                            'role.permissions',
-                            fn (Builder $permissionQuery) => $permissionQuery->whereIn('name', $permissions),
-                        )
-                        ->select('company_id'),
-                );
-        });
+        return $companies->whereHas(
+            'areas',
+            fn (Builder $query) => $query->whereIn('areas.id', $roleAreaIds),
+        );
     }
 
     public function canAccessPanel(Panel $panel): bool
@@ -181,11 +149,6 @@ class User extends Authenticatable implements FilamentUser
 
         return $this->panelAccessRoles()
             ->contains(fn (Role $role): bool => $role->hasPanelAccess($panel->getId()));
-    }
-
-    private function hasAssignedPermission(string $permission): bool
-    {
-        return $this->getAllPermissions()->contains('name', $permission);
     }
 
     /**
@@ -239,15 +202,7 @@ class User extends Authenticatable implements FilamentUser
             ->where('guard_name', 'web')
             ->get();
 
-        $membershipRoles = $this->companyMemberships()
-            ->where('is_active', true)
-            ->whereHas('company', fn (Builder $query) => $query->where('is_active', true))
-            ->with('role')
-            ->get()
-            ->pluck('role')
-            ->filter(fn (mixed $role): bool => $role instanceof Role && $role->guard_name === 'web');
-
-        return $roles->merge($membershipRoles)->unique('id');
+        return $roles;
     }
 
     /**

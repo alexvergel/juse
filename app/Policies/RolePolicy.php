@@ -31,7 +31,6 @@ class RolePolicy
     {
         return $user->hasRole('super_admin')
             && $role->name !== 'super_admin'
-            && ! $role->companyMemberships()->exists()
             && ! $role->users()->exists();
     }
 }
