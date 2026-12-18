@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Companies\Pages;
 
 use App\Filament\Resources\Companies\CompanyResource;
+use App\Filament\Resources\ResourceNavigation;
 use App\Models\Company;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 
 class ViewCompany extends ViewRecord
@@ -30,5 +32,15 @@ class ViewCompany extends ViewRecord
         abort_unless($company instanceof Company, 404);
 
         return ['company' => $company];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('back')
+                ->label('Regresar')
+                ->color('gray')
+                ->url(fn (): string => ResourceNavigation::getPreviousPageUrl(CompanyResource::getUrl('index'))),
+        ];
     }
 }

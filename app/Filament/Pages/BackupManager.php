@@ -3,12 +3,12 @@
 namespace App\Filament\Pages;
 
 use App\Models\User;
+use App\Services\BackupRunner;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Spatie\Backup\BackupDestination\BackupDestination;
@@ -75,15 +75,7 @@ class BackupManager extends Page
     {
         abort_unless(static::canAccess(), 403);
 
-        $exitCode = Artisan::call('backup:run');
-
-        if ($exitCode !== 0) {
-            $output = trim(Artisan::output());
-
-            throw new RuntimeException(
-                $output !== '' ? $output : 'No se pudo crear la copia de seguridad.',
-            );
-        }
+        app(BackupRunner::class)->run();
 
         Notification::make()
             ->success()
@@ -107,6 +99,39 @@ class BackupManager extends Page
                 if (hash_equals($this->backupToken($diskName, $path), $token)) {
                     return Storage::disk($diskName)->download($path, basename($path));
                 }
+            }
+        }
+
+        abort(404);
+    }
+
+    public function deleteBackup(string $token): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $backupName = $this->backupName();
+
+        foreach ($this->backupDiskNames() as $diskName) {
+            $destination = $this->backupDestination($diskName, $backupName);
+
+            foreach ($destination->backups() as $backup) {
+                $path = $backup->path();
+
+                if (! hash_equals($this->backupToken($diskName, $path), $token)) {
+                    continue;
+                }
+
+                if (! Storage::disk($diskName)->delete($path)) {
+                    throw new RuntimeException('No se pudo eliminar la copia de seguridad.');
+                }
+
+                Notification::make()
+                    ->success()
+                    ->title('Copia eliminada')
+                    ->body('La copia de seguridad ya no está disponible.')
+                    ->send();
+
+                return;
             }
         }
 

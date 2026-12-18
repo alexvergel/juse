@@ -4,10 +4,10 @@ namespace Tests\Feature\Filament;
 
 use App\Filament\Pages\BackupManager;
 use App\Models\User;
+use App\Services\BackupRunner;
 use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use RuntimeException;
@@ -25,10 +25,9 @@ class BackupManagerTest extends TestCase
         $admin->assignRole('super_admin');
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
-        Artisan::shouldReceive('call')
-            ->once()
-            ->with('backup:run')
-            ->andReturn(0);
+        $this->mock(BackupRunner::class)
+            ->shouldReceive('run')
+            ->once();
 
         Livewire::test(BackupManager::class)
             ->call('createBackup')
@@ -42,13 +41,10 @@ class BackupManagerTest extends TestCase
         $admin->assignRole('super_admin');
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
-        Artisan::shouldReceive('call')
+        $this->mock(BackupRunner::class)
+            ->shouldReceive('run')
             ->once()
-            ->with('backup:run')
-            ->andReturn(1);
-        Artisan::shouldReceive('output')
-            ->once()
-            ->andReturn('mysqldump no disponible');
+            ->andThrow(new RuntimeException('mysqldump no disponible'));
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('mysqldump no disponible');
@@ -68,6 +64,7 @@ class BackupManagerTest extends TestCase
             'C:/xampp/mysql/mysql.sock',
             config('database.connections.mysql.dump.socket'),
         );
+        $this->assertSame('America/Lima', config('app.timezone'));
     }
 
     public function test_super_admin_can_list_and_download_a_backup_from_the_configured_disk(): void
@@ -106,6 +103,49 @@ class BackupManagerTest extends TestCase
             ->assertFileDownloaded('backup.zip');
     }
 
+    public function test_super_admin_can_delete_a_backup_from_the_configured_disk(): void
+    {
+        Storage::fake('local');
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        $backupName = (string) config('backup.backup.name');
+        $path = $backupName.'/backup.zip';
+        Storage::disk('local')->put($path, 'Backup content.');
+        $token = hash('sha256', 'local'."\0".$path);
+
+        Livewire::test(BackupManager::class)
+            ->assertSeeText('Eliminar')
+            ->call('deleteBackup', $token)
+            ->assertNotified('Copia eliminada');
+
+        Storage::disk('local')->assertMissing($path);
+    }
+
+    public function test_non_super_admin_cannot_delete_a_backup(): void
+    {
+        Storage::fake('local');
+        $this->seed(AccessControlSeeder::class);
+        $user = User::factory()->create();
+        $user->assignRole('catalog_manager');
+        $this->actingAs($user);
+        Filament::setCurrentPanel('administracion');
+
+        $backupName = (string) config('backup.backup.name');
+        $path = $backupName.'/backup.zip';
+        Storage::disk('local')->put($path, 'Backup content.');
+        $token = hash('sha256', 'local'."\0".$path);
+
+        Livewire::test(BackupManager::class)
+            ->call('deleteBackup', $token)
+            ->assertStatus(404);
+
+        Storage::disk('local')->assertExists($path);
+    }
+
     public function test_invalid_backup_tokens_are_not_downloadable(): void
     {
         $this->seed(AccessControlSeeder::class);
@@ -116,6 +156,20 @@ class BackupManagerTest extends TestCase
 
         Livewire::test(BackupManager::class)
             ->call('downloadBackup', str_repeat('0', 64))
+            ->assertStatus(404);
+    }
+
+    public function test_invalid_backup_tokens_are_not_deletable(): void
+    {
+        Storage::fake('local');
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(BackupManager::class)
+            ->call('deleteBackup', str_repeat('0', 64))
             ->assertStatus(404);
     }
 

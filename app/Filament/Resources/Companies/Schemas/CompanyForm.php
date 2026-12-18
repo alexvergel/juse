@@ -698,6 +698,11 @@ class CompanyForm
                 ->label('Logotipo de la empresa')
                 ->placeholder('Arrastra el logotipo aquí o selecciona un archivo')
                 ->image()
+                ->imageEditor()
+                ->imageEditorViewportWidth(600)
+                ->imageEditorViewportHeight(200)
+                ->imageEditorAspectRatioOptions([null, '16:9', '4:3', '3:2', '1:1'])
+                ->imageEditorEmptyFillColor('#FFFFFF')
                 ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                 ->maxSize(5120)
                 ->disk('public')
@@ -745,7 +750,11 @@ class CompanyForm
                         throw new RuntimeException('No se pudo leer el logotipo cargado.');
                     }
 
-                    return $processor->storeWebp($imageContents);
+                    return $processor->storeWebp(
+                        $imageContents,
+                        'company-logos',
+                        $file->getClientOriginalName(),
+                    );
                 })
                 ->afterStateUpdated(function (
                     Set $set,

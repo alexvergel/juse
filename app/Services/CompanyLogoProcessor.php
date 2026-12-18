@@ -99,12 +99,25 @@ class CompanyLogoProcessor
         ];
     }
 
-    public function storeWebp(string $imageContents): string
-    {
+    public function storeWebp(
+        string $imageContents,
+        string $directory = 'company-logos',
+        ?string $originalName = null,
+    ): string {
         $webpContents = $this->convertToWebp($imageContents);
-        $path = 'company-logos/'.Str::uuid().'.webp';
+        $disk = Storage::disk('public');
+        $directory = rtrim($directory, '/');
+        $fileName = $this->webpFileName($originalName);
+        $path = $directory.'/'.$fileName;
+        $fileNumber = 2;
 
-        if (! Storage::disk('public')->put($path, $webpContents)) {
+        while ($disk->exists($path)) {
+            $name = pathinfo($fileName, PATHINFO_FILENAME);
+            $path = $directory.'/'.$name.'-'.$fileNumber.'.webp';
+            $fileNumber++;
+        }
+
+        if (! $disk->put($path, $webpContents)) {
             throw new RuntimeException('No se pudo guardar el logotipo optimizado.');
         }
 
@@ -188,6 +201,25 @@ class CompanyLogoProcessor
         }
 
         return $image;
+    }
+
+    private function webpFileName(?string $originalName): string
+    {
+        if ($originalName === null || trim($originalName) === '') {
+            return Str::uuid().'.webp';
+        }
+
+        $fileName = basename(str_replace('\\', '/', $originalName));
+        $name = pathinfo($fileName, PATHINFO_FILENAME);
+        $name = preg_replace('/[\x00-\x1F<>:"|?*]/u', '-', $name);
+
+        if (! \is_string($name)) {
+            return Str::uuid().'.webp';
+        }
+
+        $name = trim(Str::limit($name, 120, ''), ' .-_');
+
+        return $name === '' ? Str::uuid().'.webp' : $name.'.webp';
     }
 
     /**

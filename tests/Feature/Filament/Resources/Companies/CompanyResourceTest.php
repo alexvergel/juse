@@ -723,6 +723,7 @@ class CompanyResourceTest extends TestCase
 
         $this->get(CompanyResource::getUrl('view', ['record' => $company]))
             ->assertOk()
+            ->assertSee('Regresar')
             ->assertSeeText('Datos registrales y contacto')
             ->assertSeeText('Estado del contribuyente')
             ->assertSeeText('ACTIVO')

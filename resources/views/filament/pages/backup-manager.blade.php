@@ -53,15 +53,27 @@
                                     <td class="fi-ta-cell">{{ $backup['size'] }}</td>
                                     <td class="fi-ta-cell">{{ $backup['created_at']->format('d/m/Y H:i:s') }}</td>
                                     <td class="fi-ta-cell">
-                                        <button
-                                            type="button"
-                                            wire:click="downloadBackup('{{ $backup['token'] }}')"
-                                            wire:loading.attr="disabled"
-                                            wire:target="downloadBackup"
-                                            class="fi-link text-sm font-semibold text-cyan-700 disabled:opacity-50 dark:text-cyan-400"
-                                        >
-                                            Descargar
-                                        </button>
+                                        <div class="flex items-center gap-3">
+                                            <button
+                                                type="button"
+                                                wire:click="downloadBackup('{{ $backup['token'] }}')"
+                                                wire:loading.attr="disabled"
+                                                wire:target="downloadBackup"
+                                                class="fi-link text-sm font-semibold text-cyan-700 disabled:opacity-50 dark:text-cyan-400"
+                                            >
+                                                Descargar
+                                            </button>
+                                            <button
+                                                type="button"
+                                                wire:click="deleteBackup('{{ $backup['token'] }}')"
+                                                wire:confirm="¿Eliminar esta copia de seguridad? Esta acción no se puede deshacer."
+                                                wire:loading.attr="disabled"
+                                                wire:target="deleteBackup"
+                                                class="fi-link text-sm font-semibold text-red-600 disabled:opacity-50 dark:text-red-400"
+                                            >
+                                                Eliminar
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             @endforeach

@@ -44,6 +44,7 @@ class CreateCompanyTest extends TestCase
 
         $this->assertIsString($logoPath);
         $this->assertSame('webp', pathinfo($logoPath, PATHINFO_EXTENSION));
+        $this->assertSame('logo.webp', basename($logoPath));
         $this->assertSame('#B41928', $company->getAttribute('primary_color'));
         $this->assertSame('#1E50AA', $company->getAttribute('secondary_color'));
         Storage::disk('public')->assertExists($logoPath);
@@ -221,11 +222,11 @@ class CreateCompanyTest extends TestCase
 
     private function createLogoUpload(): File
     {
-        $image = imagecreatetruecolor(100, 50);
+        $image = imagecreatetruecolor(100, 100);
         $primary = imagecolorallocate($image, 180, 25, 40);
         $secondary = imagecolorallocate($image, 30, 80, 170);
-        imagefilledrectangle($image, 0, 0, 49, 49, $primary);
-        imagefilledrectangle($image, 50, 0, 99, 49, $secondary);
+        imagefilledrectangle($image, 0, 0, 49, 99, $primary);
+        imagefilledrectangle($image, 50, 0, 99, 99, $secondary);
         ob_start();
         imagepng($image);
         $imageContents = ob_get_clean();

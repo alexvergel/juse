@@ -8,11 +8,14 @@ use App\Models\MasterClient;
 use App\Models\User;
 use App\Services\ApiPeruClient;
 use App\Services\ApiPeruException;
+use App\Services\CompanyLogoProcessor;
 use App\Services\MigoApiClient;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\BaseFileUpload;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -30,7 +33,9 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use LogicException;
+use RuntimeException;
 
 class MasterClientForm
 {
@@ -48,45 +53,53 @@ class MasterClientForm
                                 enforceUniqueTaxId: true,
                                 ignoredRecordId: $record?->getKey(),
                             )),
-                        Section::make('Actividad y situación en padrones')
-                            ->icon(Heroicon::OutlinedChartBar)
-                            ->columns(['default' => 1, 'md' => 2, '2xl' => 3])
+                        Grid::make(['default' => 1])
                             ->schema([
-                                TextInput::make('employee_count')
-                                    ->label('N.° de trabajadores')
-                                    ->placeholder('Ingresa la cantidad de trabajadores')
-                                    ->numeric()
-                                    ->integer()
-                                    ->minValue(0)
-                                    ->nullable(),
-                                TextInput::make('reinfo')
-                                    ->label('REINFO')
-                                    ->placeholder('Ingresa el número o estado de inscripción')
-                                    ->maxLength(255)
-                                    ->nullable()
-                                    ->extraInputAttributes(self::uppercaseInputAttributes())
-                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
-                                TextInput::make('tax_registry_status')
-                                    ->label('Estado en padrones')
-                                    ->placeholder('Ingresa el estado registrado')
-                                    ->maxLength(255)
-                                    ->nullable()
-                                    ->extraInputAttributes(self::uppercaseInputAttributes())
-                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
-                                Textarea::make('primary_activity')
-                                    ->label('Actividad primaria')
-                                    ->placeholder('Describe la actividad principal')
-                                    ->rows(2)
-                                    ->nullable()
-                                    ->extraInputAttributes(self::uppercaseInputAttributes())
-                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
-                                Textarea::make('secondary_activity')
-                                    ->label('Actividad secundaria')
-                                    ->placeholder('Describe la actividad secundaria')
-                                    ->rows(2)
-                                    ->nullable()
-                                    ->extraInputAttributes(self::uppercaseInputAttributes())
-                                    ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
+                                Section::make('Actividad y situación en padrones')
+                                    ->icon(Heroicon::OutlinedChartBar)
+                                    ->columns(['default' => 1, 'md' => 2, '2xl' => 3])
+                                    ->schema([
+                                        TextInput::make('employee_count')
+                                            ->label('N.° de trabajadores')
+                                            ->placeholder('Ingresa la cantidad de trabajadores')
+                                            ->numeric()
+                                            ->integer()
+                                            ->minValue(0)
+                                            ->nullable(),
+                                        TextInput::make('reinfo')
+                                            ->label('REINFO')
+                                            ->placeholder('Ingresa el número o estado de inscripción')
+                                            ->maxLength(255)
+                                            ->nullable()
+                                            ->extraInputAttributes(self::uppercaseInputAttributes())
+                                            ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
+                                        TextInput::make('tax_registry_status')
+                                            ->label('Estado en padrones')
+                                            ->placeholder('Ingresa el estado registrado')
+                                            ->maxLength(255)
+                                            ->nullable()
+                                            ->extraInputAttributes(self::uppercaseInputAttributes())
+                                            ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
+                                        Textarea::make('primary_activity')
+                                            ->label('Actividad primaria')
+                                            ->placeholder('Describe la actividad principal')
+                                            ->rows(2)
+                                            ->nullable()
+                                            ->extraInputAttributes(self::uppercaseInputAttributes())
+                                            ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
+                                        Textarea::make('secondary_activity')
+                                            ->label('Actividad secundaria')
+                                            ->placeholder('Describe la actividad secundaria')
+                                            ->rows(2)
+                                            ->nullable()
+                                            ->extraInputAttributes(self::uppercaseInputAttributes())
+                                            ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
+                                    ]),
+                                Section::make('Logotipo del cliente')
+                                    ->icon(Heroicon::OutlinedPhoto)
+                                    ->schema([
+                                        self::logoPathField(),
+                                    ]),
                             ]),
                     ]),
                 Section::make('Direcciones y operación')
@@ -470,6 +483,74 @@ class MasterClientForm
                 ->nullable()
                 ->columnSpanFull(),
         ];
+    }
+
+    private static function logoPathField(): FileUpload
+    {
+        return FileUpload::make('logo_path')
+            ->label('Logotipo del cliente')
+            ->placeholder('Arrastra el logotipo aquí o selecciona un archivo')
+            ->image()
+            ->imageEditor()
+            ->imageEditorViewportWidth(600)
+            ->imageEditorViewportHeight(200)
+            ->imageEditorAspectRatioOptions([null, '16:9', '4:3', '3:2', '1:1'])
+            ->imageEditorEmptyFillColor('#FFFFFF')
+            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+            ->maxSize(5120)
+            ->disk('public')
+            ->directory('client-logos')
+            ->saveUploadedFileUsing(function (
+                TemporaryUploadedFile $file,
+                CompanyLogoProcessor $processor,
+            ): string {
+                $imageContents = file_get_contents($file->getRealPath());
+
+                if ($imageContents === false) {
+                    throw new RuntimeException('No se pudo leer el logotipo cargado.');
+                }
+
+                return $processor->storeWebp(
+                    $imageContents,
+                    'client-logos',
+                    $file->getClientOriginalName(),
+                );
+            })
+            ->getUploadedFileUsing(static function (
+                BaseFileUpload $component,
+                string $file,
+                string|array|null $storedFileNames,
+            ): ?array {
+                $uploadedFile = $component->getUploadedFile($file, $storedFileNames);
+
+                if ($uploadedFile === null) {
+                    return $uploadedFile;
+                }
+
+                if (! is_string($uploadedFile['url'])) {
+                    throw new RuntimeException('No se pudo resolver la ruta de vista previa del logotipo.');
+                }
+
+                $urlParts = parse_url($uploadedFile['url']);
+
+                if (
+                    ! is_array($urlParts)
+                    || ! is_string($urlParts['path'] ?? null)
+                    || $urlParts['path'] === ''
+                ) {
+                    throw new RuntimeException('No se pudo resolver la ruta de vista previa del logotipo.');
+                }
+
+                $uploadedFile['url'] = $urlParts['path'];
+
+                if (isset($urlParts['query'])) {
+                    $uploadedFile['url'] .= '?'.$urlParts['query'];
+                }
+
+                return $uploadedFile;
+            })
+            ->default(null)
+            ->columnSpanFull();
     }
 
     /**

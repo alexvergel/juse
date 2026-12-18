@@ -11,6 +11,21 @@ class CreateMasterClient extends CreateRecord
 {
     protected static string $resource = MasterClientResource::class;
 
+    protected function getHeaderActions(): array
+    {
+        return [
+            ...parent::getHeaderActions(),
+            $this->getCreateFormAction()->formId('form'),
+            ...($this->canCreateAnother() ? [$this->getCreateAnotherFormAction()] : []),
+            $this->getCancelFormAction(),
+        ];
+    }
+
+    protected function getFormActions(): array
+    {
+        return [];
+    }
+
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $user = Filament::auth()->user();

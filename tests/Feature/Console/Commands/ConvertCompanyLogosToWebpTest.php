@@ -29,11 +29,28 @@ class ConvertCompanyLogosToWebpTest extends TestCase
         $logoPath = $company->getAttribute('logo_path');
 
         $this->assertIsString($logoPath);
+        $this->assertSame('company-logos/legacy-logo.webp', $logoPath);
         $this->assertSame('webp', pathinfo($logoPath, PATHINFO_EXTENSION));
         $this->assertSame('#B41928', $company->getAttribute('primary_color'));
         $this->assertNull($company->getAttribute('secondary_color'));
         Storage::disk('public')->assertExists($logoPath);
         Storage::disk('public')->assertMissing($legacyPath);
+    }
+
+    public function test_stores_same_named_logos_without_overwriting_existing_files(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('company-logos/logo.webp', 'existing logo');
+
+        $logoPath = (new CompanyLogoProcessor)->storeWebp(
+            $this->createPngContents(),
+            'company-logos',
+            'logo.png',
+        );
+
+        $this->assertSame('company-logos/logo-2.webp', $logoPath);
+        $this->assertSame('existing logo', Storage::disk('public')->get('company-logos/logo.webp'));
+        Storage::disk('public')->assertExists($logoPath);
     }
 
     public function test_suggests_hex_colors_for_existing_webp_logos_with_legacy_color_names(): void

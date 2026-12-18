@@ -69,7 +69,7 @@ class ConvertCompanyLogosToWebp extends Command
                 ? $processor->suggestColors($imageContents)
                 : null;
             $newPath = $needsConversion
-                ? $processor->storeWebp($imageContents)
+                ? $processor->storeWebp($imageContents, 'company-logos', basename($originalPath))
                 : $originalPath;
             $attributes = [];
 

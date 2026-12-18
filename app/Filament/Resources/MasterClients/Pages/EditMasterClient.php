@@ -37,9 +37,16 @@ class EditMasterClient extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            $this->getSaveFormAction()->formId('form'),
+            $this->getCancelFormAction(),
             DeleteAction::make()
                 ->authorize('delete')
                 ->authorizationTooltip(),
         ];
+    }
+
+    protected function getFormActions(): array
+    {
+        return [];
     }
 }

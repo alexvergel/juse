@@ -15,6 +15,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
     'created_by',
     'legal_name',
     'tax_id',
+    'logo_path',
     'dni',
     'fiscal_address',
     'email',

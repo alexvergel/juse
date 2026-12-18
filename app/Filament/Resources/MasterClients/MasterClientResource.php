@@ -6,6 +6,7 @@ use App\Filament\Resources\CompanyClients\Pages\AssignCompanyClients;
 use App\Filament\Resources\MasterClients\Pages\CreateMasterClient;
 use App\Filament\Resources\MasterClients\Pages\EditMasterClient;
 use App\Filament\Resources\MasterClients\Pages\ListMasterClients;
+use App\Filament\Resources\MasterClients\Pages\ViewMasterClient;
 use App\Filament\Resources\MasterClients\Schemas\MasterClientForm;
 use App\Filament\Resources\MasterClients\Tables\MasterClientsTable;
 use App\Models\MasterClient;
@@ -99,6 +100,7 @@ class MasterClientResource extends Resource
             'index' => ListMasterClients::route('/'),
             'assign' => AssignCompanyClients::route('/asignar'),
             'create' => CreateMasterClient::route('/crear'),
+            'view' => ViewMasterClient::route('/{record}'),
             'edit' => EditMasterClient::route('/{record}/editar'),
         ];
     }
