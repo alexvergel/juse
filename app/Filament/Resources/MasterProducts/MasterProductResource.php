@@ -5,6 +5,7 @@ namespace App\Filament\Resources\MasterProducts;
 use App\Filament\Resources\MasterProducts\Pages\CreateMasterProduct;
 use App\Filament\Resources\MasterProducts\Pages\EditMasterProduct;
 use App\Filament\Resources\MasterProducts\Pages\ListMasterProducts;
+use App\Filament\Resources\MasterProducts\Pages\ViewMasterProduct;
 use App\Filament\Resources\MasterProducts\Schemas\MasterProductForm;
 use App\Filament\Resources\MasterProducts\Tables\MasterProductsTable;
 use App\Models\MasterProduct;
@@ -59,6 +60,7 @@ class MasterProductResource extends Resource
         return [
             'index' => ListMasterProducts::route('/'),
             'create' => CreateMasterProduct::route('/crear'),
+            'view' => ViewMasterProduct::route('/{record}'),
             'edit' => EditMasterProduct::route('/{record}/editar'),
         ];
     }

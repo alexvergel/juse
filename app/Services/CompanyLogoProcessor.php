@@ -118,7 +118,7 @@ class CompanyLogoProcessor
         }
 
         if (! $disk->put($path, $webpContents)) {
-            throw new RuntimeException('No se pudo guardar el logotipo optimizado.');
+            throw new RuntimeException('No se pudo guardar la imagen optimizada.');
         }
 
         return $path;
@@ -136,7 +136,7 @@ class CompanyLogoProcessor
         $output = imagecreatetruecolor($width, $height);
 
         if (! $output instanceof \GdImage) {
-            throw new RuntimeException('No se pudo preparar el logotipo para optimización.');
+            throw new RuntimeException('No se pudo preparar la imagen para optimización.');
         }
 
         imagealphablending($output, false);
@@ -145,20 +145,20 @@ class CompanyLogoProcessor
         imagefilledrectangle($output, 0, 0, $width, $height, $transparent);
 
         if (! imagecopyresampled($output, $source, 0, 0, 0, 0, $width, $height, $sourceWidth, $sourceHeight)) {
-            throw new RuntimeException('No se pudo redimensionar el logotipo.');
+            throw new RuntimeException('No se pudo redimensionar la imagen.');
         }
 
         ob_start();
 
         try {
             if (! imagewebp($output, null, self::WEBP_QUALITY)) {
-                throw new RuntimeException('No se pudo convertir el logotipo a WebP.');
+                throw new RuntimeException('No se pudo convertir la imagen a WebP.');
             }
 
             $webpContents = ob_get_contents();
 
             if (! \is_string($webpContents) || $webpContents === '') {
-                throw new RuntimeException('La conversión del logotipo produjo un archivo vacío.');
+                throw new RuntimeException('La conversión de la imagen produjo un archivo vacío.');
             }
 
             return $webpContents;
@@ -170,7 +170,7 @@ class CompanyLogoProcessor
     private function decodeImage(string $imageContents): \GdImage
     {
         if (! function_exists('imagecreatefromstring') || ! function_exists('imagewebp')) {
-            throw new RuntimeException('El servidor requiere GD con soporte WebP para procesar logotipos.');
+            throw new RuntimeException('El servidor requiere GD con soporte WebP para procesar imágenes.');
         }
 
         $imageInformation = @getimagesizefromstring($imageContents);
@@ -179,7 +179,7 @@ class CompanyLogoProcessor
             $imageInformation === false
             || ! \in_array($imageInformation['mime'] ?? null, ['image/jpeg', 'image/png', 'image/webp'], true)
         ) {
-            throw new InvalidArgumentException('El logotipo debe ser una imagen PNG, JPG o WebP válida.');
+            throw new InvalidArgumentException('La imagen debe ser PNG, JPG o WebP válida.');
         }
 
         $width = $imageInformation[0] ?? 0;
@@ -191,13 +191,13 @@ class CompanyLogoProcessor
             || $width > self::MAX_IMAGE_DIMENSION
             || $height > self::MAX_IMAGE_DIMENSION
         ) {
-            throw new InvalidArgumentException('El logotipo no puede superar los 4096 píxeles por lado.');
+            throw new InvalidArgumentException('La imagen no puede superar los 4096 píxeles por lado.');
         }
 
         $image = @imagecreatefromstring($imageContents);
 
         if (! $image instanceof \GdImage) {
-            throw new InvalidArgumentException('No se pudo leer el contenido del logotipo.');
+            throw new InvalidArgumentException('No se pudo leer el contenido de la imagen.');
         }
 
         return $image;

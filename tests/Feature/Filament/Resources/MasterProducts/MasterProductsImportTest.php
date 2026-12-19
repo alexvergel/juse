@@ -36,6 +36,7 @@ class MasterProductsImportTest extends TestCase
             'type' => 'product',
             'code' => 'EPP-OCU-LEN-0001',
             'description' => 'Descripción anterior',
+            'image_path' => 'master-product-images/lentes.webp',
             'is_active' => false,
         ]);
         $existingCompanyProduct = CompanyProduct::query()->create([
@@ -76,6 +77,7 @@ class MasterProductsImportTest extends TestCase
         $this->assertSame('OCULAR', $existingProduct->subfamily);
         $this->assertSame('LENTES DE SEGURIDAD', $existingProduct->product_category);
         $this->assertSame('LENTES TEC-LITE HC', $existingProduct->description);
+        $this->assertSame('master-product-images/lentes.webp', $existingProduct->image_path);
         $this->assertSame('1245.0000', $existingProduct->price_pen);
         $this->assertSame('0.1000', $existingProduct->unit_weight);
         $this->assertFalse($existingProduct->is_active);

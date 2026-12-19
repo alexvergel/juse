@@ -19,6 +19,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
     'price_pen',
     'unit_of_measure',
     'description',
+    'image_path',
     'unit_weight',
     'is_active',
 ])]

@@ -8,4 +8,17 @@ use Filament\Resources\Pages\EditRecord;
 class EditMasterProduct extends EditRecord
 {
     protected static string $resource = MasterProductResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            $this->getSaveFormAction()->formId('form'),
+            $this->getCancelFormAction(),
+        ];
+    }
+
+    protected function getFormActions(): array
+    {
+        return [];
+    }
 }
