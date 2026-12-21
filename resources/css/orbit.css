@@ -1,27 +1,36 @@
 @font-face {
-    font-family: 'Montserrat';
+    font-family: 'Plus Jakarta Sans';
     font-style: normal;
-    font-weight: 100 900;
+    font-weight: 200 800;
     font-display: swap;
-    src: url('../../assets/fonts/montserrat-latin-ext.woff2') format('woff2');
+    src: url('../../assets/fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2') format('woff2');
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
-    font-family: 'Montserrat';
+    font-family: 'Plus Jakarta Sans';
     font-style: normal;
-    font-weight: 100 900;
+    font-weight: 200 800;
     font-display: swap;
-    src: url('../../assets/fonts/montserrat-latin.woff2') format('woff2');
+    src: url('../../assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
-    font-family: 'Orbitron';
-    font-style: normal;
-    font-weight: 400 900;
+    font-family: 'Plus Jakarta Sans';
+    font-style: italic;
+    font-weight: 200 800;
     font-display: swap;
-    src: url('../../assets/fonts/orbitron-latin.woff2') format('woff2');
+    src: url('../../assets/fonts/plus-jakarta-sans-latin-ext-wght-italic.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    font-style: italic;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url('../../assets/fonts/plus-jakarta-sans-latin-wght-italic.woff2') format('woff2');
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -78,11 +87,35 @@ html:not(.dark) {
     position: relative;
     isolation: isolate;
     min-height: 100svh;
-    background:
-        radial-gradient(ellipse at 18% 22%, rgb(33 121 190 / 13%), transparent 42rem),
-        radial-gradient(ellipse at 84% 78%, rgb(25 197 232 / 8%), transparent 36rem),
-        linear-gradient(135deg, #0b1c2f 0%, var(--orbit-space) 58%, #091a2b 100%);
+    background: var(--orbit-space);
     color: var(--orbit-ink);
+}
+
+.glow-cursor {
+    position: relative;
+    width: 100%;
+    min-height: 100svh;
+    overflow: hidden;
+}
+
+.glow-cursor__canvas {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    user-select: none;
+}
+
+.glow-cursor__content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    width: 100%;
+    min-height: 100svh;
+    flex-direction: column;
 }
 
 .orbit-starfield {
@@ -128,9 +161,8 @@ html:not(.dark) {
 }
 
 .orbit-brand__name {
-    font-family: 'Eurostile Extended Black', 'Orbitron', sans-serif;
     font-size: 1.05rem;
-    font-weight: 900;
+    font-weight: 800;
     font-synthesis: none;
     letter-spacing: 0.04em;
     line-height: 1.1;
@@ -138,7 +170,6 @@ html:not(.dark) {
 
 .orbit-brand__subtitle {
     color: var(--orbit-muted);
-    font-family: 'Montserrat', sans-serif;
     font-size: 0.72rem;
     font-weight: 700;
     font-synthesis: none;
@@ -554,11 +585,7 @@ body[data-orbit-loading="true"] .orbit-loading-screen {
 }
 
 html:not(.dark) .orbit-shell {
-    background:
-        radial-gradient(ellipse at 75% 42%, rgb(47 140 194 / 13%), transparent 42rem),
-        radial-gradient(ellipse at 14% 82%, rgb(69 147 188 / 12%), transparent 35rem),
-        #edf5fb;
-    box-shadow: 0 30px 80px -48px rgb(30 69 102 / 36%);
+    background: #edf5fb;
     color: #102238;
 }
 

@@ -75,7 +75,7 @@
                     <div>
                         <h3 class="text-sm font-semibold text-slate-950 dark:text-white">Cuenta de API Perú</h3>
                         <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                            Revisa tu plan y consumo en el portal oficial. ORBIT no solicita ni muestra tu clave de API.
+                            Revisa tu plan y consumo en el portal oficial. JUNOVA no solicita ni muestra tu clave de API.
                         </p>
                     </div>
                     <a
@@ -89,6 +89,24 @@
                 </div>
             </section>
         </div>
+
+        <section class="fi-section rounded-xl border p-5" aria-labelledby="backups-heading">
+            <div class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h2 id="backups-heading" class="text-base font-semibold text-slate-950 dark:text-white">Copias de seguridad</h2>
+                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                        Crea y descarga copias de seguridad de la base de datos.
+                    </p>
+                </div>
+                <a
+                    href="{{ route('filament.administracion.pages.backups') }}"
+                    class="fi-btn fi-btn-color-primary inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold"
+                >
+                    <x-filament::icon icon="heroicon-o-arrow-path" class="size-4" />
+                    <span>Gestionar copias de seguridad</span>
+                </a>
+            </div>
+        </section>
 
         <section class="fi-section rounded-xl border p-5" aria-labelledby="recent-activity-heading">
             <div class="mb-4">

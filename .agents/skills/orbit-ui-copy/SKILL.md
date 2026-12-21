@@ -1,9 +1,9 @@
 ---
 name: orbit-ui-copy
-description: Use when writing or reviewing visible interface text in ORBIT, including labels, help text, validation, notifications, empty states, and import guidance.
+description: Use when writing or reviewing visible interface text in JUNOVA, including labels, help text, validation, notifications, empty states, and import guidance.
 ---
 
-# ORBIT interface copy
+# JUNOVA interface copy
 
 Write for the employee using the product, not for the person who requested the change. Interface text describes the product's task and state; it never narrates the conversation, implementation request, or development process.
 

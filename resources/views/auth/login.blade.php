@@ -3,10 +3,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Inicia sesión en ORBIT con los accesos asignados a tu usuario.">
+    <meta name="description" content="Inicia sesión en JUNOVA con los accesos asignados a tu usuario.">
     <meta name="theme-color" content="#071321">
     @include('components.favicon-links')
-    <title>Iniciar sesión | ORBIT</title>
+    <title>Iniciar sesión | JUNOVA</title>
 
     @include('components.theme-bootstrap')
 
@@ -16,14 +16,14 @@
 <body class="min-h-screen bg-slate-950 font-sans text-slate-100 antialiased">
     <a class="orbit-skip-link" href="#contenido">Saltar al contenido</a>
 
-    <div class="orbit-shell">
-        <canvas class="orbit-starfield" data-orbit-starfield aria-hidden="true"></canvas>
+    <div class="glow-cursor orbit-shell flex flex-col overflow-hidden" data-glow-cursor>
+        <canvas class="glow-cursor__canvas" data-glow-cursor-canvas aria-hidden="true"></canvas>
 
         <header class="orbit-header">
-            <a href="{{ route('home') }}" aria-label="ORBIT, inicio" class="orbit-brand">
+            <a href="{{ route('home') }}" aria-label="JUNOVA, inicio" class="orbit-brand">
                 <x-juse-mark alt="" class="orbit-brand__mark" />
                 <span class="orbit-brand__copy">
-                    <span class="orbit-brand__name">ORBIT</span>
+                    <span class="orbit-brand__name">JUNOVA</span>
                     <span class="orbit-brand__subtitle">JUSE Consultoría Integral</span>
                 </span>
             </a>
@@ -39,7 +39,7 @@
                 @csrf
 
                 <div class="orbit-registration__intro">
-                    <h1>Iniciar sesión <span class="orbit-auth__title-brand">en ORBIT</span></h1>
+                    <h1>Iniciar sesión <span class="orbit-auth__title-brand">en JUNOVA</span></h1>
                     <p>Ingresa tus credenciales para continuar.</p>
                     <p class="orbit-auth__role-note">Tu espacio de trabajo se abrirá según tu rol.</p>
                     @if ($errors->has('auth'))
@@ -119,9 +119,5 @@
         </main>
     </div>
 
-    <span class="orbit-cursor" data-orbit-cursor aria-hidden="true">
-        <span class="orbit-cursor__ring"></span>
-        <span class="orbit-cursor__dot"></span>
-    </span>
 </body>
 </html>

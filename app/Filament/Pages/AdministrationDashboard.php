@@ -59,7 +59,7 @@ class AdministrationDashboard extends BaseDashboard
         };
 
         if (CompanyResource::canAccess()) {
-            $addMetric('Organización y accesos', 'Empresas', Company::query()->count(), 'Registradas en ORBIT');
+            $addMetric('Organización y accesos', 'Empresas', Company::query()->count(), 'Registradas en JUNOVA');
         }
 
         if (AreaResource::canAccess()) {

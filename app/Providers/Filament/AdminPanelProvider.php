@@ -10,6 +10,7 @@ use App\Filament\Resources\Quotations\QuotationResource;
 use App\Filament\Resources\Valuations\ValuationResource;
 use Filament\Actions\Action;
 use Filament\Enums\UserMenuPosition;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -41,7 +42,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('cotizacion')
             ->maxContentWidth(Width::Full)
             ->viteTheme('resources/css/filament/quotation/theme.css')
-            ->font('Instrument Sans')
+            ->font('Plus Jakarta Sans', provider: LocalFontProvider::class)
             ->spa()
             ->spaUrlExceptions(fn (): array => [route('home')])
             ->topbar()
@@ -54,7 +55,7 @@ class AdminPanelProvider extends PanelProvider
             ->loginRouteSlug('iniciar-sesion')
             ->brandLogo(fn () => view('filament.brand-logo'))
             ->brandLogoHeight('2.75rem')
-            ->brandName('ORBIT · Cotización')
+            ->brandName('JUNOVA · Cotización')
             ->colors([
                 'primary' => Color::Cyan,
             ])
@@ -167,8 +168,8 @@ class AdminPanelProvider extends PanelProvider
                     ->visible(fn (): bool => CommercialReports::canAccess()),
             ]),
             NavigationGroup::make()->items([
-                NavigationItem::make('Volver a ORBIT')
-                    ->label('Volver a ORBIT')
+                NavigationItem::make('Volver a JUNOVA')
+                    ->label('Volver a JUNOVA')
                     ->icon(Heroicon::OutlinedHome)
                     ->extraAttributes(['class' => 'cz-nav-back'])
                     ->url(fn (): string => route('home'))

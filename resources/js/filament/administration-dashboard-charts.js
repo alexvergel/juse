@@ -44,7 +44,7 @@ const renderDashboardCharts = async (force = false) => {
 
             context.save();
             context.fillStyle = textColor;
-            context.font = '600 11px "Instrument Sans", ui-sans-serif, sans-serif';
+            context.font = '600 11px "Plus Jakarta Sans", ui-sans-serif, sans-serif';
             context.textAlign = 'left';
             context.textBaseline = 'middle';
 

@@ -37,6 +37,8 @@ class MasterProductsResourceTest extends TestCase
             'description' => 'Martillo de prueba',
             'image_path' => $imagePath,
             'price_pen' => 10,
+            'unit_of_measure' => 'UND',
+            'unit_weight' => 1.25,
         ]);
         $technologyProduct = MasterProduct::query()->create([
             'type' => 'product',
@@ -65,13 +67,16 @@ class MasterProductsResourceTest extends TestCase
             ->assertCanSeeTableRecords([$hardwareProduct, $technologyProduct])
             ->assertSee('master-product-card', false)
             ->assertSee('--cols-md: repeat(2, minmax(0, 1fr))', false)
-            ->assertSee('--cols-2xl: repeat(4, minmax(0, 1fr))', false)
-            ->assertSeeText('Código FER-001')
+            ->assertSee('--cols-xl: repeat(5, minmax(0, 1fr))', false)
+            ->assertSee('--cols-2xl: repeat(5, minmax(0, 1fr))', false)
+            ->assertSeeInOrder(['FER-001', 'Martillo de prueba'])
+            ->assertDontSeeText('Código FER-001')
             ->assertDontSeeText('Familia: Herramientas')
             ->assertDontSeeText('Subfamilia: Ocular')
             ->assertDontSeeText('Tipo: Lentes')
+            ->assertSeeInOrder(['Unidad: UND', 'Peso 1,25', '10,00'])
             ->assertSeeText('S/ 10,00')
-            ->assertSeeText('Código TEC-001')
+            ->assertSeeText('TEC-001')
             ->assertSeeText('S/ 50,00')
             ->assertSee(Storage::disk('public')->url($imagePath), false)
             ->assertSee(asset('images/product-placeholder.svg'), false)

@@ -1,7 +1,7 @@
 /*
- * ORBIT · Cotización — mesa de trabajo
+ * JUNOVA · Cotización — mesa de trabajo
  * Rediseño de organización y diseño del panel `cotizacion`.
- * Mantiene Instrument Sans y la paleta existente (cyan ORBIT + slate);
+ * Mantiene Plus Jakarta Sans y la paleta existente (cian JUNOVA + slate);
  * usa las variables --panel-* definidas en theme.css.
  */
 
@@ -809,10 +809,11 @@ html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion {
 }
 
 .fi-body.fi-panel-cotizacion .fi-topbar-start .juse-brand-logo--full {
-    display: block !important;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 0.625rem;
     width: auto !important;
     height: 2.75rem !important;
-    object-fit: contain;
 }
 
 .cz-location {

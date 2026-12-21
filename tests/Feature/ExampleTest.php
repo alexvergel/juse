@@ -19,19 +19,22 @@ class ExampleTest extends TestCase
 
         $response->assertOk()
             ->assertViewIs('welcome')
-            ->assertSeeText('ORBIT')
+            ->assertSeeText('JUNOVA')
             ->assertSeeText('JUSE Consultoría Integral')
             ->assertSeeText('Cotización')
             ->assertSeeText('Administración')
+            ->assertSeeText('Solicitar acceso')
+            ->assertSeeText('Iniciar sesión')
             ->assertSee('rel="icon"', false)
             ->assertSee('type="image/svg+xml"', false)
-            ->assertSee(asset('images/orbit-v2-mark-light.svg'), false)
-            ->assertSee(asset('images/orbit-v2-mark-dark.svg'), false)
+            ->assertSee(asset('images/junova-mark-light.svg'), false)
+            ->assertSee(asset('images/junova-mark-dark.svg'), false)
             ->assertSee('media="(prefers-color-scheme: light)"', false)
             ->assertSee('media="(prefers-color-scheme: dark)"', false)
             ->assertSee('data-orbit-navigation')
             ->assertSee('data-orbit-loading-screen')
-            ->assertSee('aria-label="Iniciar sesión en ORBIT"', false)
+            ->assertSee('aria-label="Iniciar sesión en JUNOVA"', false)
+            ->assertSee(route('registration.create'))
             ->assertSee(route('login'))
             ->assertDontSee(route('filament.cotizacion.auth.login'))
             ->assertDontSee(route('filament.administracion.auth.login'))
@@ -41,7 +44,7 @@ class ExampleTest extends TestCase
 
         $this->get('/iniciar-sesion')
             ->assertOk()
-            ->assertSeeText('Iniciar sesión en ORBIT')
+            ->assertSeeText('Iniciar sesión en JUNOVA')
             ->assertSeeText('Ingresa tus credenciales para continuar.')
             ->assertSeeText('Tu espacio de trabajo se abrirá según tu rol.')
             ->assertSee('orbit-auth-page', false)
@@ -60,52 +63,58 @@ class ExampleTest extends TestCase
         $this->get('/administracion/iniciar-sesion')->assertRedirectToRoute('login');
     }
 
-    public function test_homepage_displays_the_vector_logo_and_official_orbit_meaning(): void
+    public function test_homepage_displays_the_junova_logo(): void
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('data-orbit-v2-mark', false)
-            ->assertSee('data-orbit-v2-mark-light="'.asset('images/orbit-v2-mark-light.svg').'"', false)
-            ->assertSee('data-orbit-v2-mark-dark="'.asset('images/orbit-v2-mark-dark.svg').'"', false)
-            ->assertSeeText('Operaciones, Reportes y Base Integral de Trabajo');
+            ->assertSee('data-junova-mark', false)
+            ->assertSee('data-junova-mark-light="'.asset('images/junova-mark-light.svg').'"', false)
+            ->assertSee('data-junova-mark-dark="'.asset('images/junova-mark-dark.svg').'"', false);
     }
 
-    public function test_orbit_v2_logo_assets_include_theme_colors_and_reduced_motion_fallback(): void
+    public function test_junova_logo_assets_include_the_supplied_theme_colors_and_mark(): void
     {
         foreach ([
-            'light' => ['ink' => '#304556', 'blue' => '#00A5E8'],
-            'dark' => ['ink' => '#FFFFFF', 'blue' => '#00C9ED'],
+            'light' => ['ink' => '#334A57', 'blue' => '#00AEDA'],
+            'dark' => ['ink' => '#FFFFFF', 'blue' => '#43D4F5'],
         ] as $theme => $colors) {
-            $svg = file_get_contents(public_path("images/orbit-v2-mark-{$theme}.svg"));
+            $svg = file_get_contents(public_path("images/junova-mark-{$theme}.svg"));
 
             $this->assertIsString($svg);
-            $this->assertStringContainsString('<svg id="static"', $svg);
-            $this->assertStringContainsString('<animate', $svg);
-            $this->assertStringContainsString('.moving', $svg);
-            $this->assertStringContainsString('.static', $svg);
-            $this->assertStringContainsString('@media (prefers-reduced-motion:reduce)', $svg);
-            $this->assertStringContainsString(
-                ".ink { fill:{$colors['ink']}; } .blue { fill:{$colors['blue']}; }",
-                $svg,
-            );
+            $this->assertStringContainsString('viewBox="0 0 233 233"', $svg);
+            $this->assertStringContainsString('role="img" aria-label="JUNOVA"', $svg);
+            $this->assertStringContainsString('fill="'.$colors['ink'].'"', $svg);
+            $this->assertStringContainsString('fill="'.$colors['blue'].'"', $svg);
+            $this->assertStringContainsString('M6.8 217.5V165Q6.8 155 17 147.8L56 120.5V178.4', $svg);
+            $this->assertStringContainsString('M72.3 160.5V95l38.3-22.5v88Z', $svg);
         }
     }
 
-    public function test_homepage_exposes_orbit_drag_without_a_pause_play_control(): void
+    public function test_homepage_keeps_the_glow_cursor_and_removes_orbital_interaction(): void
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('data-orbit-system', false)
-            ->assertSee('data-orbit-tracks', false)
-            ->assertSee('data-orbit-draggable', false)
-            ->assertSee('draggable="false"', false)
-            ->assertSee('data-orbit-starfield', false)
-            ->assertSee('data-orbit-cursor', false)
-            ->assertDontSee('data-orbit-cursor-network', false)
-            ->assertSee('aria-describedby="orbit-interaction-help"', false)
-            ->assertDontSee('data-orbit-motion-toggle', false)
-            ->assertDontSee('orbit-intro', false)
-            ->assertDontSee('orbit-system__name', false);
+            ->assertSee('data-chroma-grid', false)
+            ->assertSee('data-chroma-card', false)
+            ->assertSee('junova-workspaces__heading', false)
+            ->assertSee('data-glow-cursor', false)
+            ->assertSee('data-glow-cursor-canvas', false)
+            ->assertDontSee('data-orbit-system', false)
+            ->assertDontSee('data-orbit-tracks', false)
+            ->assertDontSee('data-orbit-draggable', false)
+            ->assertDontSee('orbit-planet', false)
+            ->assertDontSee('data-orbit-starfield', false)
+            ->assertDontSee('data-orbit-cursor', false)
+            ->assertDontSee('orbit-interaction-help', false);
+    }
+
+    public function test_homepage_shows_an_empty_state_when_the_user_has_no_workspace_access(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/')
+            ->assertOk()
+            ->assertSeeText('No hay espacios de trabajo disponibles para tu cuenta.')
+            ->assertDontSee('data-chroma-grid', false);
     }
 
     public function test_logged_in_super_admin_gets_links_to_both_panels_from_the_homepage(): void

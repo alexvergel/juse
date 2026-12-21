@@ -63,11 +63,11 @@ class PageHeaderMetadata
     private static function resolveSubheading(string $pageClass, ?string $resourceClass): ?string
     {
         return match ($pageClass) {
-            AdministrationDashboard::class => 'Resumen del sistema: indicadores actuales de ORBIT.',
+            AdministrationDashboard::class => 'Resumen del sistema: indicadores actuales de JUNOVA.',
             Dashboard::class => 'Consulta la actividad reciente y accede a clientes, productos y cotizaciones de tus empresas.',
             GlobalQuotationSettings::class => 'Configura los valores de cotización y consulta las últimas operaciones auditadas.',
             CommercialReports::class => 'Analiza valorizaciones y cotizaciones para dar seguimiento a la actividad comercial.',
-            AssignCompanyProducts::class => 'Elige la empresa, el rubro y la cantidad. ORBIT reparte la selección al azar entre las familias del catálogo para que puedas revisarla antes de asignarla.',
+            AssignCompanyProducts::class => 'Elige la empresa, el rubro y la cantidad. JUNOVA reparte la selección al azar entre las familias del catálogo para que puedas revisarla antes de asignarla.',
             ListCompanyProducts::class => null,
             ViewCompany::class => 'Ficha de empresa: datos tributarios, contactos y operación.',
             default => self::resolveResourceSubheading($pageClass, $resourceClass),
@@ -80,7 +80,7 @@ class PageHeaderMetadata
     private static function resolveResourceSubheading(string $pageClass, ?string $resourceClass): ?string
     {
         if ($resourceClass === null) {
-            return 'Administra la información de este módulo desde ORBIT.';
+            return 'Administra la información de este módulo desde JUNOVA.';
         }
 
         if ($resourceClass === CompanyResource::class && is_subclass_of($pageClass, ListRecords::class)) {
@@ -107,6 +107,6 @@ class PageHeaderMetadata
             return 'Consulta el detalle y los datos relacionados del registro.';
         }
 
-        return "Gestiona {$resourceClass::getPluralModelLabel()} en ORBIT.";
+        return "Gestiona {$resourceClass::getPluralModelLabel()} en JUNOVA.";
     }
 }

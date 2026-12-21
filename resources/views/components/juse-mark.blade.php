@@ -1,10 +1,10 @@
-@props(['alt' => 'Isotipo de ORBIT V2'])
+@props(['alt' => 'JUNOVA'])
 
 <img
-    src="{{ asset('images/orbit-v2-mark-dark.svg') }}"
-    data-orbit-v2-mark
-    data-orbit-v2-mark-light="{{ asset('images/orbit-v2-mark-light.svg') }}"
-    data-orbit-v2-mark-dark="{{ asset('images/orbit-v2-mark-dark.svg') }}"
+    src="{{ asset('images/junova-mark-dark.svg') }}"
+    data-junova-mark
+    data-junova-mark-light="{{ asset('images/junova-mark-light.svg') }}"
+    data-junova-mark-dark="{{ asset('images/junova-mark-dark.svg') }}"
     @if ($alt !== '')
         alt="{{ $alt }}"
     @else

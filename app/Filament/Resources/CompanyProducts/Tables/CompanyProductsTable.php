@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\CompanyProducts\Tables;
 
+use App\Models\CompanyProduct;
 use App\Models\MasterProduct;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 
 class CompanyProductsTable
@@ -15,10 +17,20 @@ class CompanyProductsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->groups([
+                Group::make('company_id')
+                    ->label('Empresa')
+                    ->getTitleFromRecordUsing(fn (CompanyProduct $record): string => $record->company->legal_name)
+                    ->collapsible(),
+            ])
+            ->defaultGroup('company_id')
+            ->groupingSettingsHidden()
+            ->collapsedGroupsByDefault()
             ->columns([
                 TextColumn::make('company.legal_name')
                     ->label('Empresa')
-                    ->searchable(),
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('masterProduct.rubro')
                     ->label('Rubro')
                     ->formatStateUsing(fn (string $state): string => MasterProduct::RUBROS[$state] ?? $state)

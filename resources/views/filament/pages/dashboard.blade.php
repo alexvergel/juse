@@ -10,7 +10,7 @@
                     <x-juse-mark alt="" class="size-10" />
                 </span>
                 <div>
-                    <p class="font-semibold text-slate-950 dark:text-white">ORBIT · JUSE</p>
+                    <p class="font-semibold text-slate-950 dark:text-white">JUNOVA · JUSE</p>
                     <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Empresas, clientes y gestión comercial.</p>
                 </div>
             </div>

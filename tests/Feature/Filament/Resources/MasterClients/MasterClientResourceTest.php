@@ -182,7 +182,7 @@ class MasterClientResourceTest extends TestCase
             ->assertTableColumnExists('logo_path')
             ->assertTableActionExists('view')
             ->assertSee('--cols-md: repeat(2, minmax(0, 1fr))', false)
-            ->assertSee('--cols-xl: repeat(3, minmax(0, 1fr))', false)
+            ->assertSee('--cols-xl: repeat(5, minmax(0, 1fr))', false)
             ->assertSee('--cols-2xl: repeat(5, minmax(0, 1fr))', false);
     }
 

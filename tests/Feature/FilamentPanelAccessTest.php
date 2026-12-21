@@ -37,15 +37,16 @@ class FilamentPanelAccessTest extends TestCase
         $this->get('/administracion/asignacion-empresas')->assertOk();
         $this->get('/administracion/areas')
             ->assertOk()
-            ->assertSee(asset('images/orbit-v2-mark-light.svg'), false)
-            ->assertSee(asset('images/orbit-v2-mark-dark.svg'), false)
+            ->assertSee(asset('images/junova-mark-light.svg'), false)
+            ->assertSee(asset('images/junova-mark-dark.svg'), false)
             ->assertSee('media="(prefers-color-scheme: light)"', false)
             ->assertSee('media="(prefers-color-scheme: dark)"', false)
+            ->assertSee('data-junova-mark', false)
             ->assertSee('fi-sidebar-orbit-actions', false)
             ->assertSee('href="'.route('filament.administracion.pages.configuracion').'"', false)
             ->assertSee('aria-label="Configuración"', false)
             ->assertSee('href="'.route('home').'"', false)
-            ->assertSee('aria-label="Volver a ORBIT"', false)
+            ->assertSee('aria-label="Volver a JUNOVA"', false)
             ->assertSee('data-theme-toggle', false)
             ->assertSeeText('Cerrar sesión')
             ->assertSeeText('Asignación empresas')
@@ -62,13 +63,14 @@ class FilamentPanelAccessTest extends TestCase
         $this->get('/cotizacion/reportes')->assertOk();
         $this->get('/cotizacion/clientes')
             ->assertOk()
-            ->assertSee(asset('images/orbit-v2-mark-light.svg'), false)
-            ->assertSee(asset('images/orbit-v2-mark-dark.svg'), false)
+            ->assertSee(asset('images/junova-mark-light.svg'), false)
+            ->assertSee(asset('images/junova-mark-dark.svg'), false)
             ->assertSee('media="(prefers-color-scheme: light)"', false)
             ->assertSee('media="(prefers-color-scheme: dark)"', false)
+            ->assertSee('data-junova-mark', false)
             ->assertSee('fi-ta fi-loading', false)
             ->assertSeeText('Cerrar sesión')
-            ->assertSeeText('Volver a ORBIT')
+            ->assertSeeText('Volver a JUNOVA')
             ->assertDontSeeText('Inicio');
         $this->get('/cotizacion/company-clients')->assertNotFound();
         $this->get('/cotizacion/clientes/crear')->assertNotFound();
@@ -108,8 +110,8 @@ class FilamentPanelAccessTest extends TestCase
         Livewire::test(ListRoles::class)
             ->call('loadTable')
             ->assertSeeText('Paneles habilitados')
-            ->assertSeeText('ORBIT · Administración')
-            ->assertSeeText('ORBIT · Cotización')
+            ->assertSeeText('JUNOVA · Administración')
+            ->assertSeeText('JUNOVA · Cotización')
             ->assertDontSeeText('Asignaciones a empresas');
     }
 
@@ -162,8 +164,8 @@ class FilamentPanelAccessTest extends TestCase
                 $response
                     ->assertDontSee('fi-topbar', false)
                     ->assertDontSee('cz-topbar-controls', false)
-                    ->assertSee(asset('images/juse-logo-light.svg'), false)
-                    ->assertSee(asset('images/juse-logo-dark.svg'), false)
+                    ->assertSee(asset('images/junova-mark-light.svg'), false)
+                    ->assertSee(asset('images/junova-mark-dark.svg'), false)
                     ->assertDontSee('juse-brand-logo--compact', false);
             }
         }

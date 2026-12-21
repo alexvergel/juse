@@ -65,42 +65,31 @@ class MasterProductsTable
                                     ->extraAttributes(['class' => 'master-product-card__status'])
                                     ->grow(false),
                             ])->extraAttributes(['class' => 'master-product-card__badges']),
-                            Split::make([
-                                TextColumn::make('description')
-                                    ->label('Descripción')
-                                    ->weight(FontWeight::SemiBold)
-                                    ->searchable(query: static function (Builder $query, string $search): Builder {
-                                        $searchPattern = '%'.$search.'%';
-
-                                        return $query->where(function (Builder $query) use ($searchPattern): void {
-                                            $query
-                                                ->where('description', 'like', $searchPattern)
-                                                ->orWhere('family', 'like', $searchPattern)
-                                                ->orWhere('subfamily', 'like', $searchPattern)
-                                                ->orWhere('product_category', 'like', $searchPattern);
-                                        });
-                                    })
-                                    ->wrap()
-                                    ->limit(100)
-                                    ->tooltip(fn (?string $state): ?string => $state)
-                                    ->extraAttributes(['class' => 'master-product-card__description']),
-                                TextColumn::make('price_pen')
-                                    ->label('Precio (PEN)')
-                                    ->numeric(decimalPlaces: 2)
-                                    ->prefix('S/ ')
-                                    ->placeholder('Sin precio')
-                                    ->sortable()
-                                    ->extraAttributes(['class' => 'master-product-card__price'])
-                                    ->grow(false),
-                            ])->extraAttributes(['class' => 'master-product-card__heading']),
                             TextColumn::make('code')
                                 ->label('Código')
-                                ->formatStateUsing(fn (string $state): string => 'Código '.$state)
                                 ->badge()
                                 ->color('gray')
                                 ->searchable()
                                 ->extraAttributes(['class' => 'master-product-card__code'])
                                 ->grow(false),
+                            TextColumn::make('description')
+                                ->label('Descripción')
+                                ->weight(FontWeight::SemiBold)
+                                ->searchable(query: static function (Builder $query, string $search): Builder {
+                                    $searchPattern = '%'.$search.'%';
+
+                                    return $query->where(function (Builder $query) use ($searchPattern): void {
+                                        $query
+                                            ->where('description', 'like', $searchPattern)
+                                            ->orWhere('family', 'like', $searchPattern)
+                                            ->orWhere('subfamily', 'like', $searchPattern)
+                                            ->orWhere('product_category', 'like', $searchPattern);
+                                    });
+                                })
+                                ->wrap()
+                                ->limit(100)
+                                ->tooltip(fn (?string $state): ?string => $state)
+                                ->extraAttributes(['class' => 'master-product-card__description']),
                         ])
                             ->space(2)
                             ->extraAttributes(['class' => 'master-product-card__identity']),
@@ -118,6 +107,13 @@ class MasterProductsTable
                             ->placeholder('Sin peso')
                             ->sortable()
                             ->extraAttributes(['class' => 'master-product-card__metric']),
+                        TextColumn::make('price_pen')
+                            ->label('Precio (PEN)')
+                            ->numeric(decimalPlaces: 2)
+                            ->prefix('S/ ')
+                            ->placeholder('Sin precio')
+                            ->sortable()
+                            ->extraAttributes(['class' => 'master-product-card__metric master-product-card__metric--price']),
                     ])->extraAttributes(['class' => 'master-product-card__metrics']),
                 ])->extraAttributes(['class' => 'master-product-card__layout']),
             ])
@@ -128,8 +124,8 @@ class MasterProductsTable
             ])
             ->contentGrid([
                 'md' => 2,
-                'xl' => 3,
-                '2xl' => 4,
+                'xl' => 5,
+                '2xl' => 5,
             ])
             ->recordClasses('master-product-card')
             ->recordActions([

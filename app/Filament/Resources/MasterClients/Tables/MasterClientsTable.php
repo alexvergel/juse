@@ -74,7 +74,7 @@ class MasterClientsTable
             ])
             ->contentGrid([
                 'md' => 2,
-                'xl' => 3,
+                'xl' => 5,
                 '2xl' => 5,
             ])
             ->recordClasses('master-client-card')

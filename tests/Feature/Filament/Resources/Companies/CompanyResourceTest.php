@@ -113,7 +113,7 @@ class CompanyResourceTest extends TestCase
 
         $guidanceTexts = [
             'Identificación, domicilio y medios de contacto.',
-            'Carga el logotipo. ORBIT sugerirá dos colores que puedes ajustar.',
+            'Carga el logotipo. JUNOVA sugerirá dos colores que puedes ajustar.',
             'Registra la cantidad de trabajadores y los datos de las personas responsables.',
             'Selecciona la actividad económica y completa el inicio de facturación y la observación.',
             'Se forma con las iniciales y omite la forma societaria.',

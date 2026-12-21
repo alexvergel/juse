@@ -13,8 +13,8 @@
     <a
         href="{{ route('home') }}"
         class="fi-sidebar-orbit-action"
-        title="Volver a ORBIT"
-        aria-label="Volver a ORBIT"
+        title="Volver a JUNOVA"
+        aria-label="Volver a JUNOVA"
     >
         <x-filament::icon icon="heroicon-o-home" class="size-5" />
     </a>

@@ -23,6 +23,7 @@ use App\Filament\Widgets\OverviewStats;
 use App\Filament\Widgets\RecentValuations;
 use Filament\Actions\Action;
 use Filament\Enums\UserMenuPosition;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -52,7 +53,7 @@ class AdministrationPanelProvider extends PanelProvider
             ->path('administracion')
             ->maxContentWidth(Width::Full)
             ->viteTheme('resources/css/filament/admin/theme.css')
-            ->font('Instrument Sans')
+            ->font('Plus Jakarta Sans', provider: LocalFontProvider::class)
             ->spa()
             ->spaUrlExceptions(fn (): array => [route('home')])
             ->topbar(false)
@@ -65,7 +66,7 @@ class AdministrationPanelProvider extends PanelProvider
             ->databaseNotifications()
             ->brandLogo(fn () => view('filament.administration-brand-logo'))
             ->brandLogoHeight('2.75rem')
-            ->brandName('ORBIT · Administración')
+            ->brandName('JUNOVA · Administración')
             ->colors([
                 'primary' => Color::Cyan,
             ])
@@ -197,15 +198,6 @@ class AdministrationPanelProvider extends PanelProvider
                         ->sort(13)
                         ->visible(fn (): bool => request()->segment(1) === 'administracion'
                             && UserResource::canAccess()),
-                    NavigationItem::make('Backups')
-                        ->key(BackupManager::class)
-                        ->icon(Heroicon::OutlinedArchiveBox)
-                        ->activeWhen(fn (): bool => request()->routeIs('filament.administracion.pages.backups'))
-                        ->url(fn (): string => route('filament.administracion.pages.backups'))
-                        ->group(null)
-                        ->sort(14)
-                        ->visible(fn (): bool => request()->segment(1) === 'administracion'
-                            && BackupManager::canAccess()),
                 ]);
             })
             ->resources([

@@ -59,7 +59,7 @@ class AdministrationDashboardTest extends TestCase
             ->assertSee('fi-sidebar-orbit-actions', false)
             ->assertSee('href="'.route('filament.administracion.pages.configuracion').'"', false)
             ->assertSee('aria-label="Configuración"', false)
-            ->assertSee('aria-label="Volver a ORBIT"', false)
+            ->assertSee('aria-label="Volver a JUNOVA"', false)
             ->assertSee('data-theme-toggle', false)
             ->assertSeeText('Cerrar sesión')
             ->assertSeeText('1')

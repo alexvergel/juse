@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#071321">
     @include('components.favicon-links')
-    <title>Solicitud recibida | ORBIT</title>
+    <title>Solicitud recibida | JUNOVA</title>
 
     @include('components.theme-bootstrap')
 
@@ -40,7 +40,7 @@
                     </p>
                 @endif
                 <a class="orbit-registration__submit" href="{{ route('home') }}">
-                    Volver a ORBIT
+                    Volver a JUNOVA
                 </a>
             </section>
         </main>

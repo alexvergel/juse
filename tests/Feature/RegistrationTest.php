@@ -32,7 +32,7 @@ class RegistrationTest extends TestCase
     {
         $this->get('/registro')
             ->assertOk()
-            ->assertSeeText('Solicita tu acceso a ORBIT')
+            ->assertSeeText('Solicita tu acceso a JUNOVA')
             ->assertSeeText('Completa tus datos. Un administrador revisará tu solicitud y asignará tu rol.')
             ->assertDontSeeText('Datos del trabajador')
             ->assertDontSeeText('Completa la información que se mostrará en el sistema.')
@@ -68,7 +68,7 @@ class RegistrationTest extends TestCase
             ->assertSeeText('Solicitud enviada')
             ->assertSeeText('Espera a que un administrador active tu usuario')
             ->assertSeeText('alexverg@juseci.com')
-            ->assertSeeText('Volver a ORBIT');
+            ->assertSeeText('Volver a JUNOVA');
     }
 
     public function test_registration_creates_a_pending_user_and_notifies_super_admins(): void

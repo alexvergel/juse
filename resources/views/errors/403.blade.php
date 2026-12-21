@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#071321">
     @include('components.favicon-links')
-    <title>Acceso denegado | ORBIT</title>
+    <title>Acceso denegado | JUNOVA</title>
 
     @include('components.theme-bootstrap')
 
@@ -19,10 +19,10 @@
         <canvas class="orbit-starfield" data-orbit-starfield aria-hidden="true"></canvas>
 
         <header class="orbit-header">
-            <a href="{{ route('home') }}" aria-label="ORBIT, inicio" class="orbit-brand">
+            <a href="{{ route('home') }}" aria-label="JUNOVA, inicio" class="orbit-brand">
                 <x-juse-mark alt="" class="orbit-brand__mark" />
                 <span class="orbit-brand__copy">
-                    <span class="orbit-brand__name">ORBIT</span>
+                    <span class="orbit-brand__name">JUNOVA</span>
                     <span class="orbit-brand__subtitle">JUSE Consultoría Integral</span>
                 </span>
             </a>
@@ -37,7 +37,7 @@
             <section class="orbit-registration__confirmation" role="alert">
                 <h1>Acceso denegado</h1>
                 <p>Tu usuario no tiene permisos para entrar a este espacio. Solicita a un administrador que revise tu rol o los permisos asignados.</p>
-                <a class="orbit-registration__submit" href="{{ route('home') }}">Volver a ORBIT</a>
+                <a class="orbit-registration__submit" href="{{ route('home') }}">Volver a JUNOVA</a>
             </section>
         </main>
     </div>

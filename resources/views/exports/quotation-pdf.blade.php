@@ -4,8 +4,32 @@
     <meta charset="utf-8">
     <title>Cotización {{ $quotation->quotation_number }}</title>
     <style>
+        @font-face {
+            font-family: 'Plus Jakarta Sans';
+            font-style: normal;
+            font-weight: 400;
+            src: url("{{ 'file:///'.ltrim(str_replace('\\', '/', public_path('fonts/plus-jakarta-sans/plus-jakarta-sans-regular.ttf')), '/') }}") format('truetype');
+        }
+        @font-face {
+            font-family: 'Plus Jakarta Sans';
+            font-style: normal;
+            font-weight: 700;
+            src: url("{{ 'file:///'.ltrim(str_replace('\\', '/', public_path('fonts/plus-jakarta-sans/plus-jakarta-sans-bold.ttf')), '/') }}") format('truetype');
+        }
+        @font-face {
+            font-family: 'Plus Jakarta Sans';
+            font-style: italic;
+            font-weight: 400;
+            src: url("{{ 'file:///'.ltrim(str_replace('\\', '/', public_path('fonts/plus-jakarta-sans/plus-jakarta-sans-italic.ttf')), '/') }}") format('truetype');
+        }
+        @font-face {
+            font-family: 'Plus Jakarta Sans';
+            font-style: italic;
+            font-weight: 700;
+            src: url("{{ 'file:///'.ltrim(str_replace('\\', '/', public_path('fonts/plus-jakarta-sans/plus-jakarta-sans-bold-italic.ttf')), '/') }}") format('truetype');
+        }
         @page { margin: 32px 38px; }
-        body { color: #172033; font-family: DejaVu Sans, sans-serif; font-size: 10px; }
+        body { color: #172033; font-family: 'Plus Jakarta Sans', DejaVu Sans, sans-serif; font-size: 10px; }
         .header { border-bottom: 3px solid {{ $quotation->issuer_primary_color ?: '#1e3a8a' }}; margin-bottom: 24px; padding-bottom: 14px; }
         .brand { color: {{ $quotation->issuer_primary_color ?: '#1e3a8a' }}; font-size: 21px; font-weight: bold; }
         .logo { float: right; height: 52px; max-width: 150px; object-fit: contain; }

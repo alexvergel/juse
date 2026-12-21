@@ -1,6 +1,6 @@
-# ORBIT — Operaciones, Reportes y Base Integral de Trabajo
+# JUNOVA
 
-ORBIT es el sistema de JUSE Consultoría Integral para administrar empresas atendidas, el catálogo maestro y las operaciones comerciales. El repositorio del proyecto se llama `juse`.
+JUNOVA es la plataforma de JUSE Consultoría Integral para administrar empresas atendidas, el catálogo maestro y las operaciones comerciales. El repositorio del proyecto se llama `juse`.
 
 ## Instalación local en Windows
 
