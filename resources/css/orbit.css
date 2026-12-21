@@ -45,7 +45,12 @@
     --orbit-blue: #1677d2;
     --orbit-cyan: #19c5e8;
     --orbit-line: rgb(158 189 216 / 22%);
+    --orbit-grid-line: rgb(74 128 184 / 18%);
     --orbit-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.dark {
+    --orbit-grid-line: rgb(125 170 215 / 14%);
 }
 
 html {
@@ -89,6 +94,16 @@ html:not(.dark) {
     min-height: 100svh;
     background: var(--orbit-space);
     color: var(--orbit-ink);
+}
+
+html body,
+html .orbit-shell,
+html body.fi-body,
+html.dark body.fi-body {
+    background-image:
+        linear-gradient(to right, var(--orbit-grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--orbit-grid-line) 1px, transparent 1px);
+    background-size: 50px 50px;
 }
 
 .glow-cursor {

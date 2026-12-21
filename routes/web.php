@@ -23,6 +23,10 @@ Route::middleware('guest')->group(function (): void {
         ->name('registration.pending');
 });
 
+Route::post('/cerrar-sesion', [LoginController::class, 'destroy'])
+    ->middleware('auth')
+    ->name('logout');
+
 Route::middleware(['auth', 'approved'])
     ->prefix('cotizacion/exportaciones')
     ->name('cotizacion.exports.')

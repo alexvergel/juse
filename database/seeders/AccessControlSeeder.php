@@ -18,6 +18,8 @@ class AccessControlSeeder extends Seeder
         $areas = [
             'Administración' => 'Administración general del sistema y la empresa.',
             'Cotización' => 'Valorización, cotizaciones y gestión de productos asignados.',
+            'Marketing' => 'Área de marketing.',
+            'Sistemas' => 'Área de sistemas.',
             'Catálogo' => 'Administración del catálogo maestro de productos y repuestos.',
             'Compras' => 'Funciones del área de compras.',
             'Logística' => 'Funciones del área de logística.',
@@ -49,7 +51,7 @@ class AccessControlSeeder extends Seeder
         ]);
         $superAdmin->givePermissionTo($allPermissions);
         if ($superAdmin->wasRecentlyCreated) {
-            $superAdmin->update(['panel_ids' => ['administracion', 'cotizacion']]);
+            $superAdmin->update(['panel_ids' => ['administracion', 'cotizacion', 'marketing', 'sistemas']]);
         }
 
         $catalogManager = Role::firstOrCreate([

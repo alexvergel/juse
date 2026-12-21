@@ -35,6 +35,23 @@
     --cz-head-bg: rgb(255 255 255 / 4%);
 }
 
+.fi-body:is(.fi-panel-marketing, .fi-panel-sistemas) {
+    --cz-accent-strong: #087f99;
+    --cz-accent-soft: #e8f8fb;
+    --cz-accent-border: #b6ecf6;
+    --cz-muted: #64748b;
+    --cz-line: #e2e8f0;
+}
+
+.dark .fi-body:is(.fi-panel-marketing, .fi-panel-sistemas),
+.fi-body:is(.fi-panel-marketing, .fi-panel-sistemas):is(.dark *) {
+    --cz-accent-strong: #67e8f9;
+    --cz-accent-soft: rgb(25 197 232 / 12%);
+    --cz-accent-border: rgb(25 197 232 / 28%);
+    --cz-muted: #94a3b8;
+    --cz-line: rgb(255 255 255 / 9%);
+}
+
 /* ------------------------------------------------------------------ */
 /* Navegación lateral                                                  */
 /* ------------------------------------------------------------------ */
@@ -779,21 +796,21 @@
 /* Barra superior plegable (navegación por módulos)                    */
 /* ------------------------------------------------------------------ */
 
-.fi-body.fi-panel-cotizacion {
+.fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) {
     --topbar-height: 3.75rem;
 }
 
-html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion {
+html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) {
     --topbar-height: 2.75rem;
 }
 
 /* El estado de carga cubre solo el contenido, no la barra */
-.fi-body.fi-panel-cotizacion [data-filament-navigation-skeleton] {
+.fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) [data-filament-navigation-skeleton] {
     inset-block-start: var(--topbar-height);
     inset-inline-start: 0;
 }
 
-.fi-body.fi-panel-cotizacion .fi-topbar {
+.fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar {
     gap: 0.5rem;
     transition: min-height 200ms ease;
 }
@@ -808,7 +825,7 @@ html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion {
     display: none !important;
 }
 
-.fi-body.fi-panel-cotizacion .fi-topbar-start .juse-brand-logo--full {
+.fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-start .juse-brand-logo--full {
     display: inline-flex !important;
     align-items: center;
     gap: 0.625rem;
@@ -900,17 +917,17 @@ html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion {
 }
 
 @media (min-width: 64rem) {
-    .fi-body.fi-panel-cotizacion .fi-topbar {
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar {
         padding-inline: 1.25rem;
     }
 
     /* orden: logo · módulos · acciones · usuario */
-    .fi-body.fi-panel-cotizacion .fi-topbar-start { order: 0; margin-inline-end: 0.75rem; }
-    .fi-body.fi-panel-cotizacion .fi-topbar-nav-groups { order: 1; }
-    .fi-body.fi-panel-cotizacion .cz-topbar-controls { order: 2; margin-inline-start: auto; }
-    .fi-body.fi-panel-cotizacion .fi-topbar-end { order: 3; margin-inline-start: 0.5rem; }
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-start { order: 0; margin-inline-end: 0.75rem; }
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-nav-groups { order: 1; }
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-topbar-controls { order: 2; margin-inline-start: auto; }
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-end { order: 3; margin-inline-start: 0.5rem; }
 
-    .fi-body.fi-panel-cotizacion .fi-topbar-nav-groups {
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-nav-groups {
         flex: 1 1 auto;
         flex-wrap: nowrap;
         gap: 0.25rem;
@@ -919,36 +936,36 @@ html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion {
         min-width: 0;
     }
 
-    .fi-body.fi-panel-cotizacion .fi-topbar-item {
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-item {
         position: relative;
     }
 
-    .fi-body.fi-panel-cotizacion .fi-topbar-item-btn {
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-item-btn {
         min-height: 2.5rem;
         border-radius: 0.625rem;
         padding: 0.5rem 0.875rem;
     }
 
-    .fi-body.fi-panel-cotizacion .fi-topbar-item-label {
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-item-label {
         font-size: 0.9375rem;
         font-weight: 500;
         white-space: nowrap;
     }
 
-    .fi-body.fi-panel-cotizacion .fi-topbar-item.fi-active .fi-topbar-item-btn {
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-item.fi-active .fi-topbar-item-btn {
         background: var(--cz-accent-soft);
     }
 
-    .fi-body.fi-panel-cotizacion .fi-topbar-item.fi-active .fi-topbar-item-label {
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-item.fi-active .fi-topbar-item-label {
         color: var(--cz-accent-strong);
         font-weight: 600;
     }
 
-    .fi-body.fi-panel-cotizacion .fi-topbar-item.fi-active .fi-topbar-item-btn > .fi-icon {
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-item.fi-active .fi-topbar-item-btn > .fi-icon {
         color: var(--orbit-cyan, #19c5e8);
     }
 
-    .fi-body.fi-panel-cotizacion .fi-topbar-item.fi-active .fi-topbar-item-btn::after {
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-item.fi-active .fi-topbar-item-btn::after {
         position: absolute;
         inset-inline: 0.875rem;
         bottom: calc(-0.625rem - 1px);
@@ -958,37 +975,37 @@ html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion {
         content: '';
     }
 
-    .fi-body.fi-panel-cotizacion .cz-nav-sep {
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-nav-sep {
         margin-inline-start: 0.5rem;
         padding-inline-start: 0.75rem;
         border-inline-start: 1px solid var(--cz-line);
     }
 
-    .fi-body.fi-panel-cotizacion .cz-nav-back {
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-nav-back {
         margin-inline-start: auto;
     }
 
     /* ---- Plegada: franja delgada con la ubicación actual ---- */
-    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .fi-topbar-nav-groups {
+    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-nav-groups {
         display: none;
     }
 
-    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .fi-topbar-start .juse-brand-logo--full {
+    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-start .juse-brand-logo--full {
         display: none !important;
     }
 
-    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .fi-topbar-start .juse-brand-logo--compact {
+    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-start .juse-brand-logo--compact {
         display: block !important;
         width: 1.5rem !important;
         height: 1.5rem !important;
         object-fit: contain;
     }
 
-    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .fi-topbar-start {
+    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-start {
         gap: 0.75rem;
     }
 
-    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .cz-location {
+    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-location {
         display: inline-flex;
         order: 1;
         min-height: 2rem;
@@ -1005,12 +1022,12 @@ html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion {
         animation: cz-fade-in 180ms ease both;
     }
 
-    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .cz-topbar-cta,
-    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .cz-icon-btn {
+    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-topbar-cta,
+    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-icon-btn {
         min-height: 2rem;
     }
 
-    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .cz-icon-btn {
+    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-icon-btn {
         width: 2rem;
         height: 2rem;
     }
@@ -1052,6 +1069,6 @@ html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .fi-body.fi-panel-cotizacion .fi-topbar { transition: none; }
-    html[data-cz-nav='collapsed'] .fi-body.fi-panel-cotizacion .cz-location { animation: none; }
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar { transition: none; }
+    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-location { animation: none; }
 }

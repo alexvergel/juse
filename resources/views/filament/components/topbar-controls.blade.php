@@ -12,7 +12,7 @@
     x-on:cz-nav-set.window="set($event.detail.collapsed)"
     x-on:keydown.alt.m.window.prevent="toggle()"
 >
-    @if (\App\Filament\Resources\Valuations\ValuationResource::canCreate())
+    @if (request()->routeIs('filament.cotizacion.*') && \App\Filament\Resources\Valuations\ValuationResource::canCreate())
         <a
             href="{{ route('filament.cotizacion.resources.valorizaciones.create') }}"
             wire:navigate

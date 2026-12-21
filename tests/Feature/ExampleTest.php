@@ -23,6 +23,8 @@ class ExampleTest extends TestCase
             ->assertSeeText('JUSE Consultoría Integral')
             ->assertSeeText('Cotización')
             ->assertSeeText('Administración')
+            ->assertSeeText('Marketing')
+            ->assertSeeText('Sistemas')
             ->assertSeeText('Solicitar acceso')
             ->assertSeeText('Iniciar sesión')
             ->assertSee('rel="icon"', false)
@@ -36,6 +38,8 @@ class ExampleTest extends TestCase
             ->assertSee('aria-label="Iniciar sesión en JUNOVA"', false)
             ->assertSee(route('registration.create'))
             ->assertSee(route('login'))
+            ->assertDontSee(route('logout'))
+            ->assertDontSeeText('Cerrar sesión')
             ->assertDontSee(route('filament.cotizacion.auth.login'))
             ->assertDontSee(route('filament.administracion.auth.login'))
             ->assertSee('/iniciar-sesion')
@@ -44,6 +48,12 @@ class ExampleTest extends TestCase
 
         $this->get('/iniciar-sesion')
             ->assertOk()
+            ->assertSee('junova-header', false)
+            ->assertSee('data-glow-cursor', false)
+            ->assertSee('data-glow-cursor-canvas', false)
+            ->assertSee(route('registration.create'), false)
+            ->assertSee(route('login'), false)
+            ->assertSee('data-theme-toggle', false)
             ->assertSeeText('Iniciar sesión en JUNOVA')
             ->assertSeeText('Ingresa tus credenciales para continuar.')
             ->assertSeeText('Tu espacio de trabajo se abrirá según tu rol.')
@@ -61,6 +71,8 @@ class ExampleTest extends TestCase
         $this->get('/cotizacion')->assertRedirect('/cotizacion/iniciar-sesion');
         $this->get('/cotizacion/iniciar-sesion')->assertRedirectToRoute('login');
         $this->get('/administracion/iniciar-sesion')->assertRedirectToRoute('login');
+        $this->get('/marketing/iniciar-sesion')->assertRedirectToRoute('login');
+        $this->get('/sistemas/iniciar-sesion')->assertRedirectToRoute('login');
     }
 
     public function test_homepage_displays_the_junova_logo(): void
@@ -90,13 +102,17 @@ class ExampleTest extends TestCase
         }
     }
 
-    public function test_homepage_keeps_the_glow_cursor_and_removes_orbital_interaction(): void
+    public function test_homepage_keeps_panel_art_without_the_legacy_chroma_grid(): void
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('data-chroma-grid', false)
-            ->assertSee('data-chroma-card', false)
+            ->assertSee('junova-grid-background', false)
+            ->assertSee('junova-workspace-grid', false)
+            ->assertSee('junova-pro', false)
             ->assertSee('junova-workspaces__heading', false)
+            ->assertDontSee('data-chroma-grid', false)
+            ->assertDontSee('data-chroma-card', false)
+            ->assertSee('junova-header', false)
             ->assertSee('data-glow-cursor', false)
             ->assertSee('data-glow-cursor-canvas', false)
             ->assertDontSee('data-orbit-system', false)
@@ -114,10 +130,10 @@ class ExampleTest extends TestCase
             ->get('/')
             ->assertOk()
             ->assertSeeText('No hay espacios de trabajo disponibles para tu cuenta.')
-            ->assertDontSee('data-chroma-grid', false);
+            ->assertDontSee('junova-workspace-grid', false);
     }
 
-    public function test_logged_in_super_admin_gets_links_to_both_panels_from_the_homepage(): void
+    public function test_logged_in_super_admin_gets_links_to_all_panels_from_the_homepage(): void
     {
         $this->seed(AccessControlSeeder::class);
         $user = User::factory()->create();
@@ -128,11 +144,92 @@ class ExampleTest extends TestCase
             ->assertOk()
             ->assertSee('href="'.route('filament.cotizacion.resources.valorizaciones.index').'"', false)
             ->assertSee('href="'.route('filament.administracion.pages.administration-dashboard').'"', false)
+            ->assertSee('href="'.route('filament.marketing.pages.marketing-dashboard').'"', false)
+            ->assertSee('href="'.route('filament.sistemas.pages.systems-dashboard').'"', false)
             ->assertDontSee(route('registration.create'))
             ->assertDontSee(route('login'))
             ->assertDontSeeText('Solicitar acceso')
             ->assertDontSeeText('Iniciar sesión')
             ->assertDontSee('filament.cotizacion.pages.dashboard');
+    }
+
+    public function test_user_with_only_marketing_access_sees_its_workspace(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $role = Role::query()->create([
+            'name' => 'marketing',
+            'guard_name' => 'web',
+            'panel_ids' => ['marketing'],
+        ]);
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertSee('href="'.route('filament.marketing.pages.marketing-dashboard').'"', false)
+            ->assertSeeText('Marketing')
+            ->assertDontSeeText('Sistemas')
+            ->assertDontSeeText('Cotización')
+            ->assertDontSeeText('Administración')
+            ->assertDontSeeText('No hay espacios de trabajo disponibles');
+    }
+
+    public function test_user_with_only_systems_access_sees_its_workspace(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $role = Role::query()->create([
+            'name' => 'sistemas',
+            'guard_name' => 'web',
+            'panel_ids' => ['sistemas'],
+        ]);
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertSee('href="'.route('filament.sistemas.pages.systems-dashboard').'"', false)
+            ->assertSeeText('Sistemas')
+            ->assertDontSeeText('Marketing')
+            ->assertDontSeeText('Cotización')
+            ->assertDontSeeText('Administración')
+            ->assertDontSeeText('No hay espacios de trabajo disponibles');
+    }
+
+    public function test_logged_in_user_sees_logout_next_to_the_theme_toggle_on_the_homepage(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/')
+            ->assertOk()
+            ->assertSee('action="'.route('logout').'"', false)
+            ->assertSee('Cerrar sesión')
+            ->assertSee('data-theme-toggle', false)
+            ->assertSee('name="_token"', false);
+    }
+
+    public function test_authenticated_user_can_log_out_from_the_homepage(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('logout'))
+            ->assertRedirectToRoute('home');
+
+        $this->assertGuest();
+
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSeeText('Cerrar sesión')
+            ->assertSeeText('Iniciar sesión');
+    }
+
+    public function test_guest_cannot_use_the_logout_endpoint(): void
+    {
+        $this->post(route('logout'))
+            ->assertRedirectToRoute('login');
+
+        $this->assertGuest();
     }
 
     public function test_authenticated_users_are_redirected_from_login_and_registration_routes(): void

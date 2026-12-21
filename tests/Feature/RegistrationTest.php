@@ -32,6 +32,12 @@ class RegistrationTest extends TestCase
     {
         $this->get('/registro')
             ->assertOk()
+            ->assertSee('junova-header', false)
+            ->assertSee('data-glow-cursor', false)
+            ->assertSee('data-glow-cursor-canvas', false)
+            ->assertSee(route('registration.create'), false)
+            ->assertSee(route('login'), false)
+            ->assertSee('data-theme-toggle', false)
             ->assertSeeText('Solicita tu acceso a JUNOVA')
             ->assertSeeText('Completa tus datos. Un administrador revisará tu solicitud y asignará tu rol.')
             ->assertDontSeeText('Datos del trabajador')
@@ -342,6 +348,54 @@ class RegistrationTest extends TestCase
             'password' => 'secure-password',
         ])
             ->assertRedirectToRoute('filament.administracion.pages.administration-dashboard');
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public static function marketingAndSystemsPanelAccessCases(): array
+    {
+        return [
+            'marketing' => [
+                'marketing',
+                'Marketing',
+                'marketinguser',
+                'filament.marketing.pages.marketing-dashboard',
+            ],
+            'systems' => [
+                'sistemas',
+                'Sistemas',
+                'systemsuser',
+                'filament.sistemas.pages.systems-dashboard',
+            ],
+        ];
+    }
+
+    #[DataProvider('marketingAndSystemsPanelAccessCases')]
+    public function test_central_login_routes_marketing_and_systems_users_to_their_assigned_panel(
+        string $panelId,
+        string $areaName,
+        string $username,
+        string $routeName,
+    ): void {
+        $this->seed(AccessControlSeeder::class);
+
+        $role = Role::query()->create([
+            'name' => "{$panelId}_user",
+            'guard_name' => 'web',
+            'area_id' => Area::query()->where('nombre', $areaName)->firstOrFail()->getKey(),
+            'panel_ids' => [$panelId],
+        ]);
+        $user = User::factory()->create([
+            'username' => $username,
+            'email' => "{$username}@juseci.com",
+            'password' => 'secure-password',
+        ]);
+        $user->assignRole($role);
+
+        $this->post('/iniciar-sesion', [
+            'identity' => $username,
+            'password' => 'secure-password',
+        ])->assertRedirectToRoute($routeName);
 
         $this->assertAuthenticatedAs($user);
     }

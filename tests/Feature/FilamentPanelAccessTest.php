@@ -20,7 +20,7 @@ class FilamentPanelAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_super_admin_can_use_both_panels_with_clients_read_only_in_cotizacion(): void
+    public function test_super_admin_can_use_cotizacion_and_administracion_with_clients_read_only_in_cotizacion(): void
     {
         $this->seed(AccessControlSeeder::class);
         $user = User::factory()->create();
@@ -83,6 +83,72 @@ class FilamentPanelAccessTest extends TestCase
         $this->get('/admin')->assertNotFound();
     }
 
+    public function test_super_admin_can_open_marketing_and_systems_with_the_shared_navigation(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+
+        $this->actingAs($admin)
+            ->get('/marketing')
+            ->assertOk()
+            ->assertSeeText('Marketing')
+            ->assertSeeText('JUNOVA · Marketing')
+            ->assertSeeText('Volver a JUNOVA')
+            ->assertSeeText('Cerrar sesión')
+            ->assertSee('data-theme-toggle', false)
+            ->assertSee('cz-topbar-controls', false)
+            ->assertDontSeeText('Nueva valorización');
+
+        $this->get('/sistemas')
+            ->assertOk()
+            ->assertSeeText('Sistemas')
+            ->assertSeeText('JUNOVA · Sistemas')
+            ->assertSeeText('Volver a JUNOVA')
+            ->assertSeeText('Cerrar sesión')
+            ->assertSee('data-theme-toggle', false)
+            ->assertSee('cz-topbar-controls', false)
+            ->assertDontSeeText('Nueva valorización');
+    }
+
+    public function test_marketing_access_does_not_grant_systems_access(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $role = Role::query()->create([
+            'name' => 'marketing',
+            'guard_name' => 'web',
+            'panel_ids' => ['marketing'],
+        ]);
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $this->actingAs($user)
+            ->get('/marketing')
+            ->assertOk();
+
+        $this->get('/sistemas')
+            ->assertForbidden();
+    }
+
+    public function test_systems_access_does_not_grant_marketing_access(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $role = Role::query()->create([
+            'name' => 'sistemas',
+            'guard_name' => 'web',
+            'panel_ids' => ['sistemas'],
+        ]);
+        $user = User::factory()->create();
+        $user->assignRole($role);
+
+        $this->actingAs($user)
+            ->get('/sistemas')
+            ->assertOk();
+
+        $this->get('/marketing')
+            ->assertForbidden();
+    }
+
     public function test_administration_tables_render_a_skeleton_before_loading_records(): void
     {
         $this->seed(AccessControlSeeder::class);
@@ -112,6 +178,8 @@ class FilamentPanelAccessTest extends TestCase
             ->assertSeeText('Paneles habilitados')
             ->assertSeeText('JUNOVA · Administración')
             ->assertSeeText('JUNOVA · Cotización')
+            ->assertSeeText('JUNOVA · Marketing')
+            ->assertSeeText('JUNOVA · Sistemas')
             ->assertDontSeeText('Asignaciones a empresas');
     }
 
@@ -179,7 +247,12 @@ class FilamentPanelAccessTest extends TestCase
 
     public function test_panel_login_pages_redirect_to_the_shared_login(): void
     {
-        foreach (['/cotizacion/iniciar-sesion', '/administracion/iniciar-sesion'] as $path) {
+        foreach ([
+            '/cotizacion/iniciar-sesion',
+            '/administracion/iniciar-sesion',
+            '/marketing/iniciar-sesion',
+            '/sistemas/iniciar-sesion',
+        ] as $path) {
             $this->get($path)
                 ->assertRedirectToRoute('login');
         }

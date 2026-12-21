@@ -13,28 +13,16 @@
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-slate-950 font-sans text-slate-100 antialiased">
+<body class="min-h-screen font-sans antialiased">
     <a class="orbit-skip-link" href="#contenido">Saltar al contenido</a>
 
-    <div class="glow-cursor orbit-shell flex flex-col overflow-hidden" data-glow-cursor>
+    <div class="junova-grid-background glow-cursor orbit-shell flex flex-col overflow-hidden" data-glow-cursor>
         <canvas class="glow-cursor__canvas" data-glow-cursor-canvas aria-hidden="true"></canvas>
 
-        <header class="orbit-header">
-            <a href="{{ route('home') }}" aria-label="JUNOVA, inicio" class="orbit-brand">
-                <x-juse-mark alt="" class="orbit-brand__mark" />
-                <span class="orbit-brand__copy">
-                    <span class="orbit-brand__name">JUNOVA</span>
-                    <span class="orbit-brand__subtitle">JUSE Consultoría Integral</span>
-                </span>
-            </a>
+        <div class="glow-cursor__content">
+            <x-junova-header :user="auth()->user()" />
 
-            <div class="orbit-header__actions">
-                <a href="{{ route('home') }}" class="orbit-access-link orbit-access-link--quiet">Volver al inicio</a>
-                <x-theme-toggle />
-            </div>
-        </header>
-
-        <main id="contenido" class="orbit-registration">
+            <main id="contenido" class="orbit-registration">
             <div class="orbit-registration__intro">
                 <h1>Solicita tu acceso a JUNOVA</h1>
                 <p>
@@ -196,7 +184,8 @@
                     <a href="{{ route('login') }}">Inicia sesión</a>
                 </p>
             </div>
-        </main>
+            </main>
+        </div>
     </div>
 
 </body>

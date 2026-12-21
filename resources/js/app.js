@@ -1,8 +1,6 @@
 import { initializeGlowCursor } from './glow-cursor';
-import { initializeChromaGrid } from './chroma-grid';
 
 initializeGlowCursor();
-initializeChromaGrid();
 
 const orbitSystem = document.querySelector('[data-orbit-system]');
 const orbitTracks = orbitSystem?.querySelector('[data-orbit-tracks]');

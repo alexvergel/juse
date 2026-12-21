@@ -1,4 +1,12 @@
 .junova-portal {
+    display: grid;
+    min-height: 100svh;
+    grid-template-rows: auto 1fr;
+    background: transparent;
+    color: var(--junova-ink);
+}
+
+.junova-grid-background {
     --junova-ease: cubic-bezier(0.23, 1, 0.32, 1);
     --junova-bg: #edf4fa;
     --junova-surface: #fff;
@@ -7,15 +15,12 @@
     --junova-line: rgb(48 82 114 / 18%);
     --junova-art-surface: #fff;
     --junova-art-line: #9db0c1;
-    --junova-art-edge: #d4e0e9;
-    display: grid;
-    min-height: 100svh;
-    grid-template-rows: auto 1fr;
+    --grid-line: var(--orbit-grid-line);
     background: var(--junova-bg);
     color: var(--junova-ink);
 }
 
-html.dark .junova-portal {
+html.dark .junova-grid-background {
     --junova-bg: #071321;
     --junova-surface: #0d1d30;
     --junova-ink: #f3f8fd;
@@ -23,18 +28,14 @@ html.dark .junova-portal {
     --junova-line: rgb(158 189 216 / 22%);
     --junova-art-surface: #142a42;
     --junova-art-line: #89a7bf;
-    --junova-art-edge: rgb(158 189 216 / 20%);
 }
 
-.junova-glow-cursor {
-    background: #edf4fa;
+html:not(.dark) .junova-grid-background.orbit-shell {
+    background-color: var(--junova-bg);
+    color: var(--junova-ink);
 }
 
-html.dark .junova-glow-cursor {
-    background: #071321;
-}
-
-.junova-glow-cursor .junova-portal {
+.junova-grid-background .junova-portal {
     background: transparent;
 }
 
@@ -61,7 +62,7 @@ html.dark .junova-glow-cursor {
 
 .junova-header {
     display: flex;
-    width: min(100% - 3rem, 76rem);
+    width: min(90%, 128rem);
     min-height: 5.25rem;
     align-items: center;
     justify-content: space-between;
@@ -131,6 +132,13 @@ html.dark .junova-glow-cursor {
     align-items: center;
     justify-content: center;
     padding-inline: 1rem;
+}
+
+.junova-header__logout {
+    background: transparent;
+    color: var(--junova-muted);
+    cursor: pointer;
+    font-family: inherit;
 }
 
 .junova-header__link-compact {
@@ -207,7 +215,7 @@ html.dark .junova-workspace-card:focus-visible {
 
 .junova-main {
     display: grid;
-    width: min(100% - 3rem, 76rem);
+    width: min(90%, 128rem);
     align-content: center;
     margin-inline: auto;
     padding-block: clamp(3rem, 8vh, 6rem);
@@ -238,13 +246,9 @@ html.dark .junova-workspace-card:focus-visible {
     line-height: 1.55;
 }
 
-.junova-chroma-grid {
-    --chroma-x: -9999px;
-    --chroma-y: -9999px;
-    --chroma-power: 0;
-    --chroma-radius: 260px;
+.junova-workspace-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.15rem;
 }
 
@@ -259,27 +263,9 @@ html.dark .junova-workspace-card:focus-visible {
     background: var(--junova-surface);
     color: var(--junova-ink);
     text-decoration: none;
-    isolation: isolate;
     transition:
         border-color 180ms ease,
         background-color 180ms ease;
-}
-
-.junova-workspace-card::before {
-    position: absolute;
-    z-index: 0;
-    inset: 0;
-    border-radius: inherit;
-    background: radial-gradient(
-        circle var(--chroma-radius) at
-            calc(var(--chroma-x) - var(--chroma-offset-x, 0px))
-            calc(var(--chroma-y) - var(--chroma-offset-y, 0px)),
-        var(--chroma-accent),
-        transparent 72%
-    );
-    content: "";
-    opacity: calc(var(--chroma-power) * 0.1);
-    pointer-events: none;
 }
 
 .junova-workspace-card__visual {
@@ -298,38 +284,171 @@ html.dark .junova-workspace-card:focus-visible {
     transition: transform 180ms var(--junova-ease);
 }
 
-.junova-workspace-card__layer {
+.junova-pro .s {
+    fill: var(--junova-art-surface);
+    stroke: var(--junova-art-line);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+}
+
+.junova-pro :is(.l, .a, .w, .flow, .shot, .type) {
+    fill: none;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.junova-pro .l {
+    stroke: var(--junova-art-line);
+}
+
+.junova-pro :is(.a, .shot, .flow) {
+    stroke: var(--chroma-accent);
+}
+
+.junova-pro .w {
+    stroke: #fff;
+}
+
+.junova-pro .flow {
+    stroke-width: 2;
+    stroke-dasharray: 3 8;
+    opacity: 0.7;
+}
+
+.junova-pro .led {
+    fill: var(--chroma-accent);
+}
+
+.junova-pro :is(.side, .bar, .shot, .up) {
+    transform-box: fill-box;
+    transition: transform 450ms var(--junova-ease);
+}
+
+.junova-pro .bar {
+    transform-origin: bottom;
+    transform: scaleY(0.55);
+    transition-delay: var(--d, 0ms);
+}
+
+.junova-pro .shot {
+    transform: translate(9px, -9px);
+}
+
+.junova-pro .spin {
     transform-box: fill-box;
     transform-origin: center;
-    transition: transform 180ms var(--junova-ease);
 }
 
-.junova-art__surface {
-    fill: var(--junova-art-surface);
-    stroke: var(--junova-art-edge);
-    stroke-width: 1.5;
+@media (hover: hover) and (pointer: fine) {
+    .junova-workspace-card:hover .junova-pro :is(.bar, .shot) {
+        transform: none;
+    }
+
+    .junova-workspace-card:hover .junova-pro .side {
+        transform: translate(-5px, -5px);
+    }
+
+    .junova-workspace-card:hover .junova-pro .side.r {
+        transform: translate(5px, -5px);
+    }
+
+    .junova-workspace-card:hover .junova-pro .flow {
+        animation: j-flow 700ms linear infinite;
+    }
+
+    .junova-workspace-card:hover .junova-pro .float {
+        animation: j-float 2.4s ease-in-out infinite;
+    }
+
+    .junova-workspace-card:hover .junova-pro .up {
+        animation: j-float 1.6s ease-in-out var(--d, 0ms) infinite;
+    }
+
+    .junova-workspace-card:hover .junova-pro .type {
+        stroke-dasharray: 1;
+        animation: j-type 2.4s var(--d, 0ms) infinite both;
+    }
+
+    .junova-workspace-card:hover .junova-pro :is(.led, .cursor) {
+        animation: j-blink 900ms var(--d, 0ms) infinite;
+    }
+
+    .junova-workspace-card:hover .junova-pro .spin {
+        animation: j-spin 3s linear infinite;
+    }
 }
 
-.junova-art__line {
-    stroke: var(--junova-art-line);
-    stroke-linecap: round;
-    stroke-width: 3;
+.junova-workspace-card:is(:focus-visible, :active) .junova-pro :is(.bar, .shot) {
+    transform: none;
 }
 
-.junova-art__accent {
-    fill: var(--chroma-accent);
-    fill-opacity: 0.2;
+.junova-workspace-card:is(:focus-visible, :active) .junova-pro .side {
+    transform: translate(-5px, -5px);
 }
 
-.junova-art__accent-line,
-.junova-art__highlight {
-    stroke: var(--chroma-accent);
-    stroke-linecap: round;
-    stroke-width: 2.2;
+.junova-workspace-card:is(:focus-visible, :active) .junova-pro .side.r {
+    transform: translate(5px, -5px);
 }
 
-.junova-art__accent--soft {
-    fill-opacity: 0.1;
+.junova-workspace-card:is(:focus-visible, :active) .junova-pro .flow {
+    animation: j-flow 700ms linear infinite;
+}
+
+.junova-workspace-card:is(:focus-visible, :active) .junova-pro .float {
+    animation: j-float 2.4s ease-in-out infinite;
+}
+
+.junova-workspace-card:is(:focus-visible, :active) .junova-pro .up {
+    animation: j-float 1.6s ease-in-out var(--d, 0ms) infinite;
+}
+
+.junova-workspace-card:is(:focus-visible, :active) .junova-pro .type {
+    stroke-dasharray: 1;
+    animation: j-type 2.4s var(--d, 0ms) infinite both;
+}
+
+.junova-workspace-card:is(:focus-visible, :active) .junova-pro :is(.led, .cursor) {
+    animation: j-blink 900ms var(--d, 0ms) infinite;
+}
+
+.junova-workspace-card:is(:focus-visible, :active) .junova-pro .spin {
+    animation: j-spin 3s linear infinite;
+}
+
+@keyframes j-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes j-flow {
+    to {
+        stroke-dashoffset: -11px;
+    }
+}
+
+@keyframes j-float {
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+@keyframes j-type {
+    0% {
+        stroke-dashoffset: 1;
+    }
+
+    30%,
+    100% {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes j-blink {
+    50% {
+        opacity: 0.2;
+    }
 }
 
 .junova-workspace-card__content {
@@ -462,18 +581,6 @@ html.dark .junova-loading-panel__spinner {
         border-color: color-mix(in srgb, var(--chroma-accent) 60%, var(--junova-line));
     }
 
-    .junova-workspace-card:hover .junova-workspace-card__layer--back {
-        transform: translate(-8px, -4px) rotate(-2deg);
-    }
-
-    .junova-workspace-card:hover .junova-workspace-card__layer--middle {
-        transform: translateY(-3px);
-    }
-
-    .junova-workspace-card:hover .junova-workspace-card__layer--front {
-        transform: translate(8px, 4px) rotate(2deg);
-    }
-
     .junova-workspace-card:hover .junova-workspace-card__arrow {
         border-color: color-mix(in srgb, var(--chroma-accent) 50%, var(--junova-line));
         color: var(--chroma-accent);
@@ -482,11 +589,6 @@ html.dark .junova-loading-panel__spinner {
     .junova-workspace-card:hover .junova-workspace-card__arrow svg {
         transform: translateX(2px);
     }
-}
-
-.junova-workspace-card:focus-visible::before {
-    background: radial-gradient(circle 240px at 50% 50%, var(--chroma-accent), transparent 72%);
-    opacity: 0.1;
 }
 
 @media (max-width: 640px) {
@@ -542,8 +644,7 @@ html.dark .junova-loading-panel__spinner {
         margin-bottom: 1.5rem;
     }
 
-    .junova-chroma-grid {
-        grid-template-columns: minmax(0, 1fr);
+    .junova-workspace-grid {
         gap: 0.9rem;
     }
 
@@ -553,6 +654,10 @@ html.dark .junova-loading-panel__spinner {
 
     .junova-workspace-card__content {
         padding: 0.95rem 1.1rem 1rem;
+    }
+
+    .junova-footer {
+        width: min(100% - 2rem, 38rem);
     }
 }
 
@@ -573,6 +678,10 @@ html.dark .junova-loading-panel__spinner {
     .junova-main {
         width: min(100% - 1.5rem, 38rem);
     }
+
+    .junova-footer {
+        width: min(100% - 1.5rem, 38rem);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -581,26 +690,79 @@ html.dark .junova-loading-panel__spinner {
     .junova-theme-toggle,
     .junova-workspace-card,
     .junova-workspace-card__art,
-    .junova-workspace-card__layer,
     .junova-workspace-card__arrow,
     .junova-workspace-card__arrow svg {
         transition: none;
     }
 
-    .junova-workspace-card__art {
-        transform: none !important;
-    }
-
-    .junova-workspace-card__layer {
-        transform: none;
-    }
-
-    .junova-workspace-card:hover .junova-workspace-card__layer {
-        transform: none;
-    }
-
     .junova-loading-panel__spinner {
         animation: none;
         border-color: #008eb1;
+    }
+}
+
+/* Cuadrícula tipo cuaderno en el Inicio */
+.junova-grid-background,
+html.dark .junova-grid-background,
+html:not(.dark) .junova-grid-background.orbit-shell {
+    background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 50px 50px;
+}
+
+.junova-main { padding-block: clamp(2rem, 5vh, 4rem); }
+.junova-workspace-card { grid-template-rows: auto auto 1fr; }
+.junova-workspace-card--simple { grid-template-rows: minmax(11rem, 1fr) auto; }
+.junova-workspace-card__visual { min-height: 11rem; }
+.junova-workspace-card__art { max-width: 22rem; }
+.junova-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: min(90%, 128rem);
+    margin-inline: auto;
+    border-top: 1px solid var(--junova-line);
+    padding-block: 1.25rem;
+    color: var(--junova-muted);
+    font-size: 0.78rem;
+}
+
+@media (min-width: 48rem) {
+    .junova-workspace-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 80rem) {
+    .junova-workspace-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .junova-workspace-card__content {
+        padding-inline: 1rem;
+    }
+
+    .junova-workspace-card__title {
+        font-size: clamp(1rem, 1.05vw, 1.2rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .junova-pro *,
+    .junova-pro *::before,
+    .junova-pro *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .junova-pro :is(.bar, .shot) {
+        transform: none;
+    }
+
+    .junova-pro .type {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 0;
     }
 }
