@@ -63,11 +63,17 @@ class PageHeaderMetadata
     private static function resolveSubheading(string $pageClass, ?string $resourceClass): ?string
     {
         return match ($pageClass) {
+            \App\Filament\Marketing\Pages\MarketingDashboard::class => 'Organiza campañas, revisa oportunidades y programa el próximo contacto.',
+            \App\Filament\Sistemas\Pages\SystemsDashboard::class => 'Atiende incidencias y controla los equipos y servicios de cada empresa.',
             AdministrationDashboard::class => 'Resumen del sistema: indicadores actuales de JUNOVA.',
             Dashboard::class => 'Consulta la actividad reciente y accede a clientes, productos y cotizaciones de tus empresas.',
-            GlobalQuotationSettings::class => 'Configura los valores de cotización y consulta las últimas operaciones auditadas.',
+            GlobalQuotationSettings::class => 'Administra la cotización, la API de Perú, las copias de seguridad y la actividad del sistema.',
+            SystemReports::class => 'Filtra los registros del sistema y descarga reportes en Excel o PDF.',
             CommercialReports::class => 'Analiza valorizaciones y cotizaciones para dar seguimiento a la actividad comercial.',
-            AssignCompanyProducts::class => 'Elige la empresa, el rubro y la cantidad. JUNOVA reparte la selección al azar entre las familias del catálogo para que puedas revisarla antes de asignarla.',
+            AssignCompanyProducts::class => 'Genera una selección aleatoria equilibrada por familia y revísala antes de asignar.',
+            \App\Filament\Resources\AreaCompanyAssignments\Pages\AssignAreaCompanies::class,
+            \App\Filament\Resources\CompanyClients\Pages\AssignCompanyClients::class,
+            \App\Filament\Resources\Employees\Pages\CreateEmployee::class => null,
             ListCompanyProducts::class => null,
             ViewCompany::class => 'Ficha de empresa: datos tributarios, contactos y operación.',
             default => self::resolveResourceSubheading($pageClass, $resourceClass),

@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Filament\Resources\Employees\EmployeeResource;
 use App\Models\Area;
+use App\Models\Company;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\PanelCatalog;
@@ -10,10 +12,15 @@ use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -26,68 +33,68 @@ class UsersTable
 {
     public static function configure(Table $table, bool $employeeContext = false): Table
     {
-        $columns = [
-            TextColumn::make('first_names')
-                ->label('Nombres completos')
-                ->searchable(),
-            TextColumn::make('paternal_surname')
-                ->label('Apellido paterno')
-                ->searchable(),
-            TextColumn::make('maternal_surname')
-                ->label('Apellido materno')
-                ->searchable(),
-            TextColumn::make('username')
-                ->label('Usuario')
-                ->searchable(),
-            TextColumn::make('is_approved')
-                ->label('Acceso')
-                ->formatStateUsing(fn (bool $state): string => $state ? 'Activo' : 'Pendiente de activación')
-                ->badge()
-                ->color(fn (bool $state): string => $state ? 'success' : 'warning'),
-            TextColumn::make('email')
-                ->label('Correo')
-                ->searchable(),
-            TextColumn::make('roles.display_name')
-                ->label($employeeContext ? 'Roles asignados' : 'Roles generales')
-                ->badge(),
-            TextColumn::make('created_at')
-                ->dateTime()
-                ->sortable()
-                ->toggleable(isToggledHiddenByDefault: true),
-            TextColumn::make('updated_at')
-                ->dateTime()
-                ->sortable()
-                ->toggleable(isToggledHiddenByDefault: true),
-        ];
+        $columns = $employeeContext
+            ? self::employeeCardColumns()
+            : [
+                TextColumn::make('first_names')
+                    ->label('Nombres completos')
+                    ->searchable(),
+                TextColumn::make('paternal_surname')
+                    ->label('Apellido paterno')
+                    ->searchable(),
+                TextColumn::make('maternal_surname')
+                    ->label('Apellido materno')
+                    ->searchable(),
+                TextColumn::make('username')
+                    ->label('Usuario')
+                    ->searchable(),
+                TextColumn::make('is_approved')
+                    ->label('Acceso')
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'Activo' : 'Pendiente de activación')
+                    ->badge()
+                    ->color(fn (bool $state, User $record): string => $record->suspended_at ? 'danger' : ($state ? 'success' : 'warning')),
+                TextColumn::make('email')
+                    ->label('Correo')
+                    ->searchable(),
+                TextColumn::make('roles.display_name')
+                    ->label('Roles generales')
+                    ->badge(),
+                TextColumn::make('created_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('updated_at')
+                    ->dateTime()
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+            ];
+
+        $recordActions = [];
 
         if ($employeeContext) {
-            $columns[] = TextColumn::make('roles.area.nombre')
-                ->label('Área')
-                ->listWithLineBreaks()
-                ->placeholder('Sin área asignada');
-
-            $columns[] = TextColumn::make('roles.area.companies')
-                ->label('Empresas del área')
-                ->state(fn (User $record): array => $record->roles
-                    ->flatMap(fn (Role $role): array => $role->area?->companies
-                        ->pluck('legal_name')
-                        ->all() ?? [])
-                    ->unique()
-                    ->values()
-                    ->all())
-                ->listWithLineBreaks()
-                ->placeholder('Sin empresas asignadas');
+            $recordActions[] = ViewAction::make()
+                ->label('Ver empleado')
+                ->url(fn (User $record): string => EmployeeResource::getUrl('view', ['record' => $record]));
         }
 
-        $recordActions = [EditAction::make()];
+        $recordActions[] = EditAction::make();
 
         if ($employeeContext) {
             $recordActions[] = self::activationAction();
+            $recordActions[] = Action::make('toggleSuspension')
+                ->label(fn (User $record) => $record->suspended_at ? 'Reactivar' : 'Suspender')
+                ->authorize('update')->requiresConfirmation()
+                ->visible(fn (User $record) => $record->is_approved && $record->id !== auth()->id())
+                ->action(function (User $record) {
+                    abort_unless($record->is_approved && $record->id !== auth()->id() && ! $record->hasAnyRole(User::ADMINISTRATOR_ROLES), 403);
+                    $record->forceFill(['suspended_at' => $record->suspended_at ? null : now()])->save();
+                    activity('accesos')->performedOn($record)->causedBy(auth()->user())->log($record->suspended_at ? 'Acceso suspendido' : 'Acceso reactivado');
+                });
         }
 
         $recordActions[] = self::deleteAction($employeeContext);
 
-        return $table
+        $table = $table
             ->columns($columns)
             ->defaultSort('is_approved')
             ->filters($employeeContext ? [
@@ -96,9 +103,144 @@ class UsersTable
                     ->options([
                         1 => 'Activo',
                         0 => 'Pendiente de activación',
-                    ]),
+                        'suspended' => 'Suspendido',
+                    ])
+                    ->query(fn (Builder $query, array $data) => match ((string) ($data['value'] ?? '')) {
+                        'suspended' => $query->whereNotNull('suspended_at'),
+                        '1' => $query->where('is_approved', true)->whereNull('suspended_at'),
+                        '0' => $query->where('is_approved', false),
+                        default => $query,
+                    }),
+                SelectFilter::make('company')->label('Empresa')->searchable()
+                    ->options(fn () => Company::orderBy('legal_name')->pluck('legal_name', 'id'))
+                    ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null,
+                        fn ($q, $id) => $q->whereHas('roles.area.companies', fn ($c) => $c->whereKey($id)))),
+                SelectFilter::make('area')
+                    ->label('Área')
+                    ->options(fn (): array => Area::query()
+                        ->orderBy('nombre')
+                        ->pluck('nombre', 'id')
+                        ->all())
+                    ->modifyQueryUsing(function (Builder $query, array $state): void {
+                        $areaId = $state['value'] ?? null;
+
+                        if (filled($areaId)) {
+                            $query->whereHas(
+                                'roles.area',
+                                fn (Builder $areas): Builder => $areas->whereKey($areaId),
+                            );
+                        }
+                    }),
+                SelectFilter::make('role')
+                    ->label('Rol')
+                    ->options(fn (): array => Role::query()
+                        ->where('guard_name', 'web')
+                        ->orderBy('name')
+                        ->get()
+                        ->mapWithKeys(fn (Role $role): array => [
+                            $role->getKey() => $role->display_name,
+                        ])
+                        ->all())
+                    ->modifyQueryUsing(function (Builder $query, array $state): void {
+                        $roleId = $state['value'] ?? null;
+
+                        if (filled($roleId)) {
+                            $query->whereHas(
+                                'roles',
+                                fn (Builder $roles): Builder => $roles->whereKey($roleId),
+                            );
+                        }
+                    }),
             ] : [])
             ->recordActions($recordActions);
+
+        if ($employeeContext) {
+            $table
+                ->contentGrid([
+                    'md' => 2,
+                    'xl' => 3,
+                    '2xl' => 4,
+                ])
+                ->recordClasses('employee-card')
+                ->emptyStateHeading('No hay empleados registrados')
+                ->emptyStateDescription('Registra un empleado o ajusta los filtros para mostrar otros resultados.');
+        }
+
+        return $table;
+    }
+
+    /**
+     * @return array<int, Stack>
+     */
+    private static function employeeCardColumns(): array
+    {
+        return [
+            Stack::make([
+                Stack::make([
+                    TextColumn::make('name')
+                        ->label('Empleado')
+                        ->state(fn (User $record): string => $record->name)
+                        ->searchable([
+                            'first_names',
+                            'paternal_surname',
+                            'maternal_surname',
+                        ])
+                        ->weight(FontWeight::SemiBold)
+                        ->wrap()
+                        ->extraAttributes(['class' => 'employee-card__name']),
+                    Split::make([
+                        TextColumn::make('username')
+                            ->label('Usuario')
+                            ->icon(Heroicon::OutlinedUser)
+                            ->searchable()
+                            ->grow(false)
+                            ->extraAttributes(['class' => 'employee-card__username']),
+                        TextColumn::make('is_approved')
+                            ->label('Acceso')
+                            ->formatStateUsing(fn (bool $state, User $record): string => $record->suspended_at ? 'Suspendido' : ($state ? 'Activo' : 'Pendiente'))
+                            ->badge()
+                            ->color(fn (bool $state, User $record): string => $record->suspended_at ? 'danger' : ($state ? 'success' : 'warning'))
+                            ->grow(false),
+                    ])
+                        ->extraAttributes(['class' => 'employee-card__identity']),
+                    Stack::make([
+                        TextColumn::make('email')
+                            ->label('Correo')
+                            ->icon(Heroicon::OutlinedEnvelope)
+                            ->searchable()
+                            ->wrap()
+                            ->extraAttributes(['class' => 'employee-card__email']),
+                        TextColumn::make('roles.display_name')
+                            ->label('Roles')
+                            ->badge()
+                            ->placeholder('Sin rol asignado')
+                            ->extraAttributes(['class' => 'employee-card__roles']),
+                        TextColumn::make('roles.area.nombre')
+                            ->label('Área')
+                            ->listWithLineBreaks()
+                            ->placeholder('Sin área asignada')
+                            ->extraAttributes(['class' => 'employee-card__area']),
+                        TextColumn::make('roles.area.companies')
+                            ->label('Empresas del área')
+                            ->state(fn (User $record): array => $record->roles
+                                ->flatMap(fn (Role $role): array => $role->area?->companies
+                                    ->pluck('legal_name')
+                                    ->all() ?? [])
+                                ->unique()
+                                ->values()
+                                ->all())
+                            ->listWithLineBreaks()
+                            ->placeholder('Sin empresas asignadas')
+                            ->extraAttributes(['class' => 'employee-card__companies']),
+                    ])
+                        ->space(1)
+                        ->extraAttributes(['class' => 'employee-card__details']),
+                ])
+                    ->space(1)
+                    ->extraAttributes(['class' => 'employee-card__content']),
+            ])
+                ->extraAttributes(['class' => 'employee-card__layout']),
+        ];
     }
 
     private static function activationAction(): Action
@@ -184,6 +326,7 @@ class UsersTable
                     }
 
                     $user->syncRoles($role);
+                    activity('accesos')->performedOn($user)->causedBy(auth()->user())->log('Rol asignado · '.$role->display_name);
                     $user->is_approved = true;
                     $user->save();
                 });

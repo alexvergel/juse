@@ -2,13 +2,16 @@
 
 namespace App\Filament\Resources\Quotations\Tables;
 
+use App\Filament\Resources\CommercialFilters;
 use App\Models\Quotation;
 use Filament\Actions\ViewAction;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class QuotationsTable
 {
@@ -38,6 +41,17 @@ class QuotationsTable
                     ->color('gray')
                     ->wrap()
                     ->searchable(),
+                TextColumn::make('status')
+                    ->label('Estado')->badge()
+                    ->state(fn (Quotation $record) => $record->commercialStatus())
+                    ->formatStateUsing(fn (string $state) => Quotation::STATES[$state])
+                    ->color(fn (string $state) => match ($state) {
+                        'approved' => 'success',
+                        'expired', 'rejected' => 'danger',
+                        'sent', 'negotiating' => 'info',
+                        default => 'gray',
+                    }),
+                TextColumn::make('expires_on')->label('Vence')->date('d/m/Y')->placeholder('—')->sortable(),
                 TextColumn::make('currency')
                     ->label('Moneda')
                     ->badge()
@@ -55,7 +69,13 @@ class QuotationsTable
                     }),
             ])
             ->stackedOnMobile()
-            ->filters([])
+            ->filters([
+                ...CommercialFilters::make(Quotation::class, 'issued_at'),
+                SelectFilter::make('status')->label('Estado')->options(Quotation::STATES)
+                    ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null)
+                        ? $query->withStatus($data['value']) : $query),
+                SelectFilter::make('currency')->label('Moneda')->options(['PEN' => 'Soles (PEN)', 'USD' => 'Dólares (USD)']),
+            ])
             ->recordActions([
                 ViewAction::make()
                     ->label('Abrir'),

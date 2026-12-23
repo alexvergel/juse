@@ -1,6 +1,8 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 @import '../../orbit.css';
 @import '../../inventory-ui.css';
+@import '../../junova-home.css';
+@import '../../admin-workspace.css';
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
@@ -116,7 +118,9 @@
 }
 
 .fi-sidebar-group-btn {
-    display: none;
+    display: flex;
+    min-height: 2rem;
+    padding-inline: .7rem;
 }
 
 .fi-sidebar-group-label {
@@ -345,6 +349,12 @@
     color: var(--panel-subheading);
 }
 
+@media (min-width: 64rem) {
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-productos.fi-resource-list-records-page > .fi-page-header-main-ctn {
+        padding-block-start: 0.5rem;
+    }
+}
+
 .fi-main {
     background: transparent;
 }
@@ -528,6 +538,103 @@
 }
 
 .fi-body.fi-panel-administracion .company-card .fi-ta-actions {
+    flex-wrap: wrap;
+    border-top: 1px solid var(--panel-surface-border);
+    padding: 0.5rem 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .fi-ta-content-grid .employee-card {
+    overflow: hidden;
+    align-items: stretch;
+    border: 1px solid var(--panel-surface-border);
+    border-radius: 1rem;
+    background: var(--panel-surface);
+    box-shadow: var(--panel-surface-shadow);
+    transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
+}
+
+.fi-body.fi-panel-administracion .employee-card .fi-ta-record-content-ctn {
+    gap: 0;
+    padding-block: 0;
+}
+
+.fi-body.fi-panel-administracion .employee-card .fi-ta-record-content {
+    height: 100%;
+    padding-inline: 0 !important;
+}
+
+.fi-body.fi-panel-administracion .employee-card__layout,
+.fi-body.fi-panel-administracion .employee-card__content,
+.fi-body.fi-panel-administracion .employee-card__details {
+    width: 100%;
+    min-width: 0;
+    align-items: stretch;
+}
+
+.fi-body.fi-panel-administracion .employee-card__layout {
+    gap: 0 !important;
+}
+
+.fi-body.fi-panel-administracion .employee-card__content {
+    flex: 1 1 0;
+    gap: 0.75rem;
+    padding: 1.125rem 1.25rem 1rem;
+}
+
+.fi-body.fi-panel-administracion .employee-card__identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .employee-card__identity > .fi-grid-col {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .employee-card__name,
+.fi-body.fi-panel-administracion .employee-card__email,
+.fi-body.fi-panel-administracion .employee-card__roles,
+.fi-body.fi-panel-administracion .employee-card__area,
+.fi-body.fi-panel-administracion .employee-card__companies {
+    width: 100%;
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .employee-card__name .fi-ta-text-item {
+    display: block;
+    color: var(--panel-heading);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.fi-body.fi-panel-administracion .employee-card__username .fi-ta-text-item,
+.fi-body.fi-panel-administracion .employee-card__email .fi-ta-text-item,
+.fi-body.fi-panel-administracion .employee-card__roles .fi-ta-text-item,
+.fi-body.fi-panel-administracion .employee-card__area .fi-ta-text-item,
+.fi-body.fi-panel-administracion .employee-card__companies .fi-ta-text-item {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    color: var(--panel-subheading);
+    white-space: normal;
+}
+
+.fi-body.fi-panel-administracion .employee-card__email .fi-ta-text-item,
+.fi-body.fi-panel-administracion .employee-card__companies .fi-ta-text-item {
+    overflow-wrap: anywhere;
+}
+
+.fi-body.fi-panel-administracion .employee-card__username .fi-icon,
+.fi-body.fi-panel-administracion .employee-card__email .fi-icon {
+    flex: 0 0 auto;
+    margin-inline-end: 0.5rem;
+    color: var(--panel-subheading);
+}
+
+.fi-body.fi-panel-administracion .employee-card .fi-ta-actions {
     flex-wrap: wrap;
     border-top: 1px solid var(--panel-surface-border);
     padding: 0.5rem 0.75rem;
@@ -2318,26 +2425,6 @@ html:not(.dark) .fi-simple-main .fi-input::placeholder {
 .fi-body.fi-panel-administracion .fi-section,
 .fi-body.fi-panel-administracion .fi-ta-ctn {
     box-shadow: var(--administration-surface-shadow);
-}
-
-[data-filament-navigation-skeleton] .animate-pulse {
-    background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 58%) 50%, transparent 80%);
-    background-size: 200% 100%;
-    animation: panel-skeleton-shimmer 1.2s ease-in-out infinite;
-}
-
-.dark [data-filament-navigation-skeleton] .animate-pulse {
-    background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 14%) 50%, transparent 80%);
-}
-
-@keyframes panel-skeleton-shimmer {
-    from {
-        background-position: 100% 0;
-    }
-
-    to {
-        background-position: -100% 0;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {

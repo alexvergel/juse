@@ -1,125 +1,71 @@
 ﻿<x-filament-panels::page>
-    @if ($companies->isEmpty())
-        <section class="fi-section rounded-xl border px-5 py-10 text-center">
-            <x-filament::icon
-                icon="heroicon-o-building-office"
-                class="mx-auto size-8 text-slate-400 dark:text-slate-500"
-            />
-            <p class="mt-3 text-sm font-semibold text-slate-900 dark:text-white">
-                No hay empresas con productos asignados
-            </p>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Asigna productos a una empresa para comenzar.
-            </p>
-        </section>
-    @else
-        <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-            @foreach ($companies as $company)
-                @php
-                    $assignedProducts = $company->catalogProducts;
-                    $activeCount = $assignedProducts->where('is_active', true)->count();
-                @endphp
-
-                <section class="fi-section min-w-0 rounded-xl border">
-                    <header class="flex items-center justify-between gap-4 border-b px-5 py-4 dark:border-white/10">
-                        <div class="min-w-0">
-                            <h2 class="truncate text-base font-semibold text-slate-950 dark:text-white">
-                                {{ $company->legal_name }}
-                            </h2>
-                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                                {{ $assignedProducts->count() }}
-                                {{ \Illuminate\Support\Str::plural('producto asignado', $assignedProducts->count()) }}
-                                · {{ $activeCount }} activos
-                            </p>
-                        </div>
-                    </header>
-
-                    <div class="overflow-x-auto">
-                        <table class="fi-ta w-full min-w-[680px] text-left">
-                            <caption class="sr-only">
-                                Productos asignados a {{ $company->legal_name }}.
-                            </caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="fi-ta-header-cell">Rubro</th>
-                                    <th scope="col" class="fi-ta-header-cell">Código</th>
-                                    <th scope="col" class="fi-ta-header-cell">Descripción</th>
-                                    <th scope="col" class="fi-ta-header-cell text-right">Precio</th>
-                                    <th scope="col" class="fi-ta-header-cell text-center">Estado</th>
-                                    <th scope="col" class="fi-ta-header-cell text-right">Acciones</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 dark:divide-white/5">
-                                @foreach ($assignedProducts as $record)
-                                    @php
-                                        $masterProduct = $record->masterProduct;
-                                        $amountPrefix = $record->currency === 'USD' ? '$' : 'S/';
-                                    @endphp
-                                    <tr class="fi-ta-row transition-colors hover:bg-slate-50/50 dark:hover:bg-white/5">
-                                        <td class="fi-ta-cell px-3 py-3 text-slate-700 dark:text-slate-200">
-                                            {{ \App\Models\MasterProduct::RUBROS[$masterProduct->rubro] ?? $masterProduct->rubro }}
-                                        </td>
-                                        <td class="fi-ta-cell px-3 py-3">
-                                            <span class="font-medium text-slate-950 dark:text-white">
-                                                {{ $masterProduct->code }}
-                                            </span>
-                                            @if (filled($record->company_code))
-                                                <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
-                                                    Empresa: {{ $record->company_code }}
-                                                </span>
-                                            @endif
-                                        </td>
-                                        <td class="fi-ta-cell max-w-[280px] px-3 py-3 text-slate-700 dark:text-slate-200">
-                                            <span class="block truncate" title="{{ $masterProduct->description }}">
-                                                {{ $masterProduct->description }}
-                                            </span>
-                                            <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
-                                                {{ $masterProduct->type === 'spare_part' ? 'Repuesto' : 'Producto' }}
-                                                · {{ filled($masterProduct->product_category) ? $masterProduct->product_category : 'Sin clasificar' }}
-                                            </span>
-                                        </td>
-                                        <td class="fi-ta-cell px-3 py-3 text-right tabular-nums text-slate-700 dark:text-slate-200">
-                                            {{ $amountPrefix }}
-                                            {{ number_format((float) $record->price, 2, '.', ',') }}
-                                            <span class="block text-xs text-slate-500 dark:text-slate-400">
-                                                {{ $record->currency }}
-                                            </span>
-                                        </td>
-                                        <td class="fi-ta-cell px-3 py-3 text-center">
-                                            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold
-                                                {{ $record->is_active
-                                                    ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300'
-                                                    : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300' }}">
-                                                <span class="size-1.5 rounded-full bg-current"></span>
-                                                {{ $record->is_active ? 'Activo' : 'Inactivo' }}
-                                            </span>
-                                        </td>
-                                        <td class="fi-ta-cell px-3 py-3 text-right">
-                                            @can('update', $record)
-                                                <a
-                                                    href="{{ \App\Filament\Resources\CompanyProducts\CompanyProductResource::getUrl('edit', ['record' => $record->getKey()]) }}"
-                                                    class="fi-link text-sm font-semibold text-cyan-700 dark:text-cyan-400 hover:underline"
-                                                >
-                                                    Editar
-                                                </a>
-                                            @endcan
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+    <div class="space-y-6">
+        @if ($companies->isEmpty())
+            <x-filament::section>
+                <div class="flex items-start gap-4">
+                    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-400/10 dark:text-primary-300" aria-hidden="true">
+                        <x-filament::icon icon="heroicon-o-building-office" class="size-5" />
+                    </span>
+                    <div>
+                        <h3 class="text-base font-semibold text-gray-950 dark:text-white">No hay empresas con productos asignados</h3>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Las empresas aparecerán aquí cuando tengan productos asignados.</p>
                     </div>
-                </section>
-            @endforeach
-        </div>
+                </div>
+            </x-filament::section>
+        @else
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                @foreach ($companies as $company)
+                    <article class="h-full">
+                        <x-filament::section class="h-full">
+                            <div class="flex items-start gap-3">
+                                <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-400/10 dark:text-primary-300" aria-hidden="true">
+                                    <x-filament::icon icon="heroicon-o-building-office" class="size-5" />
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Empresa</p>
+                                    <h3 class="mt-1 break-words text-base font-semibold text-gray-950 dark:text-white">{{ $company->legal_name }}</h3>
+                                </div>
+                            </div>
 
-        <div class="mt-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-            <p class="text-xs text-slate-500 dark:text-slate-400">
-                Mostrando {{ $companies->firstItem() }} a {{ $companies->lastItem() }}
-                de {{ $companies->total() }} empresas
-            </p>
+                            <dl class="mt-5 grid grid-cols-2 gap-3">
+                                <div class="rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-white/10 dark:bg-white/[.03]">
+                                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">Productos asignados</dt>
+                                    <dd class="mt-1 text-lg font-semibold tabular-nums text-gray-950 dark:text-white">
+                                        {{ number_format($company->catalog_products_count, 0, ',', '.') }}
+                                    </dd>
+                                </div>
+                                <div class="rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-white/10 dark:bg-white/[.03]">
+                                    <dt class="text-xs font-medium text-gray-500 dark:text-gray-400">Disponibles</dt>
+                                    <dd class="mt-1 text-lg font-semibold tabular-nums text-gray-950 dark:text-white">
+                                        {{ number_format($company->active_catalog_products_count, 0, ',', '.') }}
+                                    </dd>
+                                </div>
+                            </dl>
 
-            {{ $companies->links() }}
-        </div>
-    @endif
+                            <div class="mt-5 border-t border-gray-200 pt-4 dark:border-white/10">
+                                <a
+                                    href="{{ \App\Filament\Resources\CompanyProducts\CompanyProductResource::getUrl('company-products', ['company' => $company->getKey()]) }}"
+                                    wire:navigate
+                                    aria-label="Ver productos de {{ $company->legal_name }}"
+                                    class="fi-link inline-flex items-center gap-2 text-sm font-semibold"
+                                >
+                                    <span>Ver productos</span>
+                                    <x-filament::icon icon="heroicon-m-arrow-right" class="size-4" aria-hidden="true" />
+                                </a>
+                            </div>
+                        </x-filament::section>
+                    </article>
+                @endforeach
+            </div>
+
+            <div class="flex flex-col gap-3 border-t border-gray-200 pt-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                    Mostrando {{ $companies->firstItem() }}–{{ $companies->lastItem() }}
+                    de {{ number_format($companies->total(), 0, ',', '.') }} empresas
+                </p>
+
+                {{ $companies->links('filament.components.navigation-pagination') }}
+            </div>
+        @endif
+    </div>
 </x-filament-panels::page>

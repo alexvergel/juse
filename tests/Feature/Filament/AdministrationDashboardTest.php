@@ -44,17 +44,8 @@ class AdministrationDashboardTest extends TestCase
             ->assertSeeText('Valorizaciones del mes')
             ->assertSeeText('Cotizaciones del mes')
             ->assertSeeTextInOrder([
-                'Dashboard',
-                'Empresas',
-                'Clientes',
-                'Productos',
-                'Asignación productos',
-                'Asignación empresas',
-                'Asignación clientes',
-                'Empleados',
-                'Áreas',
-                'Roles',
-                'Administradores',
+                'Resumen', 'Reportes', 'Empresas', 'Áreas', 'Empleados', 'Clientes', 'Productos',
+                'Asignación empresas', 'Asignación clientes', 'Asignación productos', 'Aprobaciones', 'Roles', 'Administradores',
             ])
             ->assertSee('fi-sidebar-orbit-actions', false)
             ->assertSee('href="'.route('filament.administracion.pages.configuracion').'"', false)
@@ -91,13 +82,12 @@ class AdministrationDashboardTest extends TestCase
 
         $this->get('/administracion')
             ->assertOk()
-            ->assertDontSeeText('Cambios recientes');
+            ->assertDontSeeText('Producto para cambios recientes');
 
         $this->get('/administracion/configuracion')
             ->assertOk()
-            ->assertSeeText('Cambios recientes')
-            ->assertSeeText('creó un producto o repuesto')
-            ->assertSeeText('por '.$admin->name);
+            ->assertSeeText('Auditoría')
+            ->assertSeeTextInOrder([$admin->name, 'Creación', 'Producto maestro']);
     }
 
     public function test_catalog_manager_only_sees_metrics_for_accessible_modules(): void

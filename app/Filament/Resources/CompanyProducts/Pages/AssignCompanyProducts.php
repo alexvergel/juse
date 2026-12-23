@@ -20,7 +20,7 @@ class AssignCompanyProducts extends Page
 {
     protected static string $resource = CompanyProductResource::class;
 
-    protected static ?string $title = 'Central de distribución y asignación';
+    protected static ?string $title = 'Asignación de productos';
 
     protected static ?string $breadcrumb = 'Asignar productos';
 
@@ -54,16 +54,19 @@ class AssignCompanyProducts extends Page
 
         $company = $this->manageableCompanies()->first();
         $this->companyId = $company instanceof Company ? (string) $company->getKey() : null;
+        $this->adjustQuantityToAvailability();
     }
 
     public function updatedCompanyId(mixed $value): void
     {
         $this->clearPreview();
+        $this->adjustQuantityToAvailability();
     }
 
     public function updatedRubro(mixed $value): void
     {
         $this->clearPreview();
+        $this->adjustQuantityToAvailability();
     }
 
     public function updatedQuantity(mixed $value): void
@@ -111,6 +114,7 @@ class AssignCompanyProducts extends Page
         );
 
         $this->clearPreview();
+        $this->adjustQuantityToAvailability();
 
         Notification::make()
             ->title('Asignación completada')
@@ -142,7 +146,7 @@ class AssignCompanyProducts extends Page
             ? $company->catalogProducts()->count()
             : 0;
         $assignedProductsUrl = $company instanceof Company && $canViewAssignments
-            ? CompanyProductResource::getUrl('index', ['empresa' => $company->getKey()])
+            ? CompanyProductResource::getUrl('company-products', ['company' => $company->getKey()])
             : null;
         $availableCounts = $company instanceof Company
             ? $assignmentService->availableCountsByRubro($company)
@@ -244,5 +248,29 @@ class AssignCompanyProducts extends Page
         $this->previewProductIds = [];
         $this->previewPage = 1;
         $this->resetValidation();
+    }
+
+    private function adjustQuantityToAvailability(): void
+    {
+        if (! is_numeric($this->companyId)) {
+            return;
+        }
+
+        $company = $this->manageableCompanies()->whereKey((int) $this->companyId)->first();
+
+        if (! $company instanceof Company) {
+            return;
+        }
+
+        $availableCount = app(CompanyProductAssignmentService::class)
+            ->availableCountsByRubro($company)[$this->rubro] ?? 0;
+
+        if ($availableCount === 0) {
+            $this->quantity = '0';
+        } elseif ((int) $this->quantity <= 0) {
+            $this->quantity = (string) min(800, $availableCount);
+        } elseif ((int) $this->quantity > $availableCount) {
+            $this->quantity = (string) $availableCount;
+        }
     }
 }

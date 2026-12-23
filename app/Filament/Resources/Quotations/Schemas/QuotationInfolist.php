@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Quotations\Schemas;
 
+use App\Filament\Resources\Quotations\QuotationResource;
+use App\Models\Quotation;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
@@ -19,6 +21,24 @@ class QuotationInfolist
     {
         return $schema
             ->components([
+                Section::make('Versiones y seguimiento')->collapsed()->columnSpanFull()
+                    ->schema([
+                        RepeatableEntry::make('versions')->hiddenLabel()
+                            ->state(fn (Quotation $record) => $record->series()->get())
+                            ->schema([
+                                TextEntry::make('quotation_number')->label('Cotización')
+                                    ->url(fn (Quotation $record) => QuotationResource::getUrl('view', ['record' => $record])),
+                                TextEntry::make('version')->label('Versión'),
+                                TextEntry::make('status')->label('Estado')->state(fn (Quotation $record) => Quotation::STATES[$record->commercialStatus()]),
+                            ])->columns(3),
+                        RepeatableEntry::make('events')->label('Movimientos de esta versión')
+                            ->schema([
+                                TextEntry::make('created_at')->label('Fecha')->dateTime('d/m/Y H:i'),
+                                TextEntry::make('user.name')->label('Responsable'),
+                                TextEntry::make('status')->label('Estado')->formatStateUsing(fn ($state) => Quotation::STATES[$state]),
+                                TextEntry::make('note')->label('Nota')->placeholder('—'),
+                            ])->columns(4),
+                    ]),
                 Section::make()
                     ->extraAttributes(['class' => 'cz-doc-head'])
                     ->columnSpanFull()
@@ -31,6 +51,10 @@ class QuotationInfolist
                             TextEntry::make('issued_at')
                                 ->label('Fecha de emisión')
                                 ->dateTime('d/m/Y H:i'),
+                            TextEntry::make('status')->label('Estado')->badge()
+                                ->state(fn (Quotation $record) => Quotation::STATES[$record->commercialStatus()]),
+                            TextEntry::make('version')->label('Versión'),
+                            TextEntry::make('expires_on')->label('Vencimiento')->date('d/m/Y')->placeholder('—'),
                             TextEntry::make('currency')
                                 ->label('Moneda')
                                 ->badge(),

@@ -131,7 +131,7 @@ class ValuationForm
                                                 ->minValue(0.0001)
                                                 ->default(1)
                                                 ->required()
-                                                ->live(onBlur: true)
+                                                ->live(debounce: 500)
                                                 ->columnSpan(4),
                                             Placeholder::make('spare_parts_unavailable')
                                                 ->label('Repuestos')
@@ -167,14 +167,14 @@ class ValuationForm
                                                         ->minValue(0.0001)
                                                         ->default(1)
                                                         ->required()
-                                                        ->live(onBlur: true)
+                                                        ->live(debounce: 500)
                                                         ->columnSpan(4),
                                                     Toggle::make('force_unlock')
                                                         ->label('Autorizar uso aunque esté bloqueado')
                                                         ->visible(fn (Get $get): bool => self::canUnlock($get('../../../../company_id')))
                                                         ->live()
                                                         ->columnSpan(12),
-                                                    Textarea::make('unlock_reason')
+                                                    Textarea::make('unlock_reason')->live(debounce: 600)
                                                         ->label('Motivo del desbloqueo')
                                                         ->rows(2)
                                                         ->maxLength(2000)
@@ -193,7 +193,7 @@ class ValuationForm
                                                 ->visible(fn (Get $get): bool => self::canUnlock($get('../../company_id')))
                                                 ->live()
                                                 ->columnSpan(12),
-                                            Textarea::make('unlock_reason')
+                                            Textarea::make('unlock_reason')->live(debounce: 600)
                                                 ->label('Motivo del desbloqueo')
                                                 ->rows(2)
                                                 ->maxLength(2000)
@@ -716,6 +716,7 @@ class ValuationForm
 
         return [
             'ready' => true,
+            'line_count' => $lines->count(),
             'subtotal_pen' => number_format((float) $totals['subtotal_pen'], 2, '.', ','),
             'tax_pen' => number_format((float) $totals['tax_pen'], 2, '.', ','),
             'total_pen' => number_format((float) $totals['total_pen'], 2, '.', ','),

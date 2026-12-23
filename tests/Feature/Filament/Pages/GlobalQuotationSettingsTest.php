@@ -12,11 +12,30 @@ use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 class GlobalQuotationSettingsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_restoring_settings_requires_a_new_review_and_confirmation(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+        QuotationSetting::current()->update(['quotation_layout' => 'Estándar', 'exchange_rate' => 3.8]);
+        $page = Livewire::test(GlobalQuotationSettings::class)
+            ->set('data.quotation_layout', 'Compacta')->call('reviewChanges')->call('save')
+            ->assertHasNoFormErrors();
+        $id = Activity::where('log_name', 'configuracion')->sole()->id;
+        $page->call('restoreVersion', $id)->assertSet('data.quotation_layout', 'Estándar')->call('save');
+        $this->assertSame('Compacta', QuotationSetting::current()->quotation_layout);
+        $page->call('reviewChanges')->call('save')->assertHasNoFormErrors();
+        $this->assertSame('Estándar', QuotationSetting::current()->quotation_layout);
+    }
 
     public function test_global_quotation_settings_update_all_companies_and_new_companies(): void
     {
@@ -41,7 +60,10 @@ class GlobalQuotationSettingsTest extends TestCase
         $this->get('/administracion/configuracion')
             ->assertOk()
             ->assertDontSeeText('Apariencia')
+            ->assertSeeText('Apartados')
             ->assertSeeText('Cotización')
+            ->assertSeeText('Copias de seguridad')
+            ->assertSeeText('Auditoría')
             ->assertSeeText('Tipo de cambio (S/ por USD)')
             ->assertDontSee('fi-sidebar-theme-toggle', false)
             ->assertSee('role="switch"', false)
@@ -55,6 +77,8 @@ class GlobalQuotationSettingsTest extends TestCase
                 'tax_rate' => '17.5',
                 'product_block_days' => 8,
             ])
+            ->call('reviewChanges')
+            ->assertSeeText('Confirmar actualización')
             ->call('save')
             ->assertHasNoFormErrors();
 

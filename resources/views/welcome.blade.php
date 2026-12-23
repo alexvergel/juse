@@ -18,22 +18,20 @@
 
     @php
         $user = auth()->user();
-        $quotationPanel = \Filament\Facades\Filament::getPanel('cotizacion', isStrict: false);
-        $administrationPanel = \Filament\Facades\Filament::getPanel('administracion', isStrict: false);
-        $marketingPanel = \Filament\Facades\Filament::getPanel('marketing', isStrict: false);
-        $systemsPanel = \Filament\Facades\Filament::getPanel('sistemas', isStrict: false);
-        $canAccessQuotation = $user === null || (
-            $quotationPanel !== null && $user->canAccessPanel($quotationPanel)
-        );
-        $canAccessAdministration = $user === null || (
-            $administrationPanel !== null && $user->canAccessPanel($administrationPanel)
-        );
-        $canAccessMarketing = $user === null || (
-            $marketingPanel !== null && $user->canAccessPanel($marketingPanel)
-        );
-        $canAccessSystems = $user === null || (
-            $systemsPanel !== null && $user->canAccessPanel($systemsPanel)
-        );
+        $last = $user ? \App\Services\Workspaces::last($user) : null;
+        $cards = [
+            'cotizacion' => ['quotation', '#00aeda', 'Valorizaciones y cotizaciones'],
+            'administracion' => ['administration', '#4a80b8', 'Empresas, personas y catálogos'],
+            'marketing' => ['marketing', '#8b7cf6', 'Oportunidades y campañas'],
+            'sistemas' => ['systems', '#1fae83', 'Soporte, equipos y servicios'],
+        ];
+        $links = [];
+        foreach (\App\Services\Workspaces::LABELS as $id => $label) {
+            $url = $user ? \App\Services\Workspaces::url($user, $id) : route('login', ['espacio' => $id]);
+            if ($url) {
+                $links[$id] = [$label, $url];
+            }
+        }
     @endphp
 
     <div class="junova-grid-background glow-cursor" data-glow-cursor>
@@ -59,95 +57,32 @@
                             </p>
                         </div>
 
-                        @if ($canAccessQuotation || $canAccessAdministration || $canAccessMarketing || $canAccessSystems)
+                        @if ($links)
                             <div class="junova-workspace-grid">
-                                @if ($canAccessQuotation)
-                                    <a
-                                        href="{{ $user ? route('filament.cotizacion.resources.valorizaciones.index') : route('login') }}"
-                                        data-orbit-navigation
-                                        data-orbit-label="Abriendo Cotización"
-                                        class="junova-workspace-card junova-workspace-card--simple"
-                                        style="--chroma-accent: #00aeda"
-                                    >
+                                @foreach ($links as $id => [$label, $url])
+                                    @php([$art, $accent, $description] = $cards[$id])
+                                    <a href="{{ $url }}" data-orbit-navigation data-orbit-label="Abriendo {{ $label }}"
+                                       class="junova-workspace-card junova-workspace-card--simple"
+                                       style="--chroma-accent: {{ $accent }}">
                                         <span class="junova-workspace-card__visual" aria-hidden="true">
-                                            <x-junova-quotation-art class="junova-workspace-card__art" />
+                                            <x-dynamic-component :component="'junova-'.$art.'-art'" class="junova-workspace-card__art" />
                                         </span>
                                         <span class="junova-workspace-card__content">
-                                            <span class="junova-workspace-card__title">Cotización</span>
+                                            <span>
+                                                <span class="junova-workspace-card__title">{{ $label }}</span>
+                                                <span class="junova-workspace-card__description">{{ $description }}</span>
+                                            </span>
                                             <span class="junova-workspace-card__arrow" aria-hidden="true">
-                                                <svg aria-hidden="true" fill="none" viewBox="0 0 20 20">
-                                                    <path d="M4.5 10h11m-4.5-4.5 4.5 4.5-4.5 4.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path>
+                                                <svg fill="none" viewBox="0 0 20 20">
+                                                    <path d="M4.5 10h11m-4.5-4.5 4.5 4.5-4.5 4.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
                                                 </svg>
                                             </span>
                                         </span>
+                                        @if ($last === $id)
+                                            <span class="junova-workspace-card__recent">Último acceso</span>
+                                        @endif
                                     </a>
-                                @endif
-
-                                @if ($canAccessAdministration)
-                                    <a
-                                        href="{{ $user ? route('filament.administracion.pages.administration-dashboard') : route('login') }}"
-                                        data-orbit-navigation
-                                        data-orbit-label="Abriendo Administración"
-                                        class="junova-workspace-card junova-workspace-card--simple"
-                                        style="--chroma-accent: #4a80b8"
-                                    >
-                                        <span class="junova-workspace-card__visual" aria-hidden="true">
-                                            <x-junova-administration-art class="junova-workspace-card__art" />
-                                        </span>
-                                        <span class="junova-workspace-card__content">
-                                            <span class="junova-workspace-card__title">Administración</span>
-                                            <span class="junova-workspace-card__arrow" aria-hidden="true">
-                                                <svg aria-hidden="true" fill="none" viewBox="0 0 20 20">
-                                                    <path d="M4.5 10h11m-4.5-4.5 4.5 4.5-4.5 4.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path>
-                                                </svg>
-                                            </span>
-                                        </span>
-                                    </a>
-                                @endif
-
-                                @if ($canAccessMarketing)
-                                    <a
-                                        href="{{ $user ? $marketingPanel->getUrl() : route('login') }}"
-                                        data-orbit-navigation
-                                        data-orbit-label="Abriendo Marketing"
-                                        class="junova-workspace-card junova-workspace-card--simple"
-                                        style="--chroma-accent: #8b7cf6"
-                                    >
-                                        <span class="junova-workspace-card__visual" aria-hidden="true">
-                                            <x-junova-marketing-art class="junova-workspace-card__art" />
-                                        </span>
-                                        <span class="junova-workspace-card__content">
-                                            <span class="junova-workspace-card__title">Marketing</span>
-                                            <span class="junova-workspace-card__arrow" aria-hidden="true">
-                                                <svg aria-hidden="true" fill="none" viewBox="0 0 20 20">
-                                                    <path d="M4.5 10h11m-4.5-4.5 4.5 4.5-4.5 4.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path>
-                                                </svg>
-                                            </span>
-                                        </span>
-                                    </a>
-                                @endif
-
-                                @if ($canAccessSystems)
-                                    <a
-                                        href="{{ $user ? $systemsPanel->getUrl() : route('login') }}"
-                                        data-orbit-navigation
-                                        data-orbit-label="Abriendo Sistemas"
-                                        class="junova-workspace-card junova-workspace-card--simple"
-                                        style="--chroma-accent: #1fae83"
-                                    >
-                                        <span class="junova-workspace-card__visual" aria-hidden="true">
-                                            <x-junova-systems-art class="junova-workspace-card__art" />
-                                        </span>
-                                        <span class="junova-workspace-card__content">
-                                            <span class="junova-workspace-card__title">Sistemas</span>
-                                            <span class="junova-workspace-card__arrow" aria-hidden="true">
-                                                <svg aria-hidden="true" fill="none" viewBox="0 0 20 20">
-                                                    <path d="M4.5 10h11m-4.5-4.5 4.5 4.5-4.5 4.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path>
-                                                </svg>
-                                            </span>
-                                        </span>
-                                    </a>
-                                @endif
+                                @endforeach
                             </div>
                         @else
                             <div class="junova-empty-state" role="status">

@@ -716,6 +716,45 @@ html:not(.dark) .junova-grid-background.orbit-shell {
 .junova-workspace-card--simple { grid-template-rows: minmax(11rem, 1fr) auto; }
 .junova-workspace-card__visual { min-height: 11rem; }
 .junova-workspace-card__art { max-width: 22rem; }
+.junova-workspace-card__description {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--junova-muted);
+    font-size: 0.875rem;
+    line-height: 1.4;
+}
+.junova-workspace-card__recent {
+    position: absolute;
+    top: 0.4rem;
+    left: 0.5rem;
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--junova-line);
+    border-radius: 1rem;
+    background: var(--junova-surface);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+@media (max-width: 47.99rem) {
+    .junova-workspace-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+    .junova-workspace-card--simple { grid-template-rows: 1fr auto; }
+    .junova-workspace-card__visual { min-height: 0; }
+    .junova-workspace-card__art { max-height: 9rem; }
+    .junova-workspace-card__content { padding: 0.8rem 0.45rem; justify-content: center; }
+    .junova-workspace-card__title { font-size: 1rem; overflow-wrap: anywhere; }
+    .junova-workspace-card__description, .junova-workspace-card__arrow { display: none; }
+    .junova-workspace-card:has(.junova-workspace-card__recent) .junova-workspace-card__visual { padding-top: 1.9rem; }
+    .junova-workspace-card:only-child { grid-column: 1 / -1; }
+}
+@media (max-width: 22rem) {
+    .junova-workspace-grid { grid-template-columns: 1fr; }
+    .junova-workspace-card--simple { grid-template-columns: 30% 1fr; grid-template-rows: auto; }
+    .junova-workspace-card__content { justify-content: start; }
+    .junova-workspace-card__recent { position: static; grid-column: 1 / -1; justify-self: center; margin-bottom: 0.4rem; }
+    .junova-workspace-card:has(.junova-workspace-card__recent) .junova-workspace-card__visual { padding-top: 0; }
+}
 .junova-footer {
     display: flex;
     flex-wrap: wrap;
@@ -764,5 +803,652 @@ html:not(.dark) .junova-grid-background.orbit-shell {
     .junova-pro .type {
         stroke-dasharray: 1;
         stroke-dashoffset: 0;
+    }
+}
+
+@layer components {
+    .junova-product-directory,
+    .junova-assignment-flow {
+        --jpd-ink: #142a42;
+        --jpd-muted: #52697c;
+        --jpd-line: rgb(48 82 114 / 17%);
+        --jpd-surface: #ffffff;
+        --jpd-soft-surface: #f4f9fc;
+        --jpd-accent: #007f9e;
+        --jpd-accent-strong: #006d8e;
+        --jpd-accent-soft: #e5f6fa;
+        --jpd-shadow: 0 16px 36px -30px rgb(14 45 67 / 58%);
+        display: grid;
+        gap: 1.25rem;
+        color: var(--jpd-ink);
+    }
+
+    html.dark .junova-product-directory,
+    html.dark .junova-assignment-flow {
+        --jpd-ink: #f3f8fd;
+        --jpd-muted: #b6c8da;
+        --jpd-line: rgb(158 189 216 / 20%);
+        --jpd-surface: #0d1d30;
+        --jpd-soft-surface: #10283e;
+        --jpd-accent: #70d9ee;
+        --jpd-accent-strong: #43d4f5;
+        --jpd-accent-soft: rgb(0 174 218 / 13%);
+        --jpd-shadow: 0 20px 44px -32px rgb(0 0 0 / 85%);
+    }
+
+    .junova-product-directory__hero,
+    .junova-assignment-hero {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 2rem;
+        overflow: hidden;
+        isolation: isolate;
+        border: 1px solid var(--jpd-line);
+        border-radius: 1.35rem;
+        background:
+            linear-gradient(115deg, color-mix(in srgb, var(--jpd-accent-soft) 72%, var(--jpd-surface)), var(--jpd-surface) 74%);
+        padding: clamp(1.25rem, 3vw, 2rem);
+        box-shadow: var(--jpd-shadow);
+    }
+
+    .junova-product-directory__hero::after,
+    .junova-assignment-hero::after {
+        position: absolute;
+        z-index: -1;
+        inset-block-start: -8rem;
+        inset-inline-end: -4rem;
+        width: 24rem;
+        height: 24rem;
+        border-radius: 50%;
+        background: radial-gradient(circle, color-mix(in srgb, var(--jpd-accent) 15%, transparent), transparent 68%);
+        content: '';
+        pointer-events: none;
+    }
+
+    .junova-product-directory__hero-copy,
+    .junova-assignment-hero__copy {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 1.1rem;
+    }
+
+    .junova-product-directory__hero-mark,
+    .junova-assignment-hero__mark {
+        display: grid;
+        width: 3.5rem;
+        height: 3.5rem;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 1px solid rgb(255 255 255 / 25%);
+        border-radius: 1.1rem;
+        background: linear-gradient(145deg, #00aeda, #087f99);
+        box-shadow: 0 12px 24px -15px rgb(0 109 142 / 75%);
+        color: #ffffff;
+    }
+
+    .junova-product-directory__hero-mark svg,
+    .junova-assignment-hero__mark svg {
+        width: 1.55rem;
+        height: 1.55rem;
+    }
+
+    .junova-product-directory__eyebrow {
+        margin: 0 0 0.35rem;
+        color: var(--jpd-accent);
+        font-size: 0.65rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        line-height: 1.2;
+    }
+
+    .junova-product-directory__hero h2,
+    .junova-assignment-hero h2 {
+        margin: 0;
+        color: var(--jpd-ink);
+        font-size: clamp(1.25rem, 2vw, 1.7rem);
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1.2;
+        text-wrap: balance;
+    }
+
+    .junova-product-directory__hero-copy > div > p:last-child,
+    .junova-assignment-hero__copy > div > p:last-child {
+        max-width: 42rem;
+        margin: 0.55rem 0 0;
+        color: var(--jpd-muted);
+        font-size: 0.88rem;
+        line-height: 1.55;
+    }
+
+    .junova-product-directory__stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(5rem, auto));
+        margin: 0;
+    }
+
+    .junova-product-directory__stat {
+        min-width: 5.5rem;
+        padding-inline: 1rem;
+        border-inline-start: 1px solid var(--jpd-line);
+    }
+
+    .junova-product-directory__stat dt,
+    .junova-product-company__stats dt {
+        color: var(--jpd-muted);
+        font-size: 0.68rem;
+        font-weight: 650;
+        line-height: 1.3;
+    }
+
+    .junova-product-directory__stat dd,
+    .junova-product-company__stats dd {
+        margin: 0.3rem 0 0;
+        color: var(--jpd-ink);
+        font-size: 1.5rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.04em;
+        line-height: 1;
+    }
+
+    .junova-product-directory__stat--accent dd,
+    .junova-product-company__stat-active dd {
+        color: var(--jpd-accent);
+    }
+
+    .junova-company-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+
+    .junova-company-card {
+        position: relative;
+        display: grid;
+        min-width: 0;
+        grid-template-rows: auto auto 1fr auto;
+        gap: 1.15rem;
+        overflow: hidden;
+        border: 1px solid var(--jpd-line);
+        border-radius: 1.2rem;
+        background:
+            radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--jpd-accent-soft) 72%, transparent), transparent 48%),
+            var(--jpd-surface);
+        padding: 1.2rem;
+        box-shadow: var(--jpd-shadow);
+        color: var(--jpd-ink);
+        transition:
+            border-color 180ms ease,
+            box-shadow 180ms ease,
+            transform 180ms var(--junova-ease);
+    }
+
+    .junova-company-card::before {
+        position: absolute;
+        inset-block: 1rem;
+        inset-inline-start: 0;
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        background: linear-gradient(180deg, #00aeda, #4a80b8);
+        content: '';
+    }
+
+    .junova-company-card__topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
+    .junova-company-card__mark,
+    .junova-product-company__mark {
+        display: grid;
+        width: 2.75rem;
+        height: 2.75rem;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 1px solid color-mix(in srgb, var(--jpd-accent) 20%, var(--jpd-line));
+        border-radius: 0.9rem;
+        background: var(--jpd-accent-soft);
+        color: var(--jpd-accent);
+    }
+
+    .junova-company-card__mark svg,
+    .junova-product-company__mark svg {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .junova-company-card__tag {
+        border: 1px solid var(--jpd-line);
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--jpd-surface) 72%, transparent);
+        padding: 0.35rem 0.55rem;
+        color: var(--jpd-muted);
+        font-size: 0.58rem;
+        font-weight: 750;
+        letter-spacing: 0.09em;
+        line-height: 1;
+        white-space: nowrap;
+    }
+
+    .junova-company-card__identity {
+        min-width: 0;
+    }
+
+    .junova-company-card__identity h3 {
+        overflow-wrap: anywhere;
+        margin: 0;
+        color: var(--jpd-ink);
+        font-size: 1.13rem;
+        font-weight: 750;
+        letter-spacing: -0.025em;
+        line-height: 1.35;
+    }
+
+    .junova-company-card__metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
+        margin: 0;
+    }
+
+    .junova-company-card__metrics > div {
+        display: grid;
+        gap: 0.25rem;
+        min-width: 0;
+        border: 1px solid var(--jpd-line);
+        border-radius: 0.85rem;
+        background: color-mix(in srgb, var(--jpd-soft-surface) 74%, transparent);
+        padding: 0.7rem 0.8rem;
+    }
+
+    .junova-company-card__metrics dt {
+        color: var(--jpd-muted);
+        font-size: 0.68rem;
+        font-weight: 600;
+    }
+
+    .junova-company-card__metrics dd {
+        margin: 0;
+        color: var(--jpd-ink);
+        font-size: 1.28rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.04em;
+        line-height: 1.1;
+    }
+
+    .junova-company-card__metrics .junova-company-card__metric-active dd {
+        color: var(--jpd-accent);
+    }
+
+    .junova-company-card__link {
+        display: flex;
+        min-height: 2.85rem;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        border-top: 1px solid var(--jpd-line);
+        padding: 0.7rem 0.1rem 0;
+        color: var(--jpd-accent-strong);
+        font-size: 0.84rem;
+        font-weight: 750;
+        text-decoration: none;
+    }
+
+    .dark .junova-company-card__link {
+        color: var(--jpd-accent);
+    }
+
+    .junova-company-card__link svg {
+        width: 1rem;
+        height: 1rem;
+        transition: transform 160ms var(--junova-ease);
+    }
+
+    .junova-company-card__link:focus-visible {
+        border-radius: 0.35rem;
+        outline: 3px solid var(--jpd-accent);
+        outline-offset: 3px;
+    }
+
+    .junova-products-panel {
+        overflow: hidden;
+        border: 1px solid var(--jpd-line);
+        border-radius: 1.15rem;
+        background: var(--jpd-surface);
+        box-shadow: var(--jpd-shadow);
+    }
+
+    .junova-products-table.fi-ta thead {
+        background: var(--jpd-soft-surface);
+    }
+
+    .junova-products-table.fi-ta thead .fi-ta-header-cell {
+        padding: 0.9rem 0.85rem;
+        color: var(--jpd-muted);
+        font-size: 0.66rem;
+        font-weight: 750;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .junova-products-table.fi-ta tbody .fi-ta-cell {
+        padding-block: 0.95rem;
+        border-color: var(--jpd-line);
+    }
+
+    .junova-product-company {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        border: 1px solid var(--jpd-line);
+        border-radius: 1.25rem;
+        background:
+            linear-gradient(115deg, color-mix(in srgb, var(--jpd-accent-soft) 72%, var(--jpd-surface)), var(--jpd-surface) 78%);
+        padding: clamp(1.15rem, 2.5vw, 1.75rem);
+        box-shadow: var(--jpd-shadow);
+    }
+
+    .junova-product-company__identity {
+        display: flex;
+        min-width: 0;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .junova-product-company__identity h2 {
+        overflow-wrap: anywhere;
+        margin: 0;
+        color: var(--jpd-ink);
+        font-size: clamp(1.1rem, 1.7vw, 1.4rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.25;
+    }
+
+    .junova-product-company__description {
+        margin: 0.35rem 0 0;
+        color: var(--jpd-muted);
+        font-size: 0.8rem;
+        line-height: 1.45;
+    }
+
+    .junova-product-company__stats {
+        display: flex;
+        flex: 0 0 auto;
+        gap: 1rem;
+        margin: 0;
+    }
+
+    .junova-product-company__stats > div {
+        min-width: 5.75rem;
+        border-inline-start: 1px solid var(--jpd-line);
+        padding-inline-start: 1rem;
+    }
+
+    .junova-product-directory__empty,
+    .junova-assignment-empty {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        border: 1px solid var(--jpd-line);
+        border-radius: 1.15rem;
+        background:
+            radial-gradient(ellipse at 100% 0, color-mix(in srgb, var(--jpd-accent-soft) 64%, transparent), transparent 52%),
+            var(--jpd-surface);
+        padding: 1.35rem;
+        box-shadow: var(--jpd-shadow);
+    }
+
+    .junova-product-directory__empty-mark,
+    .junova-assignment-empty__mark {
+        display: grid;
+        width: 3rem;
+        height: 3rem;
+        flex: 0 0 auto;
+        place-items: center;
+        border: 1px solid var(--jpd-line);
+        border-radius: 0.95rem;
+        background: var(--jpd-accent-soft);
+        color: var(--jpd-accent);
+    }
+
+    .junova-product-directory__empty-mark svg,
+    .junova-assignment-empty__mark svg {
+        width: 1.35rem;
+        height: 1.35rem;
+    }
+
+    .junova-product-directory__empty h3,
+    .junova-assignment-empty h2 {
+        margin: 0;
+        color: var(--jpd-ink);
+        font-size: 0.95rem;
+        font-weight: 750;
+    }
+
+    .junova-product-directory__empty p,
+    .junova-assignment-empty p {
+        margin: 0.3rem 0 0;
+        color: var(--jpd-muted);
+        font-size: 0.82rem;
+        line-height: 1.5;
+    }
+
+    .junova-product-pagination {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem 1rem;
+        color: var(--jpd-muted);
+        font-size: 0.74rem;
+    }
+
+    .junova-product-pagination > p {
+        margin: 0;
+    }
+
+    .junova-product-pagination nav {
+        border: 1px solid var(--jpd-line);
+        border-radius: 0.75rem;
+        background: var(--jpd-surface);
+        padding: 0.2rem;
+    }
+
+    .junova-assignment-flow {
+        gap: 1.15rem;
+    }
+
+    .junova-assignment-hero__badge {
+        display: inline-flex;
+        min-height: 2.6rem;
+        align-items: center;
+        gap: 0.55rem;
+        border: 1px solid var(--jpd-line);
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--jpd-surface) 75%, transparent);
+        padding: 0.55rem 0.85rem;
+        color: var(--jpd-muted);
+        font-size: 0.72rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .junova-assignment-hero__badge > span {
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        background: #22a982;
+        box-shadow: 0 0 0 4px rgb(34 169 130 / 13%);
+    }
+
+    .junova-assignment-card {
+        display: grid;
+        gap: 1.35rem;
+        border: 1px solid var(--jpd-line);
+        border-radius: 1.2rem;
+        background: var(--jpd-surface);
+        padding: clamp(1rem, 2.2vw, 1.5rem);
+        box-shadow: var(--jpd-shadow);
+    }
+
+    .junova-assignment-field label {
+        color: var(--jpd-ink);
+        font-weight: 700;
+    }
+
+    .junova-assignment-field--quantity {
+        border-radius: 0.95rem;
+        background: var(--jpd-soft-surface);
+        padding: 0.8rem;
+    }
+
+    .junova-assignment-field--quantity label {
+        color: var(--jpd-accent-strong);
+    }
+
+    .dark .junova-assignment-field--quantity label {
+        color: var(--jpd-accent);
+    }
+
+    .junova-assignment-quantity-input {
+        font-size: 1rem;
+        font-weight: 750;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .junova-assignment-card > div:last-child {
+        border-color: var(--jpd-line);
+    }
+
+    .junova-assignment-primary-action {
+        box-shadow: 0 8px 18px -12px rgb(0 109 142 / 80%);
+        transition:
+            background-color 160ms ease,
+            box-shadow 160ms ease,
+            transform 160ms var(--junova-ease);
+    }
+
+    .junova-assignment-primary-action:focus-visible {
+        outline: 3px solid var(--jpd-accent);
+        outline-offset: 3px;
+    }
+
+    .junova-assignment-note {
+        margin: 0;
+        border: 1px solid color-mix(in srgb, var(--jpd-accent) 24%, var(--jpd-line));
+        border-radius: 0.95rem;
+        background: var(--jpd-accent-soft);
+        padding: 0.9rem 1.1rem;
+        color: var(--jpd-ink);
+        font-size: 0.8rem;
+        line-height: 1.6;
+    }
+
+    .junova-assignment-preview {
+        border-color: color-mix(in srgb, var(--jpd-accent) 34%, var(--jpd-line));
+    }
+
+    .junova-assignment-table thead {
+        background: var(--jpd-soft-surface);
+    }
+
+    .junova-assignment-table tbody tr:hover {
+        background: color-mix(in srgb, var(--jpd-accent-soft) 68%, transparent);
+    }
+
+    @media (min-width: 44rem) {
+        .junova-company-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (min-width: 78rem) {
+        .junova-company-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+        .junova-company-card:hover {
+            transform: translateY(-3px);
+            border-color: color-mix(in srgb, var(--jpd-accent) 42%, var(--jpd-line));
+            box-shadow: 0 22px 42px -30px color-mix(in srgb, var(--jpd-accent) 40%, transparent), var(--jpd-shadow);
+        }
+
+        .junova-company-card:hover .junova-company-card__link svg {
+            transform: translateX(3px);
+        }
+
+        .junova-assignment-primary-action:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 22px -13px rgb(0 109 142 / 85%);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .junova-product-directory__hero,
+        .junova-assignment-hero {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 1.25rem;
+        }
+
+        .junova-product-directory__stats {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            padding-top: 0.9rem;
+            border-top: 1px solid var(--jpd-line);
+        }
+
+        .junova-product-directory__stat {
+            min-width: 0;
+            padding-inline: 0.7rem;
+        }
+
+        .junova-product-directory__stat:first-child {
+            padding-inline-start: 0;
+            border-inline-start: 0;
+        }
+
+        .junova-assignment-hero__badge {
+            justify-self: start;
+        }
+    }
+
+    @media (max-width: 40rem) {
+        .junova-product-company {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .junova-product-company__stats {
+            width: 100%;
+            padding-top: 0.85rem;
+            border-top: 1px solid var(--jpd-line);
+        }
+
+        .junova-product-company__stats > div {
+            flex: 1;
+        }
+
+        .junova-product-directory__empty,
+        .junova-assignment-empty {
+            align-items: flex-start;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .junova-company-card,
+        .junova-company-card__link svg,
+        .junova-assignment-primary-action {
+            transition: none;
+        }
     }
 }

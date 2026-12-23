@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
+use Filament\Notifications\Livewire\DatabaseNotifications;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -118,9 +119,18 @@ class RegistrationTest extends TestCase
 
         $this->assertSame('Nueva solicitud de acceso', $notificationData['title']);
         $this->assertSame(
-            route('filament.administracion.resources.empleados.index'),
+            route('filament.administracion.resources.empleados.aprobaciones'),
             $notificationData['actions'][0]['url'],
         );
+
+        $this->actingAs($administrator);
+        Filament::setCurrentPanel('administracion');
+        Livewire::test(DatabaseNotifications::class)
+            ->call('removeNotification', $notification->id);
+
+        $this->assertDatabaseMissing('notifications', [
+            'id' => $notification->id,
+        ]);
     }
 
     public static function invalidUsernames(): array

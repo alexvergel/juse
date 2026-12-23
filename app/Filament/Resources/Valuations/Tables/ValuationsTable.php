@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Valuations\Tables;
 
+use App\Filament\Resources\CommercialFilters;
 use App\Models\Valuation;
 use Filament\Actions\ViewAction;
 use Filament\Support\Enums\Alignment;
@@ -71,9 +72,7 @@ class ValuationsTable
                     ->sortable(),
             ])
             ->stackedOnMobile()
-            ->filters([
-                //
-            ])
+            ->filters(CommercialFilters::make(Valuation::class, 'valued_at'))
             ->recordActions([
                 ViewAction::make()
                     ->label('Abrir'),

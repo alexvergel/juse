@@ -6,6 +6,7 @@ use App\Filament\Resources\CompanyProducts\Pages\AssignCompanyProducts;
 use App\Filament\Resources\CompanyProducts\Pages\CreateCompanyProduct;
 use App\Filament\Resources\CompanyProducts\Pages\EditCompanyProduct;
 use App\Filament\Resources\CompanyProducts\Pages\ListCompanyProducts;
+use App\Filament\Resources\CompanyProducts\Pages\ViewCompanyProducts;
 use App\Filament\Resources\CompanyProducts\Schemas\CompanyProductForm;
 use App\Filament\Resources\CompanyProducts\Tables\CompanyProductsTable;
 use App\Models\CompanyProduct;
@@ -88,6 +89,7 @@ class CompanyProductResource extends Resource
         return [
             'index' => ListCompanyProducts::route('/'),
             'assign' => AssignCompanyProducts::route('/asignar'),
+            'company-products' => ViewCompanyProducts::route('/empresas/{company}/productos'),
             'create' => CreateCompanyProduct::route('/crear'),
             'edit' => EditCompanyProduct::route('/{record}/editar'),
         ];

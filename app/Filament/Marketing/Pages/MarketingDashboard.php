@@ -2,12 +2,17 @@
 
 namespace App\Filament\Marketing\Pages;
 
+use App\Filament\Pages\WorkspaceDashboard;
 use App\Models\User;
+use App\Models\WorkspaceRecord;
 use Filament\Facades\Filament;
-use Filament\Pages\Dashboard as BaseDashboard;
 
-class MarketingDashboard extends BaseDashboard
+class MarketingDashboard extends WorkspaceDashboard
 {
+    protected const PANEL = 'marketing';
+
+    protected const TABS = WorkspaceRecord::MARKETING;
+
     protected static ?string $title = 'Marketing';
 
     protected static ?string $navigationLabel = 'Marketing';

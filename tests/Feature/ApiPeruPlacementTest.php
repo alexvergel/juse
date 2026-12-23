@@ -43,6 +43,11 @@ class ApiPeruPlacementTest extends TestCase
                     ],
                 ],
             ]),
+            'api.apiperu.pe/ruc/representantes' => Http::response([
+                'success' => true,
+                'message' => 'exito',
+                'data' => [],
+            ]),
         ]);
 
         Livewire::test(CreateMasterClient::class)
@@ -75,19 +80,34 @@ class ApiPeruPlacementTest extends TestCase
             'tax_id' => '20123456789',
             'dni' => '12345678',
         ]);
-        $this->assertDatabaseMissing('company_ruc_lookups', [
-            'tax_id' => '20123456789',
-        ]);
+        $lookup = CompanyRucLookup::query()->where('tax_id', '20123456789')->firstOrFail();
+        $this->assertSame(
+            'PEREZ GOMEZ, ANA MARIA',
+            $lookup->main_data['nombre_o_razon_social'],
+        );
+        $this->assertSame([], $lookup->representatives);
 
         $client = MasterClient::query()->where('tax_id', '20123456789')->firstOrFail();
         Livewire::test(EditMasterClient::class, ['record' => $client->getKey()])
             ->assertSet('data.legal_name', 'PEREZ GOMEZ, ANA MARIA')
             ->assertFormFieldDoesNotExist('dni');
 
+        Livewire::test(CreateMasterClient::class)
+            ->fillForm(['tax_id' => '20123456789'])
+            ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'source' => 'system',
+            ])
+            ->assertSet('data.legal_name', 'PEREZ GOMEZ, ANA MARIA')
+            ->assertSet('data.fiscal_address', 'AV. PRUEBA 123, LIMA')
+            ->assertSet('data.tax_registry_status', 'ACTIVO - HABIDO')
+            ->assertSet('data.primary_activity', 'SERVICIOS DE PRUEBA')
+            ->assertSet('data.secondary_activity', 'COMERCIO DE PRUEBA')
+            ->assertSet('data.employee_count', 12);
+
         Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.apiperu.pe/ruc'
             && $request->hasHeader('Authorization', 'Bearer api-key-for-test')
             && $request['ruc'] === '20123456789');
-        Http::assertSentCount(1);
+        Http::assertSentCount(2);
     }
 
     public function test_client_can_load_saved_company_ruc_data_without_an_api_request(): void
@@ -127,6 +147,322 @@ class ApiPeruPlacementTest extends TestCase
             ->assertSet('data.legal_name', 'EMPRESA GUARDADA S.A.C.')
             ->assertSet('data.fiscal_address', 'AV. GUARDADA 123')
             ->assertSet('data.tax_registry_status', 'ACTIVO - HABIDO');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_saving_company_synchronizes_ruc_cache_for_system_lookup(): void
+    {
+        $this->setUpSuperAdmin();
+        $this->fakeApiPeru([]);
+        CompanyRucLookup::query()->create([
+            'tax_id' => '20613268520',
+            'main_data' => [
+                'ruc' => '20613268520',
+                'nombre_o_razon_social' => 'COMERCIALIZADORA PLASENCIA G E.I.R.L.',
+                'direccion_completa' => 'MZA. N. LOTE. 2 VILLA HUANCHACO, LA LIBERTAD - TRUJILLO - HUANCHACO',
+                'estado' => 'ACTIVO',
+                'condicion' => 'PENDIENTE',
+                'ubigeo_sunat' => '130104',
+            ],
+            'establishments' => [],
+            'representatives' => [],
+            'establishments_error' => null,
+            'representatives_error' => null,
+            'fetched_at' => now(),
+        ]);
+
+        Livewire::test(CreateCompany::class)
+            ->fillForm([
+                'tax_id' => '20613268520',
+                'legal_name' => 'COMERCIALIZADORA PLASENCIA G E.I.R.L.',
+                'fiscal_address' => 'MZA. N. LOTE. 2 URB. VILLA HUANCHACO LA LIBERTAD - TRUJILLO - HUANCHACO',
+                'local_address' => 'MZA. N. LOTE. 2 URB. VILLA HUANCHACO',
+                'email' => 'plasenciageirl@gmail.com',
+                'phone' => '960364482',
+                'sales_contact' => 'DAVILA PEREZ CRISTINA DEL CARMEN',
+                'sales_contact_dni' => '70901529',
+                'warehouse_contact' => 'YGLESIAS MENDO CESAR ALONZO',
+                'warehouse_contact_dni' => '72839285',
+                'warehouse_manager' => 'ALVARADO UCAÑAN FRANKLIN ARTURO',
+                'warehouse_manager_dni' => '42651535',
+                'invoice_start_date' => '2024-09-12',
+                'observation' => 'OBSERVACIÓN DE PRUEBA',
+                'primary_color' => '#A90303',
+                'secondary_color' => '#1D191B',
+                'employee_count' => 5,
+                'registry_status' => 'ACTIVO',
+                'tax_condition' => 'PENDIENTE',
+                'sunat_ubigeo' => '130104',
+                'primary_activity_number' => '4663',
+                'activity_number' => ['4659'],
+                'ruc_representatives' => [
+                    [
+                        'tipo_de_documento' => 'DNI',
+                        'numero_de_documento' => '48383654',
+                        'nombre' => 'PEREZ VALVERDE VICTOR HUMBERTO',
+                        'cargo' => 'GERENTE',
+                        'fecha_desde' => '2024-08-22',
+                    ],
+                ],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $lookup = CompanyRucLookup::query()->where('tax_id', '20613268520')->firstOrFail();
+        $this->assertSame(
+            'VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN, ARTÍCULOS DE FERRETERÍA Y EQUIPO Y MATERIALES DE FONTANERÍA Y CALEFACCIÓN',
+            $lookup->main_data['actividades_economicas']['actividad_economica_rev4_principal'],
+        );
+        $this->assertSame(
+            'VENTA AL POR MAYOR DE OTROS TIPOS DE MAQUINARIA Y EQUIPO',
+            $lookup->main_data['actividades_economicas']['actividad_economica_rev3_secundaria'],
+        );
+
+        Livewire::test(CreateCompany::class)
+            ->fillForm(['tax_id' => '20613268520'])
+            ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'source' => 'system',
+            ])
+            ->assertSet('data.employee_count', 5)
+            ->assertSet('data.primary_activity_number', '4663')
+            ->assertSet('data.activity_number', ['4659']);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_system_lookup_synchronizes_an_existing_company_ruc_cache(): void
+    {
+        $this->setUpSuperAdmin();
+        $this->fakeApiPeru([]);
+        $company = Company::query()->create([
+            'tax_id' => '20613268520',
+            'legal_name' => 'COMERCIALIZADORA PLASENCIA G E.I.R.L.',
+            'fiscal_address' => 'MZA. N. LOTE. 2 URB. VILLA HUANCHACO LA LIBERTAD - TRUJILLO - HUANCHACO',
+            'local_address' => 'MZA. N. LOTE. 2 URB. VILLA HUANCHACO',
+            'email' => 'plasenciageirl@gmail.com',
+            'phone' => '960364482',
+            'sales_contact' => 'DAVILA PEREZ CRISTINA DEL CARMEN',
+            'sales_contact_dni' => '70901529',
+            'warehouse_contact' => 'YGLESIAS MENDO CESAR ALONZO',
+            'warehouse_contact_dni' => '72839285',
+            'warehouse_manager' => 'ALVARADO UCAÑAN FRANKLIN ARTURO',
+            'warehouse_manager_dni' => '42651535',
+            'invoice_start_date' => '2024-09-12',
+            'observation' => 'OBSERVACIÓN DE PRUEBA',
+            'primary_color' => '#A90303',
+            'secondary_color' => '#1D191B',
+            'employee_count' => 5,
+            'registry_status' => 'ACTIVO',
+            'tax_condition' => 'PENDIENTE',
+            'sunat_ubigeo' => '130104',
+            'primary_activity_number' => '4663',
+            'activity_number' => '4659',
+            'ruc_representatives' => [
+                [
+                    'tipo_de_documento' => 'DNI',
+                    'numero_de_documento' => '48383654',
+                    'nombre' => 'PEREZ VALVERDE VICTOR HUMBERTO',
+                    'cargo' => 'GERENTE',
+                    'fecha_desde' => '2024-08-22',
+                ],
+            ],
+        ]);
+        CompanyRucLookup::query()->updateOrCreate(
+            ['tax_id' => '20613268520'],
+            [
+                'main_data' => [
+                    'ruc' => '20613268520',
+                    'nombre_o_razon_social' => 'COMERCIALIZADORA PLASENCIA G E.I.R.L.',
+                    'estado' => 'ACTIVO',
+                    'condicion' => 'PENDIENTE',
+                ],
+                'establishments' => [],
+                'representatives' => [],
+                'establishments_error' => null,
+                'representatives_error' => null,
+                'fetched_at' => now(),
+            ],
+        );
+
+        Livewire::test(EditCompany::class, ['record' => $company->getKey()])
+            ->fillForm([
+                'is_active' => '0',
+                'local_address' => 'DIRECCIÓN EDITADA',
+                'email' => 'editado@example.test',
+                'phone' => '999999999',
+                'sales_contact' => 'ENCARGADO EDITADO',
+                'observation' => 'OBSERVACIÓN EDITADA',
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $lookup = CompanyRucLookup::query()->where('tax_id', '20613268520')->firstOrFail();
+        $this->assertSame('DIRECCIÓN EDITADA', $lookup->main_data['company_record']['local_address']);
+        $this->assertSame('editado@example.test', $lookup->main_data['company_record']['email']);
+
+        Livewire::test(CreateCompany::class)
+            ->fillForm(['tax_id' => '20613268520'])
+            ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'source' => 'system',
+            ])
+            ->assertSet('data.legal_name', 'COMERCIALIZADORA PLASENCIA G')
+            ->assertSet('data.is_active', '0')
+            ->assertSet('data.local_address', 'DIRECCIÓN EDITADA')
+            ->assertSet('data.email', 'editado@example.test')
+            ->assertSet('data.phone', '999999999')
+            ->assertSet('data.sales_contact', 'ENCARGADO EDITADO')
+            ->assertSet('data.sales_contact_dni', '70901529')
+            ->assertSet('data.warehouse_contact', 'YGLESIAS MENDO CESAR ALONZO')
+            ->assertSet('data.warehouse_contact_dni', '72839285')
+            ->assertSet('data.warehouse_manager', 'ALVARADO UCAÑAN FRANKLIN ARTURO')
+            ->assertSet('data.warehouse_manager_dni', '42651535')
+            ->assertSet('data.observation', 'OBSERVACIÓN EDITADA')
+            ->assertSet('data.primary_color', '#A90303')
+            ->assertSet('data.secondary_color', '#1D191B')
+            ->assertSet('data.employee_count', 5)
+            ->assertSet('data.primary_activity_number', '4663')
+            ->assertSet('data.activity_number', ['4659']);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_saving_client_synchronizes_ruc_cache_for_system_lookup(): void
+    {
+        $this->setUpSuperAdmin();
+        $this->fakeApiPeru([]);
+        CompanyRucLookup::query()->create([
+            'tax_id' => '20123456789',
+            'main_data' => [
+                'ruc' => '20123456789',
+                'nombre_o_razon_social' => 'CLIENTE GUARDADO S.A.C.',
+                'direccion_completa' => 'AV. GUARDADA 123',
+            ],
+            'establishments' => [],
+            'representatives' => [],
+            'establishments_error' => null,
+            'representatives_error' => null,
+            'fetched_at' => now(),
+        ]);
+
+        Livewire::test(CreateMasterClient::class)
+            ->fillForm([
+                'tax_id' => '20123456789',
+                'legal_name' => 'CLIENTE GUARDADO S.A.C.',
+                'fiscal_address' => 'AV. GUARDADA 123',
+                'tax_registry_status' => 'ACTIVO - HABIDO',
+                'employee_count' => 12,
+                'primary_activity' => 'SERVICIOS DE PRUEBA',
+                'secondary_activity' => 'COMERCIO DE PRUEBA',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $lookup = CompanyRucLookup::query()->where('tax_id', '20123456789')->firstOrFail();
+        $this->assertSame(
+            'SERVICIOS DE PRUEBA',
+            $lookup->main_data['actividades_economicas']['actividad_economica_rev4_principal'],
+        );
+        $this->assertSame(
+            'COMERCIO DE PRUEBA',
+            $lookup->main_data['actividades_economicas']['actividad_economica_rev3_secundaria'],
+        );
+
+        Livewire::test(CreateMasterClient::class)
+            ->fillForm(['tax_id' => '20123456789'])
+            ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'source' => 'system',
+            ])
+            ->assertSet('data.tax_registry_status', 'ACTIVO - HABIDO')
+            ->assertSet('data.primary_activity', 'SERVICIOS DE PRUEBA')
+            ->assertSet('data.secondary_activity', 'COMERCIO DE PRUEBA')
+            ->assertSet('data.employee_count', 12);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_system_lookup_synchronizes_an_existing_client_ruc_cache(): void
+    {
+        $this->setUpSuperAdmin();
+        $this->fakeApiPeru([]);
+        $client = MasterClient::query()->create([
+            'tax_id' => '20123456789',
+            'legal_name' => 'CLIENTE GUARDADO S.A.C.',
+            'fiscal_address' => 'AV. GUARDADA 123',
+            'tax_registry_status' => 'ACTIVO - HABIDO',
+            'employee_count' => 12,
+            'primary_activity' => 'SERVICIOS DE PRUEBA',
+            'secondary_activity' => 'COMERCIO DE PRUEBA',
+            'phone' => '960364482',
+            'email' => 'cliente@example.test',
+            'reinfo' => 'REINFO-123',
+            'productive_site_address' => 'SEDE PRODUCTIVA',
+            'deposit_address' => 'DEPÓSITO PRINCIPAL',
+            'invoice_documents' => 'FACTURA Y GUIA',
+            'grr' => 'GRR-123',
+            'transport_assumed_by' => 'CLIENTE',
+            'requester_area' => 'COMPRAS',
+            'contact_person' => 'ENCARGADO DEL CLIENTE',
+            'contact_person_dni' => '70901529',
+            'manager' => 'GERENTE DEL CLIENTE',
+            'notes' => 'OBSERVACIÓN DEL CLIENTE',
+            'status' => MasterClient::STATUS_ACTIVE,
+        ]);
+        CompanyRucLookup::query()->updateOrCreate(
+            ['tax_id' => '20123456789'],
+            [
+                'main_data' => [
+                    'ruc' => '20123456789',
+                    'nombre_o_razon_social' => 'CLIENTE GUARDADO S.A.C.',
+                ],
+                'establishments' => [],
+                'representatives' => [],
+                'establishments_error' => null,
+                'representatives_error' => null,
+                'fetched_at' => now(),
+            ],
+        );
+
+        Livewire::test(EditMasterClient::class, ['record' => $client->getKey()])
+            ->fillForm([
+                'phone' => '999999999',
+                'email' => 'editado@example.test',
+                'reinfo' => 'REINFO-EDITADO',
+                'productive_site_address' => 'SEDE EDITADA',
+                'notes' => 'OBSERVACIÓN EDITADA',
+                'status' => MasterClient::STATUS_INACTIVE,
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $lookup = CompanyRucLookup::query()->where('tax_id', '20123456789')->firstOrFail();
+        $this->assertSame('999999999', $lookup->main_data['client_record']['phone']);
+        $this->assertSame('editado@example.test', $lookup->main_data['client_record']['email']);
+
+        Livewire::test(CreateMasterClient::class)
+            ->fillForm(['tax_id' => '20123456789'])
+            ->callFormComponentAction('tax_id', 'lookupRuc', [
+                'source' => 'system',
+            ])
+            ->assertSet('data.legal_name', 'CLIENTE GUARDADO S.A.C.')
+            ->assertSet('data.tax_registry_status', 'ACTIVO - HABIDO')
+            ->assertSet('data.primary_activity', 'SERVICIOS DE PRUEBA')
+            ->assertSet('data.secondary_activity', 'COMERCIO DE PRUEBA')
+            ->assertSet('data.status', MasterClient::STATUS_INACTIVE)
+            ->assertSet('data.phone', '999999999')
+            ->assertSet('data.email', 'editado@example.test')
+            ->assertSet('data.reinfo', 'REINFO-EDITADO')
+            ->assertSet('data.productive_site_address', 'SEDE EDITADA')
+            ->assertSet('data.deposit_address', 'DEPÓSITO PRINCIPAL')
+            ->assertSet('data.invoice_documents', 'FACTURA Y GUIA')
+            ->assertSet('data.grr', 'GRR-123')
+            ->assertSet('data.transport_assumed_by', 'CLIENTE')
+            ->assertSet('data.requester_area', 'COMPRAS')
+            ->assertSet('data.contact_person', 'ENCARGADO DEL CLIENTE')
+            ->assertSet('data.contact_person_dni', '70901529')
+            ->assertSet('data.manager', 'GERENTE DEL CLIENTE')
+            ->assertSet('data.notes', 'OBSERVACIÓN EDITADA')
+            ->assertSet('data.employee_count', 12);
 
         Http::assertNothingSent();
     }
@@ -484,7 +820,7 @@ class ApiPeruPlacementTest extends TestCase
             'exchange_rate' => '3.381000',
         ]);
 
-        $page->call('save')->assertHasNoFormErrors();
+        $page->call('reviewChanges')->call('save')->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('quotation_settings', [
             'exchange_rate' => '3.381000',
@@ -534,7 +870,7 @@ class ApiPeruPlacementTest extends TestCase
             ->set('exchangePassword', 'password')
             ->call('lookupExchangeRate')
             ->fillForm(['exchange_rate' => '3.5'])
-            ->call('save')
+            ->call('reviewChanges')->call('save')
             ->assertHasNoFormErrors();
 
         Livewire::test(GlobalQuotationSettings::class)

@@ -9,7 +9,15 @@ class PermissionCatalog
      */
     public static function definitions(): array
     {
+        $workspace = [];
+        foreach (\App\Models\WorkspaceRecord::MARKETING + \App\Models\WorkspaceRecord::SYSTEMS as $kind => $title) {
+            foreach (['create' => 'Crear', 'update' => 'Editar'] as $operation => $label) {
+                $workspace["$kind.$operation"] = ['label' => $label.' '.mb_strtolower($title), 'description' => 'En las empresas del área con acceso al panel.'];
+            }
+        }
+
         return [
+            ...$workspace,
             'companies.view' => [
                 'label' => 'Ver empresas',
                 'description' => 'Consultar indicadores e información de las empresas asignadas.',

@@ -10,6 +10,7 @@ use App\Services\ApiPeruClient;
 use App\Services\ApiPeruException;
 use App\Services\CompanyLogoProcessor;
 use App\Services\MigoApiClient;
+use App\Services\RucLookupSynchronizer;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\BaseFileUpload;
@@ -359,6 +360,7 @@ class MasterClientForm
                             Set $schemaSet,
                             ApiPeruClient $apiPeruClient,
                             MigoApiClient $migoApiClient,
+                            RucLookupSynchronizer $rucLookupSynchronizer,
                         ): void {
                             self::authorizeApiQuery();
                             Validator::make(
@@ -373,11 +375,23 @@ class MasterClientForm
                                 ['source' => ['required', Rule::in(['system', 'migo', 'api'])]],
                             )->validate();
 
+                            if ($source === 'system') {
+                                $existingClient = MasterClient::query()
+                                    ->where('tax_id', $ruc)
+                                    ->first();
+
+                                if ($existingClient instanceof MasterClient) {
+                                    $rucLookupSynchronizer->sync($existingClient);
+                                }
+                            }
+
                             $lookup = CompanyRucLookup::query()
                                 ->where('tax_id', $ruc)
                                 ->first();
                             $fromCache = $lookup instanceof CompanyRucLookup;
                             $rucData = $fromCache ? $lookup->main_data : [];
+                            $representatives = [];
+                            $representativesError = null;
 
                             if ($source === 'system' && ! $fromCache) {
                                 Notification::make()
@@ -397,6 +411,7 @@ class MasterClientForm
                             }
 
                             $activitiesUnavailable = false;
+                            $representativesUnavailable = false;
 
                             if ($source === 'migo' && ! $fromCache) {
                                 try {
@@ -417,6 +432,13 @@ class MasterClientForm
                                     $rucData['actividades_economicas'] = [];
                                     $activitiesUnavailable = true;
                                 }
+
+                                try {
+                                    $representatives = $migoApiClient->lookupRucRepresentatives($ruc);
+                                } catch (MigoApiException $exception) {
+                                    $representativesUnavailable = true;
+                                    $representativesError = $exception->getMessage();
+                                }
                             }
 
                             if ($source === 'api' && ! $fromCache) {
@@ -431,10 +453,29 @@ class MasterClientForm
 
                                     return;
                                 }
+
+                                try {
+                                    $representatives = $apiPeruClient->lookupRucRepresentatives($ruc);
+                                } catch (ApiPeruException $exception) {
+                                    $representativesUnavailable = true;
+                                    $representativesError = $exception->getMessage();
+                                }
                             }
 
                             if (! is_array($rucData)) {
                                 throw new LogicException('No se pudo cargar el registro del RUC.');
+                            }
+
+                            if (! $fromCache) {
+                                $lookup = CompanyRucLookup::query()->create([
+                                    'tax_id' => $ruc,
+                                    'main_data' => $rucData,
+                                    'establishments' => [],
+                                    'representatives' => $representatives,
+                                    'establishments_error' => null,
+                                    'representatives_error' => $representativesError,
+                                    'fetched_at' => now(),
+                                ]);
                             }
 
                             self::applyRucDataToForm(
@@ -446,13 +487,16 @@ class MasterClientForm
 
                             $notification = Notification::make()
                                 ->title('Datos del RUC cargados')
-                                ->body($activitiesUnavailable
-                                    ? 'Se cargaron los datos principales, pero no se pudo consultar la actividad económica.'
+                                ->body($activitiesUnavailable || $representativesUnavailable
+                                    ? 'Se cargaron los datos principales, pero no se pudo consultar '.implode(' y ', array_filter([
+                                        $activitiesUnavailable ? 'la actividad económica' : null,
+                                        $representativesUnavailable ? 'los representantes legales' : null,
+                                    ])).'.'
                                     : ($fromCache
                                         ? 'Se cargaron los datos guardados. Revisa la información antes de guardar.'
                                         : 'Se completaron los campos disponibles. Revisa la información antes de guardar.'));
 
-                            if ($activitiesUnavailable) {
+                            if ($activitiesUnavailable || $representativesUnavailable) {
                                 $notification->warning();
                             } else {
                                 $notification->success();
@@ -562,6 +606,19 @@ class MasterClientForm
         Get $get,
         Set $set,
     ): void {
+        $clientData = is_array($rucData['client_record'] ?? null)
+            ? $rucData['client_record']
+            : null;
+
+        if ($clientData !== null) {
+            self::applyClientRecordToForm(
+                $clientData,
+                $replaceExistingData,
+                $get,
+                $set,
+            );
+        }
+
         $legalName = self::normalizeRucText($rucData['nombre_o_razon_social'] ?? null);
 
         if ($legalName !== null && (! filled($get('legal_name')) || $replaceExistingData)) {
@@ -617,6 +674,129 @@ class MasterClientForm
             ) {
                 $set('employee_count', (int) $employeeCount);
             }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $clientData
+     */
+    private static function applyClientRecordToForm(
+        array $clientData,
+        bool $replaceExistingData,
+        Get $get,
+        Set $set,
+    ): void {
+        self::setRecordField($get, $set, 'legal_name', $clientData['legal_name'] ?? null, $replaceExistingData);
+        self::setRecordField($get, $set, 'status', $clientData['status'] ?? null, true);
+        self::setRecordField($get, $set, 'logo_path', $clientData['logo_path'] ?? null, $replaceExistingData);
+        self::setRecordField($get, $set, 'phone', $clientData['phone'] ?? null, $replaceExistingData);
+        self::setRecordField(
+            $get,
+            $set,
+            'fiscal_address',
+            $clientData['fiscal_address'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField($get, $set, 'email', $clientData['email'] ?? null, $replaceExistingData);
+        self::setRecordField(
+            $get,
+            $set,
+            'employee_count',
+            $clientData['employee_count'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'primary_activity',
+            $clientData['primary_activity'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'secondary_activity',
+            $clientData['secondary_activity'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField($get, $set, 'reinfo', $clientData['reinfo'] ?? null, $replaceExistingData);
+        self::setRecordField(
+            $get,
+            $set,
+            'tax_registry_status',
+            $clientData['tax_registry_status'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'productive_site_address',
+            $clientData['productive_site_address'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'deposit_address',
+            $clientData['deposit_address'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'invoice_documents',
+            $clientData['invoice_documents'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField($get, $set, 'grr', $clientData['grr'] ?? null, $replaceExistingData);
+        self::setRecordField(
+            $get,
+            $set,
+            'transport_assumed_by',
+            $clientData['transport_assumed_by'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'requester_area',
+            $clientData['requester_area'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'contact_person',
+            $clientData['contact_person'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'contact_person_dni',
+            $clientData['contact_person_dni'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField($get, $set, 'manager', $clientData['manager'] ?? null, $replaceExistingData);
+        self::setRecordField(
+            $get,
+            $set,
+            'record_date',
+            $clientData['record_date'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField($get, $set, 'notes', $clientData['notes'] ?? null, $replaceExistingData);
+    }
+
+    private static function setRecordField(
+        Get $get,
+        Set $set,
+        string $field,
+        mixed $value,
+        bool $replaceExistingData,
+    ): void {
+        if (! filled($get($field)) || $replaceExistingData) {
+            $set($field, $value);
         }
     }
 

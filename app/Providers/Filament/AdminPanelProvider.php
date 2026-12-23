@@ -71,6 +71,10 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->userMenu(position: UserMenuPosition::Topbar)
             ->userMenuItems([
+                Action::make('workspaces')
+                    ->label('Cambiar de espacio')
+                    ->icon(Heroicon::OutlinedSquares2x2)
+                    ->url(fn (): string => route('home')),
                 'logout' => fn (Action $action): Action => $action->label('Cerrar sesión'),
             ])
             ->renderHook(
@@ -118,6 +122,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                \App\Http\Middleware\RememberWorkspace::class,
             ]);
     }
 

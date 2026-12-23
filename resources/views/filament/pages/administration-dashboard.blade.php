@@ -1,45 +1,70 @@
-@php
-    $metricPresentations = [
-        'Empresas' => ['icon' => 'heroicon-o-building-office-2', 'tone' => 'bg-cyan-50 text-cyan-700 dark:bg-cyan-400/10 dark:text-cyan-300'],
-        'Áreas' => ['icon' => 'heroicon-o-chart-bar', 'tone' => 'bg-indigo-50 text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-300'],
-        'Roles' => ['icon' => 'heroicon-o-shield-check', 'tone' => 'bg-violet-50 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300'],
-        'Usuarios' => ['icon' => 'heroicon-o-users', 'tone' => 'bg-blue-50 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300'],
-        'Solicitudes pendientes' => ['icon' => 'heroicon-o-clock', 'tone' => 'bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300'],
-        'Clientes' => ['icon' => 'heroicon-o-user-group', 'tone' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300'],
-        'Productos' => ['icon' => 'heroicon-o-cube', 'tone' => 'bg-cyan-50 text-cyan-700 dark:bg-cyan-400/10 dark:text-cyan-300'],
-        'Repuestos' => ['icon' => 'heroicon-o-wrench-screwdriver', 'tone' => 'bg-orange-50 text-orange-700 dark:bg-orange-400/10 dark:text-orange-300'],
-        'Asignaciones' => ['icon' => 'heroicon-o-link', 'tone' => 'bg-teal-50 text-teal-700 dark:bg-teal-400/10 dark:text-teal-300'],
-        'Valorizaciones' => ['icon' => 'heroicon-o-currency-dollar', 'tone' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300'],
-        'Cotizaciones' => ['icon' => 'heroicon-o-document-text', 'tone' => 'bg-blue-50 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300'],
-    ];
-@endphp
-
 <x-filament-panels::page>
-    <div class="administration-dashboard space-y-8">
-        @if (count($metrics) > 0)
-            <dl class="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
-                @foreach ($metrics as $metric)
-                    @php($presentation = $metricPresentations[$metric['label']] ?? ['icon' => 'heroicon-o-chart-bar', 'tone' => 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200'])
-                    <div class="dashboard-metric-card flex min-h-28 min-w-0 items-start justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                        <div class="min-w-0">
-                            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ $metric['label'] }}</dt>
-                            <dd class="mt-1 text-xl font-semibold tabular-nums text-slate-950 dark:text-white">
-                                {{ number_format($metric['value']) }}
-                            </dd>
-                            <p class="mt-1 text-xs leading-4 text-slate-500 dark:text-slate-400">{{ $metric['detail'] }}</p>
-                        </div>
-                        <span class="dashboard-metric-card__icon {{ $presentation['tone'] }}" aria-hidden="true">
-                            <x-filament::icon :icon="$presentation['icon']" class="size-5" />
-                        </span>
+    <div class="administration-dashboard ja-home">
+        <div class="ja-kpis">
+            @foreach (['Empresas', 'Empleados', 'Clientes', 'Solicitudes pendientes'] as $label)
+                @if ($metrics->has($label))
+                    <a href="{{ url('administracion/'.$links[$label]) }}" class="ja-box ja-kpi" wire:navigate>
+                        <span>{{ $label }}</span>
+                        <strong>{{ number_format($metrics[$label]['value']) }}</strong>
+                        <x-filament::icon icon="heroicon-m-arrow-up-right" class="size-4"/>
+                    </a>
+                @endif
+            @endforeach
+        </div>
+        <div class="ja-panels">
+            @if ($pending !== null)
+                <section class="ja-box">
+                    <h2>Solicitudes de acceso</h2>
+                    @forelse ($pending as $person)
+                        <a class="ja-line" href="{{ url('administracion/empleados/aprobaciones') }}" wire:navigate>
+                            <span>{{ $person->name }} · {{ $person->created_at->format('d/m') }}</span><b>Revisar →</b>
+                        </a>
+                    @empty
+                        <p class="ja-clear">Todas las solicitudes están atendidas.</p>
+                    @endforelse
+                    <a class="ja-link" href="{{ url('administracion/empleados/aprobaciones') }}" wire:navigate>Ver aprobaciones →</a>
+                </section>
+            @endif
+            @if ($actions)
+                <section class="ja-box">
+                    <h2>Acciones rápidas</h2>
+                    <div class="ja-actions">
+                        @foreach ($actions as $label => $path)
+                            <a href="{{ url('administracion/'.$path) }}" wire:navigate>{{ $label }} <span aria-hidden="true">↗</span></a>
+                        @endforeach
                     </div>
-                @endforeach
-            </dl>
-        @else
-            <p class="rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-600 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300">
-                No hay indicadores disponibles para los permisos asignados a tu usuario.
-            </p>
-        @endif
-
+                </section>
+            @endif
+            @foreach (['Catálogo' => ['Productos', 'Repuestos', 'Asignaciones'], 'Organización' => ['Áreas','Roles','Administradores']] as $heading => $keys)
+                @if ($metrics->only($keys)->isNotEmpty())
+                    <section class="ja-box">
+                        <h2>{{ $heading }}</h2>
+                        @foreach ($metrics->only($keys) as $metric)
+                            <a class="ja-line" href="{{ url('administracion/'.$links[$metric['label']]) }}" wire:navigate>
+                                {{ $metric['label'] }} <b>{{ number_format($metric['value']) }}</b>
+                            </a>
+                        @endforeach
+                    </section>
+                @endif
+            @endforeach
+            @if ($adminInfo)
+                <section class="ja-box">
+                    <h2>Estado del sistema</h2>
+                    @foreach ($adminInfo as $name => $value)
+                        <div class="ja-line">{{ $name }} <b>{{ $value }}</b></div>
+                    @endforeach
+                </section>
+            @endif
+            @if ($metrics->has('Valorizaciones del mes') || $metrics->has('Cotizaciones del mes'))
+                <section class="ja-box">
+                    <h2>Operación · {{ now()->locale('es')->translatedFormat('F Y') }}</h2>
+                    @foreach ($metrics->only(['Valorizaciones del mes','Valorizado PEN del mes','Cotizaciones del mes']) as $metric)
+                        <div class="ja-line">{{ $metric['label'] }} <b>{{ str_contains($metric['label'], 'PEN') ? 'S/ '.number_format($metric['value'], 2) : number_format($metric['value']) }}</b></div>
+                    @endforeach
+                    <small>Las cotizaciones excluyen borradores y versiones reemplazadas.</small>
+                </section>
+            @endif
+        </div>
         @if (count($chartGroups) > 0)
             <section class="space-y-4" aria-labelledby="dashboard-charts-heading">
                 <div>

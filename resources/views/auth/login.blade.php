@@ -25,11 +25,14 @@
             <main id="contenido" class="orbit-registration orbit-auth orbit-auth-page">
             <form method="POST" action="{{ route('login.store') }}" class="orbit-registration__form orbit-auth__form">
                 @csrf
+                @if ($workspace)
+                    <input type="hidden" name="espacio" value="{{ request()->query('espacio') }}">
+                @endif
 
                 <div class="orbit-registration__intro">
                     <h1>Iniciar sesión <span class="orbit-auth__title-brand">en JUNOVA</span></h1>
                     <p>Ingresa tus credenciales para continuar.</p>
-                    <p class="orbit-auth__role-note">Tu espacio de trabajo se abrirá según tu rol.</p>
+                    <p class="orbit-auth__role-note">{{ $workspace ? 'Continuar a '.$workspace.' si tu rol lo permite.' : 'Tu espacio de trabajo se abrirá según tu rol.' }}</p>
                     @if ($errors->has('auth'))
                         <div id="auth-error" class="orbit-registration__error orbit-auth__form-error" role="alert">
                             {{ $errors->first('auth') }}

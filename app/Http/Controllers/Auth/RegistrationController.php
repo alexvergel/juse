@@ -62,9 +62,9 @@ class RegistrationController extends Controller
                 ->actions([
                     Action::make('review')
                         ->label('Revisar solicitudes')
-                        ->url(route('filament.administracion.resources.empleados.index')),
+                        ->url(route('filament.administracion.resources.empleados.aprobaciones')),
                 ])
-                ->sendToDatabase($administrators);
+                ->sendToDatabase($administrators, isEventDispatched: true);
 
             return $user;
         });

@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\AreaCompanyAssignments;
 
+use App\Filament\Resources\AreaCompanyAssignments\Pages\AssignAreaCompanies;
 use App\Filament\Resources\AreaCompanyAssignments\Pages\EditAreaCompanyAssignment;
-use App\Filament\Resources\AreaCompanyAssignments\Pages\ListAreaCompanyAssignments;
 use App\Filament\Resources\AreaCompanyAssignments\Schemas\AreaCompanyAssignmentForm;
 use App\Filament\Resources\AreaCompanyAssignments\Tables\AreaCompanyAssignmentsTable;
 use App\Models\Area;
@@ -56,7 +56,7 @@ class AreaCompanyAssignmentResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => ListAreaCompanyAssignments::route('/'),
+            'index' => AssignAreaCompanies::route('/'),
             'edit' => EditAreaCompanyAssignment::route('/{record}/editar'),
         ];
     }

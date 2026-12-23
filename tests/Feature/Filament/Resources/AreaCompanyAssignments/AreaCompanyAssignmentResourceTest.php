@@ -2,8 +2,7 @@
 
 namespace Tests\Feature\Filament\Resources\AreaCompanyAssignments;
 
-use App\Filament\Resources\AreaCompanyAssignments\Pages\EditAreaCompanyAssignment;
-use App\Filament\Resources\AreaCompanyAssignments\Pages\ListAreaCompanyAssignments;
+use App\Filament\Resources\AreaCompanyAssignments\Pages\AssignAreaCompanies;
 use App\Models\Area;
 use App\Models\Company;
 use App\Models\User;
@@ -23,7 +22,11 @@ class AreaCompanyAssignmentResourceTest extends TestCase
         $admin = User::factory()->create();
         $admin->assignRole('super_admin');
         $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
-        $company = Company::query()->create(['legal_name' => 'Empresa asignada']);
+        $company = Company::query()->create([
+            'legal_name' => 'Empresa asignada',
+            'tax_id' => '20123456789',
+            'fiscal_address' => 'AV. NO MOSTRAR',
+        ]);
         $otherCompany = Company::query()->create(['legal_name' => 'Empresa no asignada']);
 
         $this->actingAs($admin);
@@ -32,12 +35,15 @@ class AreaCompanyAssignmentResourceTest extends TestCase
         $this->get('/administracion/asignacion-empresas')
             ->assertOk()
             ->assertSeeText('Asignación empresas')
+            ->assertSeeText('RUC 20123456789')
+            ->assertDontSeeText('AV. NO MOSTRAR')
             ->assertDontSeeText('Asignaciones de empresas por área');
 
-        Livewire::test(EditAreaCompanyAssignment::class, ['record' => $area->getKey()])
-            ->fillForm(['companies' => [$company->getKey()]])
-            ->call('save')
-            ->assertHasNoFormErrors();
+        Livewire::test(AssignAreaCompanies::class)
+            ->set('areaId', (string) $area->getKey())
+            ->set('selectedCompanyIds', [(string) $company->getKey()])
+            ->call('confirmAssignment')
+            ->assertHasNoErrors();
 
         $this->assertDatabaseHas('area_company', [
             'area_id' => $area->getKey(),
@@ -48,10 +54,24 @@ class AreaCompanyAssignmentResourceTest extends TestCase
             'company_id' => $otherCompany->getKey(),
         ]);
 
-        Livewire::test(ListAreaCompanyAssignments::class)
-            ->call('loadTable')
-            ->assertSeeText('Empresa asignada')
-            ->assertSeeText('Total empresas');
+        Livewire::test(AssignAreaCompanies::class)
+            ->set('areaId', (string) $area->getKey())
+            ->assertSeeText('empresa asignada')
+            ->call('switchList', true)
+            ->set('removeIds', [$company->id, $otherCompany->id])
+            ->call('applyChanges')
+            ->assertHasErrors('removeIds');
+
+        $this->assertTrue($area->companies()->whereKey($company)->exists());
+
+        Livewire::test(AssignAreaCompanies::class)
+            ->set('areaId', (string) $area->id)
+            ->call('switchList', true)
+            ->set('removeIds', [$company->id])
+            ->call('applyChanges')
+            ->assertHasNoErrors();
+
+        $this->assertFalse($area->companies()->whereKey($company)->exists());
     }
 
     public function test_users_without_area_management_permission_cannot_open_assignments(): void
@@ -65,7 +85,31 @@ class AreaCompanyAssignmentResourceTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_company_assignment_appears_below_product_assignment_and_before_areas(): void
+    public function test_switching_areas_resets_search_and_shows_companies_from_other_areas(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $firstArea = Area::query()->where('nombre', 'Administración')->firstOrFail();
+        $secondArea = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $company = Company::query()->create([
+            'legal_name' => 'Empresa compartida',
+            'tax_id' => '20123456789',
+        ]);
+        $company->areas()->attach($firstArea->getKey());
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(AssignAreaCompanies::class)
+            ->set('areaId', (string) $firstArea->getKey())
+            ->assertDontSeeText('Empresa compartida')
+            ->set('search', 'SIN COINCIDENCIA')
+            ->set('areaId', (string) $secondArea->getKey())
+            ->assertSeeText('Empresa compartida');
+    }
+
+    public function test_assignments_follow_areas_and_start_with_companies(): void
     {
         $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
@@ -84,7 +128,7 @@ class AreaCompanyAssignmentResourceTest extends TestCase
         $this->assertNotFalse($productAssignmentPosition);
         $this->assertNotFalse($companyAssignmentPosition);
         $this->assertNotFalse($areasPosition);
-        $this->assertLessThan($companyAssignmentPosition, $productAssignmentPosition);
-        $this->assertLessThan($areasPosition, $companyAssignmentPosition);
+        $this->assertLessThan($productAssignmentPosition, $companyAssignmentPosition);
+        $this->assertLessThan($companyAssignmentPosition, $areasPosition);
     }
 }

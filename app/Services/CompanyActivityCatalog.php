@@ -63,6 +63,17 @@ class CompanyActivityCatalog
         return array_values($normalizedActivityNumbers);
     }
 
+    public static function description(mixed $activityNumber): ?string
+    {
+        if (! is_string($activityNumber) && ! is_int($activityNumber)) {
+            return null;
+        }
+
+        $activityNumber = trim((string) $activityNumber);
+
+        return self::DETAILS[$activityNumber] ?? null;
+    }
+
     /**
      * @param  array<mixed>  $activityDescriptions
      * @return array<int, string>

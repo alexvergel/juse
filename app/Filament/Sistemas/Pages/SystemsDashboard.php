@@ -2,12 +2,17 @@
 
 namespace App\Filament\Sistemas\Pages;
 
+use App\Filament\Pages\WorkspaceDashboard;
 use App\Models\User;
+use App\Models\WorkspaceRecord;
 use Filament\Facades\Filament;
-use Filament\Pages\Dashboard as BaseDashboard;
 
-class SystemsDashboard extends BaseDashboard
+class SystemsDashboard extends WorkspaceDashboard
 {
+    protected const PANEL = 'sistemas';
+
+    protected const TABS = WorkspaceRecord::SYSTEMS;
+
     protected static ?string $title = 'Sistemas';
 
     protected static ?string $navigationLabel = 'Sistemas';

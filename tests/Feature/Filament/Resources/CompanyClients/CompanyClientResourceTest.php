@@ -223,7 +223,17 @@ class CompanyClientResourceTest extends TestCase
             ->assertSeeText('1')
             ->assertSee(CompanyClientResource::getUrl('index', ['empresa' => $company->getKey()]), false)
             ->assertSeeText('Clientes por asignar')
-            ->assertSeeText($availableClient->legal_name);
+            ->assertSee('xl:grid-cols-4', false)
+            ->assertSeeText($availableClient->legal_name)
+            ->set('selectedClientIds', [$availableClient->id])
+            ->call('switchList', true)
+            ->assertSeeText($assignedClient->legal_name)
+            ->set('removeIds', [$assignedClient->id])
+            ->call('applyChanges')
+            ->assertHasNoErrors();
+
+        $this->assertEquals([$availableClient->id], $company->clients()->pluck('master_client_id')->all());
+        $this->assertModelExists($assignedClient);
     }
 
     public function test_client_catalog_edits_master_data_without_changing_company_assignment_data(): void

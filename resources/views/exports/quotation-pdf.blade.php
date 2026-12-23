@@ -45,6 +45,11 @@
         .totals td { border-bottom: 1px solid #d6dce7; padding: 6px; }
         .totals tr:last-child { background: #eef2ff; color: {{ $quotation->issuer_primary_color ?: '#1e3a8a' }}; font-size: 12px; font-weight: bold; }
         .conditions { background: #f5f7fb; border-radius: 5px; margin-top: 18px; padding: 10px; }
+        @if ($quotation->issuer_layout === 'Compacta')
+            .items th, .items td, .totals td { padding: 3px 5px; }
+            .header { margin-bottom: 10px; padding-bottom: 7px; }
+            h2 { margin: 10px 0 4px; }
+        @endif
     </style>
 </head>
 <body>

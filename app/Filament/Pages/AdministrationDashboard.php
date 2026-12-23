@@ -6,7 +6,9 @@ use App\Filament\Resources\Areas\AreaResource;
 use App\Filament\Resources\Companies\CompanyResource;
 use App\Filament\Resources\CompanyClients\CompanyClientResource;
 use App\Filament\Resources\CompanyProducts\CompanyProductResource;
+use App\Filament\Resources\CompanyProducts\Pages\AssignCompanyProducts;
 use App\Filament\Resources\Employees\EmployeeResource;
+use App\Filament\Resources\MasterClients\MasterClientResource;
 use App\Filament\Resources\MasterProducts\MasterProductResource;
 use App\Filament\Resources\Quotations\QuotationResource;
 use App\Filament\Resources\Roles\RoleResource;
@@ -14,22 +16,22 @@ use App\Filament\Resources\Users\UserResource;
 use App\Filament\Resources\Valuations\ValuationResource;
 use App\Models\Area;
 use App\Models\Company;
-use App\Models\CompanyClient;
-use App\Models\CompanyProduct;
 use App\Models\MasterProduct;
 use App\Models\Quotation;
+use App\Models\QuotationSetting;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Valuation;
+use App\Services\WorkspaceHealth;
 use Filament\Facades\Filament;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Illuminate\Auth\Access\AuthorizationException;
 
 class AdministrationDashboard extends BaseDashboard
 {
-    protected static ?string $title = 'Dashboard';
+    protected static ?string $title = 'Resumen';
 
-    protected static ?string $navigationLabel = 'Dashboard';
+    protected static ?string $navigationLabel = 'Resumen';
 
     protected string $view = 'filament.pages.administration-dashboard';
 
@@ -50,7 +52,7 @@ class AdministrationDashboard extends BaseDashboard
         }
 
         $metricGroups = [];
-        $addMetric = static function (string $group, string $label, int $value, string $detail) use (&$metricGroups): void {
+        $addMetric = static function (string $group, string $label, int|float $value, string $detail) use (&$metricGroups): void {
             $metricGroups[$group][] = [
                 'label' => $label,
                 'value' => $value,
@@ -91,7 +93,7 @@ class AdministrationDashboard extends BaseDashboard
         }
 
         if (CompanyClientResource::canAccess()) {
-            $addMetric('Operación', 'Clientes', CompanyClient::query()->count(), 'Vinculados a empresas');
+            $addMetric('Operación', 'Clientes', CompanyClientResource::getEloquentQuery()->distinct()->count('master_client_id'), 'Vinculados a empresas');
         }
 
         if (MasterProductResource::canAccess()) {
@@ -110,7 +112,7 @@ class AdministrationDashboard extends BaseDashboard
         }
 
         if (CompanyProductResource::canAccess()) {
-            $addMetric('Catálogo', 'Asignaciones', CompanyProduct::query()->count(), 'Productos vinculados a empresas');
+            $addMetric('Catálogo', 'Asignaciones', CompanyProductResource::getEloquentQuery()->count(), 'Productos vinculados a empresas');
         }
 
         if (ValuationResource::canAccess()) {
@@ -121,7 +123,7 @@ class AdministrationDashboard extends BaseDashboard
                 ->whereBetween('valued_at', [$startOfMonth, $endOfMonth]);
 
             $addMetric('Operación', 'Valorizaciones del mes', (clone $monthlyValuations)->count(), 'Registradas este mes');
-            $addMetric('Operación', 'Valorizado PEN del mes', (int) (clone $monthlyValuations)->sum('total_pen'), 'En soles peruanos');
+            $addMetric('Operación', 'Valorizado PEN del mes', (float) (clone $monthlyValuations)->sum('total_pen'), 'En soles peruanos');
         }
 
         if (QuotationResource::canAccess()) {
@@ -129,31 +131,51 @@ class AdministrationDashboard extends BaseDashboard
             $endOfMonth = now()->endOfMonth();
             $monthlyQuotations = Quotation::query()
                 ->visibleTo(Filament::auth()->user())
+                ->whereNotIn('status', ['draft', 'replaced'])
                 ->whereBetween('issued_at', [$startOfMonth, $endOfMonth]);
 
             $addMetric('Operación', 'Cotizaciones del mes', (clone $monthlyQuotations)->count(), 'Emitidas este mes');
         }
 
+        $metrics = collect($metricGroups)->flatten(1)->keyBy('label');
         $chartGroups = [];
-
-        foreach ($metricGroups as $group => $metrics) {
-            if (count($metrics) < 2) {
-                continue;
+        foreach ($metricGroups as $title => $rows) {
+            $rows = array_values(array_filter($rows, fn ($row) => ! str_contains($row['label'], 'PEN')));
+            if (count($rows) > 1) {
+                $chartGroups[] = ['title' => $title, 'labels' => array_column($rows, 'label'), 'values' => array_column($rows, 'value')];
             }
-
-            $chartGroups[] = [
-                'title' => $group,
-                'labels' => array_column($metrics, 'label'),
-                'values' => array_column($metrics, 'value'),
-            ];
         }
 
-        $metrics = array_merge([], ...array_values($metricGroups));
-
-        return [
-            'metricGroups' => $metricGroups,
-            'metrics' => $metrics,
-            'chartGroups' => $chartGroups,
+        $links = [
+            'Empresas' => 'empresas', 'Empleados' => 'empleados', 'Clientes' => 'clientes-asignados',
+            'Solicitudes pendientes' => 'empleados/aprobaciones', 'Roles' => 'roles', 'Áreas' => 'areas',
+            'Administradores' => 'administradores', 'Productos' => 'productos-maestros', 'Repuestos' => 'productos-maestros',
+            'Asignaciones' => 'productos',
         ];
+        $actions = [];
+        if (CompanyResource::canCreate()) {
+            $actions['Registrar empresa'] = 'empresas/crear';
+        }
+        if (MasterClientResource::canCreate()) {
+            $actions['Registrar cliente'] = 'clientes/crear';
+        }
+        if (AssignCompanyProducts::canAccess()) {
+            $actions['Asignar productos'] = 'productos/asignar';
+        }
+        if (RoleResource::canAccess()) {
+            $actions['Gestionar roles'] = 'roles';
+        }
+        $pending = $adminInfo = null;
+        if ($user->hasRole('super_admin')) {
+            $pending = EmployeeResource::getEloquentQuery()->where('is_approved', false)->oldest()->limit(4)->get();
+            $adminInfo = [
+                'Tipo de cambio' => QuotationSetting::current()->exchange_rate ?: 'Sin configurar',
+                'API Perú' => filled(config('services.apiperu.key')) ? 'Token configurado' : 'Sin token',
+            ];
+            $adminInfo += array_filter(app(WorkspaceHealth::class)->check(true),
+                fn ($key) => str_starts_with($key, 'Última copia'), ARRAY_FILTER_USE_KEY);
+        }
+
+        return compact('metrics', 'chartGroups', 'links', 'actions', 'pending', 'adminInfo');
     }
 }

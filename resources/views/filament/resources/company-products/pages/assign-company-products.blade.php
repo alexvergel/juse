@@ -1,11 +1,25 @@
 <x-filament-panels::page>
     <div class="space-y-6">
         @if ($companies->isEmpty())
-            <p role="status" class="rounded-xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-700 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200">
-                No tienes empresas activas con permiso para asignarles productos.
-            </p>
+            <x-filament::section role="status">
+                <div class="flex items-start gap-4">
+                    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-50 text-primary-600 dark:bg-primary-400/10 dark:text-primary-300" aria-hidden="true">
+                        <x-filament::icon icon="heroicon-o-building-office" class="size-5" />
+                    </span>
+                    <div>
+                        <h2 class="text-base font-semibold text-gray-950 dark:text-white">No hay empresas disponibles</h2>
+                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">No tienes empresas activas con permiso para asignarles productos.</p>
+                    </div>
+                </div>
+            </x-filament::section>
         @else
-            <section class="space-y-5 rounded-xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-slate-900">
+            <div class="ja-period" aria-label="Progreso">
+                <b>1 · Empresa y rubro</b><span>→</span>
+                <b>2 · Selección aleatoria</b><span>→</span>
+                <b>3 · Confirmar</b>
+            </div>
+            <div class="ja-actions ja-stats"><span>{{ number_format($availableCount) }} disponibles</span><strong>{{ number_format($previewTotal) }} seleccionados</strong><span>{{ number_format($assignedProductsCount) }} asignados</span></div>
+            <x-filament::section>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                     <div>
                         <label for="companyId" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200">Empresa</label>
@@ -44,12 +58,12 @@
                     </div>
 
                     <div>
-                        <label for="quantity" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200">Productos distintos</label>
+                        <label for="quantity" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200">Cantidad de productos</label>
                         <input
                             id="quantity"
                             type="number"
                             min="1"
-                            max="{{ max($availableCount, 1) }}"
+                            max="{{ max($availableCount, 1) }}" @disabled(!$availableCount)
                             step="1"
                             wire:model.blur="quantity"
                             aria-invalid="{{ $errors->has('quantity') ? 'true' : 'false' }}"
@@ -57,7 +71,11 @@
                             class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-950 shadow-sm outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-700/20 dark:border-white/15 dark:bg-slate-950 dark:text-white"
                         >
                         <p id="quantity-help" class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                            {{ number_format($availableCount, 0, ',', '.') }} productos disponibles para esta empresa y rubro.
+                            @if ($availableCount > 0)
+                                Elige entre 1 y {{ number_format($availableCount, 0, ',', '.') }} productos disponibles para esta empresa y rubro.
+                            @else
+                                No hay productos disponibles para esta empresa y rubro. Elige otro rubro o empresa.
+                            @endif
                         </p>
                         @error('quantity')
                             <p id="quantity-error" role="alert" class="mt-1.5 text-sm text-danger-600 dark:text-danger-400">{{ $message }}</p>
@@ -77,6 +95,7 @@
                                 @if ($assignedProductsUrl)
                                     <a
                                         href="{{ $assignedProductsUrl }}"
+                                        wire:navigate
                                         class="font-semibold text-cyan-800 underline underline-offset-4 hover:text-cyan-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 dark:text-cyan-300 dark:hover:text-cyan-200"
                                     >
                                         Ver productos asignados
@@ -97,10 +116,10 @@
                         <span wire:loading wire:target="generateSelection">Preparando selección…</span>
                     </button>
                 </div>
-            </section>
+            </x-filament::section>
 
             @if ($previewProductIds !== [])
-                <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-slate-900" aria-labelledby="preview-heading">
+                <x-filament::section aria-labelledby="preview-heading">
                     <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
                         <div>
                             <h2 id="preview-heading" class="text-base font-semibold text-slate-950 dark:text-white">Revisa la selección</h2>
@@ -144,6 +163,7 @@
                         </div>
 
                         <div class="flex flex-col justify-between gap-3 border-t border-slate-200 pt-4 dark:border-white/10 sm:flex-row sm:items-center">
+                            @if ($lastPreviewPage > 1)
                             <nav class="flex items-center gap-3" aria-label="Páginas de productos seleccionados">
                                 <button
                                     type="button"
@@ -165,6 +185,7 @@
                                     Siguiente
                                 </button>
                             </nav>
+                            @endif
 
                             <div class="flex flex-col gap-2 sm:flex-row">
                                 <button
@@ -178,7 +199,7 @@
                                 </button>
                                 <button
                                     type="button"
-                                    wire:click="confirmAssignment"
+                                    wire:click="confirmAssignment" wire:confirm="¿Asignar {{ $previewTotal }} productos a {{ $company?->legal_name }}?"
                                     wire:loading.attr="disabled"
                                     wire:target="confirmAssignment"
                                     @disabled($previewProducts->count() !== $previewTotal)
@@ -193,10 +214,10 @@
                             <p role="alert" class="text-sm text-danger-600 dark:text-danger-400">{{ $message }}</p>
                         @enderror
                     @endif
-                </section>
+                </x-filament::section>
             @endif
 
-            <p class="rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm leading-6 text-cyan-950 dark:border-cyan-300/20 dark:bg-cyan-300/10 dark:text-cyan-100">
+            <p class="text-sm leading-6 text-gray-500 dark:text-gray-400">
                 La asignación no reduce ni modifica el catálogo maestro. Cada empresa recibe sus propios registros y el precio inicial en soles; luego puedes ajustarlo sin cambiar el precio maestro.
             </p>
         @endif

@@ -2,17 +2,16 @@
 
 namespace App\Filament\Pages;
 
+use App\Exports\AuditLogExport;
 use App\Models\Company;
-use App\Models\CompanyClient;
-use App\Models\CompanyMembership;
-use App\Models\CompanyProduct;
-use App\Models\MasterProduct;
 use App\Models\QuotationSetting;
 use App\Models\User;
 use App\Services\ApiPeruClient;
 use App\Services\ApiPeruException;
+use App\Services\AuditLogFormatter;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -21,15 +20,26 @@ use Filament\Schemas\Components\Form;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use Livewire\WithPagination;
+use Maatwebsite\Excel\Facades\Excel;
 use Spatie\Activitylog\Models\Activity;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * @property-read Schema $form
  */
 class GlobalQuotationSettings extends Page
 {
+    use WithPagination;
+
+    private const AVAILABLE_SECTIONS = ['cotizacion', 'api-peru', 'backups', 'auditoria'];
+
     protected static ?string $slug = 'configuracion';
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
@@ -49,11 +59,23 @@ class GlobalQuotationSettings extends Page
      */
     public ?array $data = [];
 
+    public string $activeSection = 'cotizacion';
+
     public string $exchangeDate = '';
 
     public string $exchangePassword = '';
 
     public ?string $exchangeRateError = null;
+
+    public ?string $dateFrom = null;
+
+    public ?string $dateTo = null;
+
+    public ?string $actor = null;
+
+    public ?string $subjectType = null;
+
+    public ?string $event = null;
 
     public static function canAccess(): bool
     {
@@ -62,10 +84,26 @@ class GlobalQuotationSettings extends Page
         return $user instanceof User && $user->hasRole('super_admin');
     }
 
+    #[Locked]
+    public array $originalSettings = [];
+
+    #[Locked]
+    public ?string $restoredLayout = null;
+
+    #[Locked]
+    public array $review = [];
+
+    private const FIELDS = ['quotation_layout' => 'Distribución', 'exchange_rate' => 'Tipo de cambio', 'tax_rate' => 'IGV (%)', 'product_block_days' => 'Días de bloqueo'];
+
     public function mount(): void
     {
+        if (! in_array($this->activeSection, self::AVAILABLE_SECTIONS, true)) {
+            $this->activeSection = 'cotizacion';
+        }
+
         $this->exchangeDate = now()->toDateString();
-        $this->form->fill(QuotationSetting::current()->attributesToArray());
+        $this->originalSettings = QuotationSetting::current()->only(array_keys(self::FIELDS));
+        $this->form->fill($this->originalSettings);
 
         $user = Filament::auth()->user();
         $cachedRate = $user instanceof User
@@ -136,37 +174,181 @@ class GlobalQuotationSettings extends Page
             throw new AuthorizationException;
         }
 
-        $recentActivity = Activity::query()
-            ->with('causer')
-            ->latest('created_at')
-            ->latest('id')
-            ->limit(8)
-            ->get()
-            ->map(static function (Activity $activity): array {
-                $event = match ($activity->event) {
-                    'created' => 'creó',
-                    'deleted' => 'eliminó',
-                    default => 'actualizó',
-                };
-                $subject = match ($activity->subject_type) {
-                    Company::class => 'una empresa',
-                    CompanyClient::class, CompanyMembership::class => 'un registro de empresa',
-                    CompanyProduct::class => 'una asignación de producto',
-                    MasterProduct::class => 'un producto o repuesto',
-                    User::class => 'un usuario',
-                    default => 'un registro',
-                };
+        $activities = $this->displayActivitiesQuery()->paginate(25);
 
-                return [
-                    'description' => "{$event} {$subject}",
-                    'actor' => $activity->causer instanceof User ? $activity->causer->name : 'Sistema',
-                    'created_at' => $activity->created_at,
-                ];
-            });
+        $subjectTypes = Activity::query()
+            ->distinct('subject_type')
+            ->pluck('subject_type')
+            ->filter()
+            ->mapWithKeys(fn (string $type): array => [
+                $type => AuditLogFormatter::subjectTypeLabel($type),
+            ])
+            ->all();
+
+        $events = Activity::query()
+            ->distinct('event')
+            ->pluck('event')
+            ->filter()
+            ->mapWithKeys(fn (string $event): array => [
+                $event => AuditLogFormatter::eventFilterLabel($event),
+            ])
+            ->all();
 
         return [
-            'recentActivity' => $recentActivity,
+            'settingHistory' => $this->history()->with('causer')->latest('id')->limit(10)->get(),
+            'companyCount' => Company::count(),
+            'fieldNames' => self::FIELDS,
+            'activities' => $activities,
+            'subjectTypes' => $subjectTypes,
+            'events' => $events,
         ];
+    }
+
+    public function export(): BinaryFileResponse
+    {
+        abort_unless(static::canAccess(), 403);
+
+        return Excel::download(
+            new AuditLogExport($this->queryForFilters(
+                $this->validate($this->filterRules(), $this->filterMessages()),
+            )),
+            'auditoria.xlsx',
+        );
+    }
+
+    public function clearFilters(): void
+    {
+        $this->dateFrom = null;
+        $this->dateTo = null;
+        $this->actor = null;
+        $this->subjectType = null;
+        $this->event = null;
+
+        foreach (array_keys($this->filterRules()) as $property) {
+            $this->resetErrorBag($property);
+        }
+
+        $this->resetPage();
+    }
+
+    public function updated(string $property): void
+    {
+        if ($property === 'activeSection') {
+            if (! in_array($this->activeSection, self::AVAILABLE_SECTIONS, true)) {
+                $this->activeSection = 'cotizacion';
+            }
+
+            return;
+        }
+
+        if (! array_key_exists($property, $this->filterRules())) {
+            return;
+        }
+
+        $this->resetPage();
+        $this->validateOnly($property, $this->filterRules(), $this->filterMessages());
+    }
+
+    /**
+     * @return array{
+     *     dateFrom: list<string>,
+     *     dateTo: list<string>,
+     *     actor: list<string>,
+     *     subjectType: list<string>,
+     *     event: list<string>
+     * }
+     */
+    private function filterRules(): array
+    {
+        return [
+            'dateFrom' => ['nullable', 'date'],
+            'dateTo' => ['nullable', 'date'],
+            'actor' => ['nullable', 'string', 'max:255'],
+            'subjectType' => ['nullable', 'string', 'max:255'],
+            'event' => ['nullable', 'string', 'max:255'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function filterMessages(): array
+    {
+        return [
+            'dateFrom.date' => 'Ingresa una fecha inicial válida.',
+            'dateTo.date' => 'Ingresa una fecha final válida.',
+            'actor.max' => 'El usuario no puede superar los 255 caracteres.',
+        ];
+    }
+
+    private function displayActivitiesQuery(): Builder
+    {
+        $validator = Validator::make($this->filterData(), $this->filterRules(), $this->filterMessages());
+
+        if ($validator->fails()) {
+            return Activity::query()->whereRaw('1 = 0');
+        }
+
+        return $this->queryForFilters($validator->validated());
+    }
+
+    /**
+     * @return array{
+     *     dateFrom: ?string,
+     *     dateTo: ?string,
+     *     actor: ?string,
+     *     subjectType: ?string,
+     *     event: ?string
+     * }
+     */
+    private function filterData(): array
+    {
+        return [
+            'dateFrom' => $this->dateFrom,
+            'dateTo' => $this->dateTo,
+            'actor' => $this->actor,
+            'subjectType' => $this->subjectType,
+            'event' => $this->event,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function queryForFilters(array $filters): Builder
+    {
+        $query = Activity::query()
+            ->with('causer')
+            ->latest('created_at')
+            ->latest('id');
+
+        if (filled($filters['dateFrom'])) {
+            $query->whereDate('created_at', '>=', $filters['dateFrom']);
+        }
+
+        if (filled($filters['dateTo'])) {
+            $query->whereDate('created_at', '<=', $filters['dateTo']);
+        }
+
+        if (filled($filters['actor'])) {
+            $actor = $filters['actor'];
+
+            $query->whereHas('causer', function (Builder $query) use ($actor): void {
+                $query->where('first_names', 'like', "%{$actor}%")
+                    ->orWhere('paternal_surname', 'like', "%{$actor}%")
+                    ->orWhere('email', 'like', "%{$actor}%");
+            });
+        }
+
+        if (filled($filters['subjectType'])) {
+            $query->where('subject_type', $filters['subjectType']);
+        }
+
+        if (filled($filters['event'])) {
+            $query->where('event', $filters['event']);
+        }
+
+        return $query;
     }
 
     public function form(Schema $schema): Schema
@@ -174,9 +356,10 @@ class GlobalQuotationSettings extends Page
         return $schema
             ->components([
                 Form::make([
-                    TextInput::make('quotation_layout')
+                    Select::make('quotation_layout')
                         ->label('Distribución de cotización')
-                        ->maxLength(255)
+                        ->options(fn () => collect(['Estándar', 'Compacta', $this->originalSettings['quotation_layout'] ?? null, $this->restoredLayout])->filter()->mapWithKeys(fn ($value) => [$value => $value])->all())
+                        ->placeholder('Estándar')->live()
                         ->nullable(),
                     TextInput::make('exchange_rate')
                         ->label('Tipo de cambio (S/ por USD)')
@@ -199,17 +382,44 @@ class GlobalQuotationSettings extends Page
                         ->maxValue(65535)
                         ->required(),
                 ])
-                    ->livewireSubmitHandler('save')
+                    ->livewireSubmitHandler('reviewChanges')
                     ->footer([
                         Actions::make([
                             Action::make('save')
-                                ->label('Guardar cambios')
-                                ->submit('save')
+                                ->label('Revisar cambios')
+                                ->submit('reviewChanges')
                                 ->keyBindings(['mod+s']),
                         ]),
                     ]),
             ])
             ->statePath('data');
+    }
+
+    private function history()
+    {
+        return Activity::query()->where('log_name', 'configuracion')->where('subject_type', QuotationSetting::class)->where('subject_id', 1);
+    }
+
+    public function restoreVersion(int $id): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $prior = $this->history()->findOrFail($id)->properties['before'];
+        $this->restoredLayout = $prior['quotation_layout'] ?? null;
+        $this->data = $prior;
+        $this->form->fill($prior);
+        $this->review = [];
+        Notification::make()->title('Valores anteriores cargados. Revísalos antes de confirmar.')->send();
+    }
+
+    public function reviewChanges(): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $this->review = $this->form->getState();
+    }
+
+    public function cancelReview(): void
+    {
+        $this->review = [];
     }
 
     public function save(): void
@@ -218,11 +428,29 @@ class GlobalQuotationSettings extends Page
 
         $data = $this->form->getState();
 
+        if (! $this->review || $this->review != $data) {
+            $this->review = [];
+            Notification::make()->warning()->title('Revisa los valores actuales antes de confirmar.')->send();
+
+            return;
+        }
+
         DB::transaction(function () use ($data): void {
-            $settings = QuotationSetting::current();
+            $settings = QuotationSetting::query()->lockForUpdate()->findOrFail(1);
+            if ($settings->only(array_keys(self::FIELDS)) !== $this->originalSettings) {
+                throw ValidationException::withMessages(['data.exchange_rate' => 'Otro administrador cambió los valores. Recarga la página para revisarlos.']);
+            }
             $settings->fill($data)->save();
             $settings->syncCompanies();
+            $after = $settings->refresh()->only(array_keys(self::FIELDS));
+            activity('configuracion')->performedOn($settings)->causedBy(auth()->user())
+                ->withProperties(['before' => $this->originalSettings, 'after' => $after])
+                ->log('Actualizó los parámetros globales de cotización');
+            $this->originalSettings = $after;
         });
+
+        $this->review = [];
+        $this->form->fill($this->originalSettings);
 
         session()->forget('api-peru.exchange-rate.'.Filament::auth()->id());
 

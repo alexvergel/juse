@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Companies\Pages\CreateCompany;
 use App\Filament\Resources\MasterClients\Pages\CreateMasterClient;
+use App\Models\CompanyRucLookup;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
@@ -43,6 +44,18 @@ class MigoApiPlacementTest extends TestCase
                 'actividad_economica_rev3_secundaria' => 'VENTA AL POR MAYOR DE MAQUINARIA',
                 'numero_trabajadores' => '28',
             ]),
+            'api.migo.pe/api/v1/ruc/representantes-legales' => Http::response([
+                'success' => true,
+                'data' => [
+                    [
+                        'documento' => 'DNI',
+                        'dni' => '48383654',
+                        'nombre' => 'PEREZ VALVERDE VICTOR HUMBERTO',
+                        'cargo' => 'GERENTE GENERAL',
+                        'fecha' => '2024-08-22',
+                    ],
+                ],
+            ]),
         ]);
 
         Livewire::test(CreateMasterClient::class)
@@ -68,14 +81,20 @@ class MigoApiPlacementTest extends TestCase
             'employee_count' => 28,
             'tax_registry_status' => 'ACTIVO - HABIDO',
         ]);
-        $this->assertDatabaseMissing('company_ruc_lookups', [
-            'tax_id' => '20616851871',
-        ]);
+        $lookup = CompanyRucLookup::query()->where('tax_id', '20616851871')->firstOrFail();
+        $this->assertSame(
+            'VENTA AL POR MAYOR DE MATERIALES DE CONSTRUCCIÓN',
+            $lookup->main_data['actividades_economicas']['actividad_economica_rev4_principal'],
+        );
+        $this->assertSame(
+            'PEREZ VALVERDE VICTOR HUMBERTO',
+            $lookup->representatives[0]['nombre'],
+        );
 
         Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api.migo.pe/api/v1/ruc'
             && $request['token'] === 'migo-key-for-test'
             && $request['ruc'] === '20616851871');
-        Http::assertSentCount(2);
+        Http::assertSentCount(3);
     }
 
     public function test_super_admin_can_load_ruc_data_and_activities_from_migo(): void

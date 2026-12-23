@@ -137,9 +137,36 @@ class User extends Authenticatable implements FilamentUser
         );
     }
 
+    public function canOperateWorkspace(string $panel, int $company, string $permission): bool
+    {
+        if (! $this->is_approved || $this->suspended_at) {
+            return false;
+        }
+
+        return $this->hasRole('super_admin') || $this->roles()->where('guard_name', 'web')
+            ->whereHas('area.companies', fn ($q) => $q->whereKey($company)->where('companies.is_active', true))
+            ->whereHas('permissions', fn ($q) => $q->where('name', $permission))
+            ->get()->contains(fn ($role) => $role->hasPanelAccess($panel));
+    }
+
+    public function workspaceCompanies(string $panel): Builder
+    {
+        $companies = Company::query()->where('is_active', true);
+        if (! $this->is_approved || $this->suspended_at) {
+            return $companies->whereRaw('1 = 0');
+        }
+        if ($this->hasRole('super_admin')) {
+            return $companies;
+        }
+        $areas = $this->panelAccessRoles()->filter(fn (Role $role) => $role->hasPanelAccess($panel))
+            ->pluck('area_id')->filter();
+
+        return $companies->whereHas('areas', fn (Builder $q) => $q->whereIn('areas.id', $areas));
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
-        if (! $this->is_approved) {
+        if (! $this->is_approved || $this->suspended_at) {
             return false;
         }
 
@@ -214,6 +241,8 @@ class User extends Authenticatable implements FilamentUser
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'suspended_at' => 'datetime',
             'is_approved' => 'boolean',
             'password' => 'hashed',
         ];

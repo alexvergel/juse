@@ -16,7 +16,7 @@ class CreateQuotation
     /**
      * @param  array<string, mixed>  $data
      */
-    public function handle(User $user, Valuation $valuation, array $data): Quotation
+    public function handle(User $user, Valuation $valuation, array $data, ?Quotation $previous = null): Quotation
     {
         Gate::forUser($user)->authorize('view', $valuation);
         Gate::forUser($user)->authorize('create', [Quotation::class, $valuation->company]);
@@ -39,7 +39,7 @@ class CreateQuotation
             'delivery_responsible' => ['nullable', 'string', 'max:255'],
         ])->validate();
 
-        return DB::transaction(function () use ($user, $valuation, $validated): Quotation {
+        return DB::transaction(function () use ($user, $valuation, $validated, $previous): Quotation {
             $valuation = Valuation::query()
                 ->with(['company', 'items'])
                 ->lockForUpdate()
@@ -65,7 +65,26 @@ class CreateQuotation
                 ? trim($validated['delivery_address'])
                 : $valuation->client_delivery_address;
 
-            return Quotation::query()->create([
+            if ($previous) {
+                $previous = Quotation::query()->where('valuation_id', $valuation->id)
+                    ->where('company_id', $company->id)->lockForUpdate()->findOrFail($previous->id);
+                Gate::forUser($user)->authorize('view', $previous);
+                if ($previous->status === 'approved' || $previous->series()->first()->id !== $previous->id) {
+                    throw ValidationException::withMessages(['quotation_number' => 'Solo puedes revisar la última versión sin aprobar.']);
+                }
+
+                if (in_array($previous->commercialStatus(), Quotation::OPEN, true)) {
+                    $previous->update(['status' => 'replaced']);
+                    $previous->events()->create(['user_id' => $user->id, 'status' => 'replaced']);
+                }
+            }
+
+            $issued = now();
+            $quotation = Quotation::query()->create([
+                'series_id' => $previous ? ($previous->series_id ?? $previous->id) : null,
+                'version' => ($previous?->version ?? 0) + 1,
+                'status' => 'draft',
+                'expires_on' => isset($validated['validity_days']) ? $issued->copy()->addDays((int) $validated['validity_days']) : null,
                 'company_id' => $company->id,
                 'valuation_id' => $valuation->id,
                 'created_by' => $user->id,
@@ -93,8 +112,12 @@ class CreateQuotation
                 'issuer_primary_color' => $this->validHexColor($company->primary_color),
                 'issuer_secondary_color' => $this->validHexColor($company->secondary_color),
                 'issuer_layout' => $company->quotation_layout,
-                'issued_at' => now(),
+                'issued_at' => $issued,
             ]);
+
+            $quotation->events()->create(['user_id' => $user->id, 'status' => 'draft']);
+
+            return $quotation;
         });
     }
 

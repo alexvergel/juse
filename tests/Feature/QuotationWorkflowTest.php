@@ -2,20 +2,29 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Quotations\ChangeQuotationStatus;
 use App\Actions\Quotations\CreateQuotation;
 use App\Actions\Valuations\SaveValuation;
+use App\Filament\Resources\Quotations\Pages\ListQuotations;
+use App\Filament\Resources\Quotations\Pages\ViewQuotation;
+use App\Filament\Resources\Valuations\Pages\CreateValuation;
+use App\Filament\Resources\Valuations\Pages\ListValuations;
 use App\Models\Area;
 use App\Models\Company;
 use App\Models\CompanyClient;
 use App\Models\CompanyProduct;
 use App\Models\MasterClient;
 use App\Models\MasterProduct;
+use App\Models\QuotationSetting;
 use App\Models\User;
 use App\Models\Valuation;
+use App\Models\ValuationDraft;
 use Database\Seeders\AccessControlSeeder;
+use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -176,6 +185,139 @@ class QuotationWorkflowTest extends TestCase
     /**
      * @return array{Company, CompanyClient, CompanyProduct, User}
      */
+    public function test_commercial_filters_combine_company_author_dates_and_currency(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        [$company, $client, $product, $user] = $this->commercialSetup();
+        $valuation = $this->saveValuation($user, $company, $client, [$product]);
+        $quotation = app(CreateQuotation::class)->handle($user, $valuation, [
+            'quotation_number' => 'COT-100',
+            'currency' => 'USD',
+            'payment_method' => 'Transferencia',
+        ]);
+        $this->actingAs($user);
+        Filament::setCurrentPanel('cotizacion');
+
+        Livewire::test(ListQuotations::class)
+            ->call('loadTable')
+            ->filterTable('company_id', $company->id)
+            ->filterTable('created_by', $user->id)
+            ->filterTable('currency', 'USD')
+            ->assertCanSeeTableRecords([$quotation])
+            ->filterTable('currency', 'PEN')
+            ->assertCanNotSeeTableRecords([$quotation]);
+
+        $day = $valuation->valued_at->toDateString();
+        Livewire::test(ListValuations::class)
+            ->call('loadTable')
+            ->filterTable('period', ['from' => $day, 'until' => $day])
+            ->assertCanSeeTableRecords([$valuation])
+            ->filterTable('period', ['from' => null, 'until' => today()->subDay()->toDateString()])
+            ->assertCanNotSeeTableRecords([$valuation]);
+    }
+
+    public function test_versions_duplicates_history_and_expiry(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        [$company, $client, $product, $user] = $this->commercialSetup();
+        $valuation = $this->saveValuation($user, $company, $client, [$product]);
+        $this->actingAs($user);
+        Filament::setCurrentPanel('cotizacion');
+        $terms = ['quotation_number' => 'Q-51', 'currency' => 'PEN', 'payment_method' => 'Contado', 'validity_days' => 3];
+        $quote = app(CreateQuotation::class)->handle($user, $valuation, $terms);
+        $page = ViewQuotation::class;
+        Livewire::test($page, ['record' => $quote->id])->assertActionVisible('changeStatus')
+            ->callAction('changeStatus', data: ['status' => 'sent', 'note' => 'En persona'])->assertHasNoActionErrors();
+        $this->assertSame('sent', $quote->refresh()->status);
+        Livewire::test($page, ['record' => $quote->id])
+            ->callAction('revise', data: ['payment_method' => 'Crédito'])->assertHasNoActionErrors();
+        $second = $quote->series()->first();
+        $this->assertSame('replaced', $quote->refresh()->status);
+        $this->assertSame('Contado', $quote->payment_method);
+        $this->assertSame('Q-51-V2', $second->quotation_number);
+        $this->assertSame('Crédito', $second->payment_method);
+        Livewire::test($page, ['record' => $second->id])->assertSeeText('Q-51')
+            ->callAction('duplicate', data: ['quotation_number' => 'Q-52'])->assertHasNoActionErrors();
+        $this->assertDatabaseHas('quotations', ['quotation_number' => 'Q-52', 'version' => 1, 'series_id' => null]);
+        $this->assertCount(3, $quote->events);
+        $this->travel(4)->days();
+        $this->assertSame('expired', $second->commercialStatus());
+        $this->assertSame([], $second->transitions());
+        Livewire::test(ListQuotations::class)->call('loadTable')->filterTable('status', 'expired')
+            ->assertCanSeeTableRecords([$second])->assertCanNotSeeTableRecords([$quote]);
+    }
+
+    public function test_drafts_are_private_recoverable_and_cleared_on_save(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        [$company, $client, $product, $user] = $this->commercialSetup();
+        $product->masterProduct->update(['rubro' => 'ferreteria', 'product_category' => 'GENERAL']);
+        QuotationSetting::current()->update(['exchange_rate' => '3.750000']);
+        $this->actingAs($user);
+        Filament::setCurrentPanel('cotizacion');
+        $page = CreateValuation::class;
+        $form = Livewire::test($page)
+            ->set('data.company_id', $company->id)
+            ->set('data.company_client_id', $client->id)
+            ->set('data.items', [[
+                'rubro' => 'ferreteria', 'product_category' => 'GENERAL',
+                'company_product_id' => $product->id, 'quantity' => '2', 'spare_parts' => [],
+            ]]);
+        $draft = ValuationDraft::sole();
+        $this->assertSame($draft->id, $form->get('draftId'));
+        $this->assertSame('2', $draft->payload['items'][0]['quantity']);
+        $this->assertDatabaseCount('valuations', 0);
+        $other = User::factory()->create();
+        $other->assignRole('super_admin');
+        $this->actingAs($other);
+        $this->get('/cotizacion/valorizaciones/crear?borrador='.$draft->id)->assertNotFound();
+        $this->actingAs($user);
+        Livewire::test(ListValuations::class)->assertActionVisible('drafts');
+        $resumed = Livewire::withQueryParams(['borrador' => $draft->id])->test($page)
+            ->assertSet('data.company_client_id', $client->id);
+        $resumed->call('create')->assertHasNoFormErrors();
+        $this->assertDatabaseCount('valuation_drafts', 0);
+        $saved = Valuation::sole();
+        $form->set('data.items.0.quantity', '5')->assertSet('conflict', true);
+        Livewire::withQueryParams(['duplicar' => $saved->id])->test($page)
+            ->assertSet('data.company_id', $company->id)
+            ->callAction('saveDraft')->assertHasNoActionErrors();
+        $this->assertDatabaseCount('valuation_drafts', 1);
+    }
+
+    public function test_status_permissions_rejection_reason_and_closed_approval(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        [$company, $client, $product, $user] = $this->commercialSetup();
+        $valuation = $this->saveValuation($user, $company, $client, [$product]);
+        $terms = ['quotation_number' => 'Q-90', 'currency' => 'PEN', 'payment_method' => 'Contado'];
+        $quote = app(CreateQuotation::class)->handle($user, $valuation, $terms);
+        $change = app(ChangeQuotationStatus::class);
+        $role = Role::create(['name' => 'lector_comercial_prueba', 'guard_name' => 'web', 'area_id' => $user->roles()->first()->area_id]);
+        $role->givePermissionTo('valuations.view');
+        $reader = User::factory()->create();
+        $reader->assignRole($role);
+        $this->assertTrue($reader->can('view', $quote));
+        try {
+            $change->handle($reader, $quote, 'approved');
+            $this->fail('A reader cannot approve a quotation.');
+        } catch (AuthorizationException) {
+            $this->assertSame('draft', $quote->refresh()->status);
+        }
+        try {
+            $change->handle($user, $quote, 'rejected');
+            $this->fail('A rejection must have a reason.');
+        } catch (ValidationException $error) {
+            $this->assertArrayHasKey('note', $error->errors());
+        }
+        $change->handle($user, $quote, 'sent');
+        $change->handle($user, $quote, 'negotiating');
+        $change->handle($user, $quote, 'approved');
+        $this->assertSame([], $quote->refresh()->transitions());
+        $this->expectException(ValidationException::class);
+        app(CreateQuotation::class)->handle($user, $valuation, ['quotation_number' => 'Q-91'] + $terms, $quote);
+    }
+
     private function commercialSetup(): array
     {
         $company = $this->createCompany('Empresa de prueba');

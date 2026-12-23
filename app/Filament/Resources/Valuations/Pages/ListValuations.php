@@ -16,6 +16,7 @@ class ListValuations extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            DraftPicker::make(),
             CreateAction::make()
                 ->label('Nueva valorización')
                 ->icon(Heroicon::Plus),

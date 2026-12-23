@@ -13,6 +13,7 @@ class EnsureUserIsApproved
     {
         $user = $request->user();
 
+        abort_if($user instanceof User && $user->suspended_at, 403);
         if ($user instanceof User && ! $user->is_approved) {
             return redirect()->route('registration.pending');
         }

@@ -12,6 +12,7 @@ use App\Models\MasterProduct;
 use App\Models\Role;
 use App\Models\User;
 use App\Observers\CompanyObserver;
+use App\Observers\RucLookupObserver;
 use App\Policies\AreaPolicy;
 use App\Policies\CompanyMembershipPolicy;
 use App\Policies\CompanyPolicy;
@@ -44,6 +45,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Company::observe(CompanyObserver::class);
+        Company::observe(RucLookupObserver::class);
+        MasterClient::observe(RucLookupObserver::class);
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::SIDEBAR_FOOTER,

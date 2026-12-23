@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\CompanyClient;
 use App\Models\MasterClient;
 use App\Models\User;
+use App\Models\WorkspaceRecord;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
@@ -28,7 +29,46 @@ class AssignCompanyClients extends Page
 
     public ?string $companyId = null;
 
+    public bool $assigned = false;
+
+    public array $removeIds = [];
+
     public string $search = '';
+
+    public function switchList(bool $assigned): void
+    {
+        $this->assigned = $assigned;
+        $this->search = '';
+        $this->clientPage = 1;
+    }
+
+    public function applyChanges(): void
+    {
+        $this->ensureCanAssign();
+        $this->validate(['removeIds' => ['array'], 'removeIds.*' => ['integer', 'distinct']]);
+        DB::transaction(function () {
+            if ($this->removeIds) {
+                $company = $this->manageableCompanies()->lockForUpdate()->findOrFail((int) $this->companyId);
+                $links = $company->clients()->whereIn('master_client_id', $this->assignedClientsQuery($company)->whereKey($this->removeIds)->select('id'))->lockForUpdate()->get();
+                if ($links->count() !== count($this->removeIds)) {
+                    throw ValidationException::withMessages(['removeIds' => 'La asignación cambió. Actualiza la selección.']);
+                }
+                foreach ($links as $link) {
+                    if (! auth()->user()->can('delete', $link) || WorkspaceRecord::where('company_client_id', $link->id)->exists()) {
+                        throw ValidationException::withMessages(['removeIds' => 'No se pueden retirar clientes con operaciones vinculadas o sin permiso.']);
+                    }
+                    $link->delete();
+                }
+            }
+            if ($this->selectedClientIds) {
+                $this->confirmAssignment();
+            } else {
+                Notification::make()->title('Asignaciones retiradas')->success()->send();
+            }
+        });
+        $this->removeIds = [];
+        $this->resetValidation();
+    }
 
     /**
      * @var list<string>
@@ -76,6 +116,8 @@ class AssignCompanyClients extends Page
 
     public function updatedCompanyId(): void
     {
+        $this->switchList(false);
+        $this->removeIds = [];
         $this->selectedClientIds = [];
         $this->clientPage = 1;
         $this->resetValidation();
@@ -120,9 +162,7 @@ class AssignCompanyClients extends Page
             ->first();
 
         if (! $company instanceof Company) {
-            $this->addError('companyId', 'Selecciona una empresa a la que tengas acceso.');
-
-            return;
+            throw ValidationException::withMessages(['companyId' => 'Selecciona una empresa a la que tengas acceso.']);
         }
 
         $clientIds = array_map('intval', $data['selectedClientIds']);
@@ -167,9 +207,9 @@ class AssignCompanyClients extends Page
             ->orderBy('legal_name')
             ->get(['companies.id', 'companies.legal_name']);
         $company = $companies->firstWhere('id', (int) $this->companyId);
-        $canViewAssignments = Filament::auth()->user()?->can('viewAny', CompanyClient::class) ?? false;
+        $canViewAssignments = $company && Filament::auth()->user()->hasCompanyPermission($company, 'clients.view');
         $assignedClientsCount = $company instanceof Company
-            ? $company->clients()->count()
+            ? $this->assignedClientsQuery($company)->count()
             : 0;
         $assignedClientsUrl = $company instanceof Company && $canViewAssignments
             ? CompanyClientResource::getUrl('index', ['empresa' => $company->getKey()])
@@ -214,6 +254,18 @@ class AssignCompanyClients extends Page
     /**
      * @return Builder<MasterClient>
      */
+    private function assignedClientsQuery(Company $company): Builder
+    {
+        $query = MasterClient::whereHas('companyClients', fn (Builder $q) => $q->where('company_id', $company->id));
+
+        if (! auth()->user()->hasCompanyPermission($company, 'clients.view')) {
+            $query->where('created_by', auth()->id());
+        }
+
+        return $query;
+    }
+
+    /** @return Builder<MasterClient> */
     private function availableClientsQuery(Company $company): Builder
     {
         $user = Filament::auth()->user();
@@ -241,16 +293,19 @@ class AssignCompanyClients extends Page
             return MasterClient::query()->whereRaw('1 = 0');
         }
 
-        return $this->availableClientsQuery($company)
-            ->when(filled($this->search), function (Builder $query): void {
-                $search = trim($this->search);
+        $query = $this->assigned
+            ? $this->assignedClientsQuery($company)
+            : $this->availableClientsQuery($company);
 
-                $query->where(function (Builder $searchQuery) use ($search): void {
-                    $searchQuery
-                        ->where('legal_name', 'like', "%{$search}%")
-                        ->orWhere('tax_id', 'like', "%{$search}%");
-                });
+        return $query->when(filled($this->search), function (Builder $query): void {
+            $search = trim($this->search);
+
+            $query->where(function (Builder $searchQuery) use ($search): void {
+                $searchQuery
+                    ->where('legal_name', 'like', "%{$search}%")
+                    ->orWhere('tax_id', 'like', "%{$search}%");
             });
+        });
     }
 
     private function ensureCanAssign(): void

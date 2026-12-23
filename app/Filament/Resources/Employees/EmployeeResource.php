@@ -6,6 +6,7 @@ use App\Filament\Resources\Employees\Pages\CreateEmployee;
 use App\Filament\Resources\Employees\Pages\EditEmployee;
 use App\Filament\Resources\Employees\Pages\ListEmployees;
 use App\Filament\Resources\Employees\Pages\ManageEmployeeApprovals;
+use App\Filament\Resources\Employees\Pages\ViewEmployee;
 use App\Filament\Resources\Employees\Schemas\EmployeeForm;
 use App\Filament\Resources\Users\Tables\UsersTable;
 use App\Models\User;
@@ -77,8 +78,9 @@ class EmployeeResource extends Resource
         return [
             'index' => ListEmployees::route('/'),
             'create' => CreateEmployee::route('/crear'),
-            'edit' => EditEmployee::route('/{record}/editar'),
             'aprobaciones' => ManageEmployeeApprovals::route('/aprobaciones'),
+            'view' => ViewEmployee::route('/{record}'),
+            'edit' => EditEmployee::route('/{record}/editar'),
         ];
     }
 }

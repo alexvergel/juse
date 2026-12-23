@@ -66,7 +66,8 @@ class FilamentAdministrationTest extends TestCase
         Livewire::test(ListCompanyProducts::class)
             ->assertOk()
             ->assertActionExists('assignProducts')
-            ->assertSeeText('Distribuye productos al azar entre sus familias, revisa la selección y confirma. El catálogo maestro permanece intacto.');
+            ->assertSeeText('Asignar productos')
+            ->assertSee(url('/administracion/productos/asignar'), false);
         $this->get('/administracion/productos/crear')
             ->assertOk()
             ->assertSeeText('Empresa')

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Companies\Schemas;
 
 use App\Exceptions\MigoApiException;
+use App\Models\Company;
 use App\Models\CompanyRucLookup;
 use App\Models\User;
 use App\Services\ApiPeruClient;
@@ -12,6 +13,7 @@ use App\Services\CompanyCodeGenerator;
 use App\Services\CompanyLegalEntityType;
 use App\Services\CompanyLogoProcessor;
 use App\Services\MigoApiClient;
+use App\Services\RucLookupSynchronizer;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\BaseFileUpload;
@@ -153,6 +155,7 @@ class CompanyForm
                                                 ApiPeruClient $apiPeruClient,
                                                 MigoApiClient $migoApiClient,
                                                 CompanyCodeGenerator $codeGenerator,
+                                                RucLookupSynchronizer $rucLookupSynchronizer,
                                             ): void {
                                                 self::authorizeApiQuery();
                                                 Validator::make(
@@ -163,6 +166,17 @@ class CompanyForm
                                                 $ruc = (string) $schemaGet('tax_id');
                                                 $replaceExistingData = (bool) ($data['replace_existing_data'] ?? false);
                                                 $source = $data['source'] ?? 'system';
+
+                                                if ($source === 'system') {
+                                                    $existingCompany = Company::query()
+                                                        ->where('tax_id', $ruc)
+                                                        ->first();
+
+                                                    if ($existingCompany instanceof Company) {
+                                                        $rucLookupSynchronizer->sync($existingCompany);
+                                                    }
+                                                }
+
                                                 $lookup = CompanyRucLookup::query()
                                                     ->where('tax_id', $ruc)
                                                     ->first();
@@ -865,6 +879,19 @@ class CompanyForm
         Set $set,
         CompanyCodeGenerator $codeGenerator,
     ): void {
+        $companyData = is_array($rucData['company_record'] ?? null)
+            ? $rucData['company_record']
+            : null;
+
+        if ($companyData !== null) {
+            self::applyCompanyRecordToForm(
+                $companyData,
+                $replaceExistingData,
+                $get,
+                $set,
+            );
+        }
+
         $legalName = is_string($rucData['nombre_o_razon_social'] ?? null)
             ? trim($rucData['nombre_o_razon_social'])
             : '';
@@ -888,14 +915,22 @@ class CompanyForm
 
         $registryStatus = $rucData['estado'] ?? null;
 
-        if (is_string($registryStatus) && trim($registryStatus) !== '') {
+        if (
+            $companyData === null
+            && is_string($registryStatus)
+            && trim($registryStatus) !== ''
+        ) {
             $set('registry_status', Str::upper(Str::squish($registryStatus)));
             $set('is_active', Str::upper(Str::squish($registryStatus)) === 'ACTIVO');
         }
 
         $taxCondition = $rucData['condicion'] ?? null;
 
-        if (is_string($taxCondition) && trim($taxCondition) !== '') {
+        if (
+            $companyData === null
+            && is_string($taxCondition)
+            && trim($taxCondition) !== ''
+        ) {
             $set('tax_condition', Str::upper(Str::squish($taxCondition)));
         }
 
@@ -903,7 +938,11 @@ class CompanyForm
         $sunatUbigeo13 = $rucData['ubigeo'] ?? null;
         $isGoodTaxpayer = $rucData['es_buen_contribuyente'] ?? null;
 
-        if (is_string($sunatUbigeo) && trim($sunatUbigeo) !== '') {
+        if (
+            $companyData === null
+            && is_string($sunatUbigeo)
+            && trim($sunatUbigeo) !== ''
+        ) {
             $set('sunat_ubigeo', Str::squish($sunatUbigeo));
         }
 
@@ -928,9 +967,11 @@ class CompanyForm
             $set('employee_count', (int) $employeeCount);
         }
 
-        $normalizedRepresentatives = self::normalizeRepresentatives($representatives);
+        if ($companyData === null) {
+            $normalizedRepresentatives = self::normalizeRepresentatives($representatives);
 
-        $set('ruc_representatives', $normalizedRepresentatives);
+            $set('ruc_representatives', $normalizedRepresentatives);
+        }
 
         $activityDescriptions = self::activityDescriptions($rucData);
         $activityNumbers = CompanyActivityCatalog::numbersForDescriptions($activityDescriptions);
@@ -943,6 +984,195 @@ class CompanyForm
             $set('primary_activity_number', $primaryActivityNumber);
             $set('activity_number', $activityNumbers);
             $set('activity_detail', CompanyActivityCatalog::detail($activityNumbers, $primaryActivityNumber));
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $companyData
+     */
+    private static function applyCompanyRecordToForm(
+        array $companyData,
+        bool $replaceExistingData,
+        Get $get,
+        Set $set,
+    ): void {
+        $legalName = is_string($companyData['legal_name'] ?? null)
+            ? trim($companyData['legal_name'])
+            : '';
+
+        if ($legalName !== '' && (! filled($get('legal_name')) || $replaceExistingData)) {
+            $entityType = CompanyLegalEntityType::fromLegalName($legalName);
+            $set('legal_name', CompanyLegalEntityType::withoutSuffix($legalName));
+            $set('legal_entity_type', $entityType?->value);
+        }
+
+        self::setRecordField($get, $set, 'company_code', $companyData['company_code'] ?? null, true);
+        $isActive = $companyData['is_active'] ?? null;
+        $isActiveState = is_bool($isActive) ? ($isActive ? '1' : '0') : $isActive;
+        self::setRecordField($get, $set, 'is_active', $isActiveState, true);
+        self::setRecordField($get, $set, 'registry_status', $companyData['registry_status'] ?? null, true);
+        self::setRecordField($get, $set, 'tax_condition', $companyData['tax_condition'] ?? null, true);
+        self::setRecordField($get, $set, 'sunat_ubigeo', $companyData['sunat_ubigeo'] ?? null, true);
+        self::setRecordField(
+            $get,
+            $set,
+            'fiscal_address',
+            $companyData['fiscal_address'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'local_address',
+            $companyData['local_address'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField($get, $set, 'email', $companyData['email'] ?? null, $replaceExistingData);
+        self::setRecordField($get, $set, 'phone', $companyData['phone'] ?? null, $replaceExistingData);
+        self::setRecordField(
+            $get,
+            $set,
+            'logo_path',
+            $companyData['logo_path'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'primary_color',
+            $companyData['primary_color'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'secondary_color',
+            $companyData['secondary_color'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'ruc_representatives',
+            self::normalizeRepresentatives($companyData['ruc_representatives'] ?? []),
+            true,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'employee_count',
+            $companyData['employee_count'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'sales_contact_dni',
+            $companyData['sales_contact_dni'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'sales_contact',
+            $companyData['sales_contact'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'sales_contact_hired_at',
+            $companyData['sales_contact_hired_at'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'warehouse_contact_dni',
+            $companyData['warehouse_contact_dni'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'warehouse_contact',
+            $companyData['warehouse_contact'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'warehouse_contact_hired_at',
+            $companyData['warehouse_contact_hired_at'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'warehouse_manager_dni',
+            $companyData['warehouse_manager_dni'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'warehouse_manager',
+            $companyData['warehouse_manager'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'warehouse_manager_hired_at',
+            $companyData['warehouse_manager_hired_at'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'primary_activity_number',
+            $companyData['primary_activity_number'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'activity_number',
+            CompanyActivityCatalog::numbers($companyData['activity_number'] ?? null),
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'invoice_start_date',
+            $companyData['invoice_start_date'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'activity_detail',
+            $companyData['activity_detail'] ?? null,
+            $replaceExistingData,
+        );
+        self::setRecordField(
+            $get,
+            $set,
+            'observation',
+            $companyData['observation'] ?? null,
+            $replaceExistingData,
+        );
+    }
+
+    private static function setRecordField(
+        Get $get,
+        Set $set,
+        string $field,
+        mixed $value,
+        bool $replaceExistingData,
+    ): void {
+        if (! filled($get($field)) || $replaceExistingData) {
+            $set($field, $value);
         }
     }
 

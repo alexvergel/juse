@@ -6,9 +6,13 @@
         <p>{{ $totals['message'] ?? 'Completa los datos para ver el cálculo.' }}</p>
     </div>
 @else
-    <div class="cz-totals">
+    <div class="cz-totals" x-data="{ expanded: false }" :class="{ 'cz-totals--expanded': expanded }">
+        <button type="button" class="cz-totals__toggle" x-on:click="expanded = !expanded" :aria-expanded="expanded">
+            <span aria-live="polite">S/ {{ $totals['total_pen'] }} · $ {{ $totals['total_usd'] }}</span>
+            <span x-text="expanded ? 'Ocultar detalle' : 'Ver detalle'">Ver detalle</span>
+        </button>
         <div class="cz-totals__hero">
-            <p class="cz-totals__eyebrow">Total en soles</p>
+            <p class="cz-totals__eyebrow">Total en soles · {{ $totals['line_count'] }} {{ $totals['line_count'] === 1 ? 'línea' : 'líneas' }}</p>
             <p class="cz-totals__amount">S/ {{ $totals['total_pen'] }}</p>
         </div>
 

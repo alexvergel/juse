@@ -265,4 +265,33 @@ class ExampleTest extends TestCase
             ->assertSee('href="'.route('filament.cotizacion.resources.valorizaciones.index').'"', false)
             ->assertDontSee('href="'.route('filament.administracion.pages.administration-dashboard').'"', false);
     }
+
+    public function test_selected_workspace_takes_priority_and_last_visit_is_remembered(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $user = User::factory()->create(['password' => 'secure-password']);
+        $user->assignRole('super_admin');
+        $credentials = ['identity' => $user->email, 'password' => 'secure-password'];
+        $this->get('/')->assertSee(route('login', ['espacio' => 'cotizacion']));
+        $this->get('/iniciar-sesion?espacio=cotizacion')->assertSee('name="espacio" value="cotizacion"', false);
+        $this->post('/iniciar-sesion', $credentials + ['espacio' => 'cotizacion'])
+            ->assertRedirectToRoute('filament.cotizacion.resources.valorizaciones.index');
+        $this->get(route('filament.cotizacion.resources.valorizaciones.index'))->assertOk();
+        $this->get('/')->assertSeeText('Último acceso');
+        $this->post(route('logout'));
+        $this->post('/iniciar-sesion', $credentials)
+            ->assertRedirectToRoute('filament.cotizacion.resources.valorizaciones.index');
+    }
+
+    public function test_inaccessible_workspace_falls_back_to_authorized_panel(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $user = User::factory()->create(['password' => 'secure-password']);
+        $user->assignRole('catalog_manager');
+        $this->post('/iniciar-sesion', [
+            'identity' => $user->email,
+            'password' => 'secure-password',
+            'espacio' => 'sistemas',
+        ])->assertRedirectToRoute('filament.administracion.pages.administration-dashboard');
+    }
 }

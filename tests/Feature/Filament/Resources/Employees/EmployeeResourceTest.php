@@ -5,6 +5,7 @@ namespace Tests\Feature\Filament\Resources\Employees;
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Filament\Resources\Employees\Pages\ListEmployees;
 use App\Filament\Resources\Employees\Pages\ManageEmployeeApprovals;
+use App\Filament\Resources\Employees\Pages\ViewEmployee;
 use App\Models\Area;
 use App\Models\Company;
 use App\Models\Role;
@@ -20,6 +21,27 @@ class EmployeeResourceTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_employee_suspension_and_reactivation(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $employee = User::factory()->create();
+        $employee->assignRole('ventas');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(ListEmployees::class)
+            ->callAction(TestAction::make('toggleSuspension')->table($employee))
+            ->set('activeTab', 'activos')->assertCountTableRecords(0)
+            ->set('activeTab', 'suspendidos')->assertCountTableRecords(1);
+        $this->assertNotNull($employee->refresh()->suspended_at);
+
+        Livewire::test(ListEmployees::class)
+            ->callAction(TestAction::make('toggleSuspension')->table($employee));
+        $this->assertNull($employee->refresh()->suspended_at);
+    }
+
     public function test_employee_list_shows_the_area_of_the_assigned_role(): void
     {
         $this->seed(AccessControlSeeder::class);
@@ -33,16 +55,28 @@ class EmployeeResourceTest extends TestCase
         $unassignedEmployee = User::factory()->create();
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
+        $this->get('/administracion')
+            ->assertOk()
+            ->assertDontSeeText('Aprobaciones de empleados');
 
         Livewire::test(ListEmployees::class)
             ->call('loadTable')
+            ->assertSeeText('Aprobaciones')
+            ->assertSee('employee-card', false)
+            ->assertSeeText('Ver empleado')
             ->assertCanSeeTableRecords([$employee, $unassignedEmployee])
             ->assertSeeText('Área')
+            ->assertSeeText('Rol')
             ->assertSeeText('Cotización')
             ->assertSeeText('Sin área asignada')
-            ->assertSeeText('Empresas del área')
             ->assertSeeText('Empresa vinculada')
             ->assertSeeText('Sin empresas asignadas');
+
+        Livewire::test(ViewEmployee::class, ['record' => $employee->getKey()])
+            ->assertSeeText($employee->name)
+            ->assertSeeText('Roles y áreas')
+            ->assertSeeText('Cotización')
+            ->assertSeeText('Empresa vinculada');
     }
 
     public function test_approval_page_lists_only_pending_employees_and_activates_the_selected_account(): void
@@ -75,5 +109,10 @@ class EmployeeResourceTest extends TestCase
             'is_approved' => true,
         ]);
         $this->assertTrue($pendingEmployee->fresh()->hasRole('ventas'));
+        $this->assertDatabaseMissing('notifications', [
+            'notifiable_type' => User::class,
+            'notifiable_id' => $pendingEmployee->getKey(),
+        ]);
+
     }
 }

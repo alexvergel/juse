@@ -29,11 +29,11 @@ class AssignCompanyProductsTest extends TestCase
         $this->get(CompanyProductResource::getUrl('index'))
             ->assertOk()
             ->assertSee('fi-page-heading-icon', false)
-            ->assertSeeText('Distribuye productos al azar entre sus familias, revisa la selección y confirma.')
+            ->assertSeeText('Consulta los productos asignados a las empresas, su precio unitario y estado de disponibilidad.')
             ->assertDontSee('fi-page-heading-subheading', false);
     }
 
-    public function test_assignment_screen_shows_existing_products_and_a_company_filtered_link(): void
+    public function test_assignment_screen_shows_existing_products_and_a_company_products_link(): void
     {
         $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
@@ -60,7 +60,42 @@ class AssignCompanyProductsTest extends TestCase
             ->set('companyId', (string) $company->getKey())
             ->assertSeeText('Productos asignados a Empresa con asignaciones:')
             ->assertSeeText('1')
-            ->assertSee(CompanyProductResource::getUrl('index', ['empresa' => $company->getKey()]), false);
+            ->assertSee(CompanyProductResource::getUrl('company-products', ['company' => $company->getKey()]), false)
+            ->assertSee('wire:navigate', false);
+    }
+
+    public function test_assignment_quantity_is_capped_to_available_products_and_can_be_selected(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $company = Company::query()->create(['legal_name' => 'Empresa con pocos productos']);
+
+        foreach (range(1, 3) as $index) {
+            MasterProduct::query()->create([
+                'type' => 'product',
+                'code' => sprintf('FER-CANTIDAD-%02d', $index),
+                'rubro' => 'ferreteria',
+                'family' => 'Herramientas',
+                'description' => "Producto {$index}",
+                'price_pen' => 25,
+            ]);
+        }
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        $page = Livewire::test(AssignCompanyProducts::class)
+            ->set('companyId', (string) $company->getKey())
+            ->set('rubro', 'ferreteria')
+            ->assertSeeText('Cantidad de productos')
+            ->assertSeeText('Elige entre 1 y 3 productos disponibles para esta empresa y rubro.')
+            ->assertSet('quantity', '3')
+            ->set('quantity', '2')
+            ->call('generateSelection')
+            ->assertHasNoErrors();
+
+        $this->assertCount(2, $page->get('previewProductIds'));
     }
 
     public function test_admin_can_review_and_assign_products_balanced_by_family_without_changing_master_catalog(): void

@@ -3,7 +3,7 @@
 namespace Tests\Feature\Filament;
 
 use App\Exports\AuditLogExport;
-use App\Filament\Pages\AuditLog;
+use App\Filament\Pages\GlobalQuotationSettings;
 use App\Models\MasterClient;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
@@ -52,7 +52,7 @@ class AuditLogTest extends TestCase
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
 
-        Livewire::test(AuditLog::class)
+        Livewire::test(GlobalQuotationSettings::class)
             ->set('dateFrom', '2026-03-01')
             ->set('dateTo', '2026-03-01')
             ->set('actor', $admin->email)
@@ -74,10 +74,72 @@ class AuditLogTest extends TestCase
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
 
-        Livewire::test(AuditLog::class)
+        Livewire::test(GlobalQuotationSettings::class)
             ->set('dateFrom', 'not-a-date')
             ->call('export')
             ->assertHasErrors(['dateFrom' => 'date']);
+    }
+
+    public function test_audit_filters_can_be_cleared_from_configuration(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(GlobalQuotationSettings::class)
+            ->set('dateFrom', '2026-03-01')
+            ->set('dateTo', '2026-03-02')
+            ->set('actor', 'administrador')
+            ->set('subjectType', User::class)
+            ->set('event', 'created')
+            ->call('clearFilters')
+            ->assertSet('dateFrom', null)
+            ->assertSet('dateTo', null)
+            ->assertSet('actor', null)
+            ->assertSet('subjectType', null)
+            ->assertSet('event', null);
+    }
+
+    public function test_live_audit_filters_update_results_and_hide_excel_export(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+
+        foreach (['created', 'updated'] as $event) {
+            Activity::query()->create([
+                'log_name' => 'default',
+                'description' => $event,
+                'subject_type' => MasterClient::class,
+                'subject_id' => 1,
+                'causer_type' => User::class,
+                'causer_id' => $admin->getKey(),
+                'event' => $event,
+                'properties' => [],
+            ]);
+        }
+
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(GlobalQuotationSettings::class)
+            ->assertSee('wire:model.live="dateFrom"', false)
+            ->assertSee('wire:model.live="dateTo"', false)
+            ->assertSee('wire:model.live.debounce.300ms="actor"', false)
+            ->assertSee('wire:model.live="event"', false)
+            ->assertSee('wire:model.live="subjectType"', false)
+            ->assertDontSeeText('Exportar Excel')
+            ->set('activeSection', 'auditoria')
+            ->set('subjectType', MasterClient::class)
+            ->assertSeeText('2 registros')
+            ->set('event', 'created')
+            ->assertSet('activeSection', 'auditoria')
+            ->assertSeeText('1 registro')
+            ->set('event', 'updated')
+            ->assertSet('activeSection', 'auditoria')
+            ->assertSeeText('1 registro');
     }
 
     public function test_audit_log_shows_readable_subject_type_labels(): void
@@ -108,7 +170,7 @@ class AuditLogTest extends TestCase
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
 
-        Livewire::test(AuditLog::class)
+        Livewire::test(GlobalQuotationSettings::class)
             ->assertSee('<option value="'.User::class.'">Usuario</option>', false)
             ->assertSee('<option value="'.MasterClient::class.'">Cliente maestro</option>', false)
             ->assertDontSee('<option value="'.User::class.'">'.User::class.'</option>', false)
@@ -149,10 +211,22 @@ class AuditLogTest extends TestCase
         $this->actingAs($admin);
         Filament::setCurrentPanel('administracion');
 
-        Livewire::test(AuditLog::class)
+        Livewire::test(GlobalQuotationSettings::class)
             ->set('dateFrom', '2099-01-01')
             ->assertSeeText('No hay registros de auditoría que coincidan con los filtros aplicados.')
             ->assertDontSee('aria-label="Tabla de operaciones"', false)
             ->assertDontSee('Desliza la tabla horizontalmente', false);
+    }
+
+    public function test_legacy_audit_page_redirects_to_the_configuration_audit_section(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        $this->get('/administracion/auditoria')
+            ->assertRedirect(GlobalQuotationSettings::getUrl().'#auditoria');
     }
 }

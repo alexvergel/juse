@@ -25,7 +25,7 @@ class RoleForm
                     ->required(fn (?Role $record): bool => ! ($record?->isSystemRole() ?? false))
                     ->maxLength(125)
                     ->disabled(fn (?Role $record): bool => $record?->isSystemRole() ?? false)
-                    ->helperText('La clave interna de los roles predefinidos se conserva para mantener sus accesos.')
+                    ->helperText(fn (?Role $record) => $record?->isSystemRole() ? 'Esta clave identifica al rol del sistema.' : null)
                     ->unique(ignoreRecord: true),
                 TextInput::make('display_name')
                     ->label('Nombre del rol')
@@ -35,13 +35,13 @@ class RoleForm
                     ->helperText('Este es el nombre visible. Cambiarlo no modifica la clave interna ni los permisos del sistema.'),
                 Select::make('area_id')
                     ->label('Área')
-                    ->relationship('area', 'nombre')
+                    ->relationship('area', 'nombre')->live()
                     ->searchable()
                     ->preload()
                     ->required(),
                 CheckboxList::make('panel_ids')
                     ->label('Paneles disponibles')
-                    ->options(PanelCatalog::options())
+                    ->options(PanelCatalog::options())->live()
                     ->helperText('Los usuarios con este rol solo podrán ingresar a los paneles seleccionados. Sus permisos determinan las funciones disponibles dentro de cada panel.')
                     ->columns(2)
                     ->columnSpanFull(),
@@ -62,7 +62,8 @@ class RoleForm
                     ->helperText('Marca cada permiso que tendrá este rol. Los permisos disponibles corresponden a funciones que el sistema valida en el código.')
                     ->columns(2)
                     ->searchable()
-                    ->bulkToggleable()
+                    ->view('filament.components.access-matrix')
+                    ->live()
                     ->columnSpanFull(),
             ]);
     }

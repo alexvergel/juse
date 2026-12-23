@@ -1,7 +1,9 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 @import '../../orbit.css';
 @import '../../inventory-ui.css';
+@import '../../junova-home.css';
 @import '../../cotizacion-workbench.css';
+@import '../../workspace-board.css';
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
@@ -1162,26 +1164,6 @@ html:not(.dark) .fi-simple-main .fi-input::placeholder {
 .fi-body.fi-panel-administracion .fi-section,
 .fi-body.fi-panel-administracion .fi-ta-ctn {
     box-shadow: var(--administration-surface-shadow);
-}
-
-[data-filament-navigation-skeleton] .animate-pulse {
-    background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 58%) 50%, transparent 80%);
-    background-size: 200% 100%;
-    animation: panel-skeleton-shimmer 1.2s ease-in-out infinite;
-}
-
-.dark [data-filament-navigation-skeleton] .animate-pulse {
-    background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 14%) 50%, transparent 80%);
-}
-
-@keyframes panel-skeleton-shimmer {
-    from {
-        background-position: 100% 0;
-    }
-
-    to {
-        background-position: -100% 0;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
