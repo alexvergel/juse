@@ -1,3 +1,5 @@
+@import './navigation.css';
+
 @font-face {
     font-family: 'Plus Jakarta Sans';
     font-style: normal;
@@ -35,6 +37,7 @@
 }
 
 :root {
+    color-scheme: light;
     --orbit-ink: #eaf3fb;
     --orbit-ink-strong: #f7fbff;
     --orbit-muted: #b6c8da;
@@ -42,15 +45,16 @@
     --orbit-space-deep: #040b15;
     --orbit-panel: #0d1d30;
     --orbit-panel-raised: #142a42;
-    --orbit-blue: #1677d2;
+    --orbit-blue: #1168af;
     --orbit-cyan: #19c5e8;
     --orbit-line: rgb(158 189 216 / 22%);
-    --orbit-grid-line: rgb(74 128 184 / 18%);
+    --orbit-grid-line: rgb(69 105 147 / 6%);
     --orbit-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html.dark {
-    --orbit-grid-line: rgb(125 170 215 / 14%);
+    color-scheme: dark;
+    --orbit-grid-line: rgb(112 157 203 / 5%);
 }
 
 html {
@@ -1596,22 +1600,22 @@ html:not(.dark) .orbit-access-link {
 }
 
 html:not(.dark) .orbit-access-link:not(.orbit-access-link--quiet) {
-    border-color: #1677d2;
-    background: #1677d2;
+    border-color: #1168af;
+    background: #1168af;
     color: #fff;
     box-shadow: 0 8px 18px -8px rgb(22 119 210 / 55%);
 }
 
 html:not(.dark) .orbit-access-link:hover {
-    border-color: #1677d2;
+    border-color: #1168af;
     background: rgb(22 119 210 / 13%);
     color: #0c3455;
 }
 
 @media (hover: hover) and (pointer: fine) {
     html:not(.dark) .orbit-access-link:not(.orbit-access-link--quiet):hover {
-        border-color: #0f62b0;
-        background: #0f62b0;
+        border-color: #0a5596;
+        background: #0a5596;
         color: #fff;
         box-shadow: 0 12px 22px -8px rgb(22 119 210 / 62%);
     }
@@ -1650,7 +1654,7 @@ html:not(.dark) .orbit-registration__hint {
 }
 
 html:not(.dark) .orbit-registration__field label span {
-    color: #5e758a;
+    color: #4c637a;
 }
 
 html:not(.dark) .orbit-registration__field input {
@@ -1666,7 +1670,7 @@ html:not(.dark) .orbit-registration__email-preview {
 }
 
 html:not(.dark) .orbit-registration__email-preview [data-empty='true'] {
-    color: #5e758a;
+    color: #4c637a;
 }
 
 html:not(.dark) .orbit-registration__email-domain {
@@ -1674,7 +1678,7 @@ html:not(.dark) .orbit-registration__email-domain {
 }
 
 html:not(.dark) .orbit-registration__field input::placeholder {
-    color: #5e758a;
+    color: #4c637a;
 }
 
 html:not(.dark) .orbit-registration__field input[readonly] {
@@ -1717,16 +1721,16 @@ html:not(.dark) .orbit-auth__field--floating:focus-within .orbit-auth__field-ico
 }
 
 html:not(.dark) .orbit-auth__form .orbit-registration__submit {
-    border-color: #1677d2;
-    background: #1677d2;
+    border-color: #1168af;
+    background: #1168af;
     color: #fff;
     box-shadow: 0 8px 18px -8px rgb(22 119 210 / 55%);
 }
 
 @media (hover: hover) and (pointer: fine) {
     html:not(.dark) .orbit-auth__form .orbit-registration__submit:hover:not(:disabled) {
-        border-color: #0f62b0;
-        background: #0f62b0;
+        border-color: #0a5596;
+        background: #0a5596;
         box-shadow: 0 12px 22px -8px rgb(22 119 210 / 62%);
     }
 }
@@ -1736,16 +1740,16 @@ html:not(.dark) .orbit-auth__form .orbit-registration__submit:active:not(:disabl
 }
 
 html:not(.dark) .orbit-registration__form[data-orbit-registration] .orbit-registration__submit {
-    border-color: #1677d2;
-    background: #1677d2;
+    border-color: #1168af;
+    background: #1168af;
     color: #fff;
     box-shadow: 0 8px 18px -8px rgb(22 119 210 / 55%);
 }
 
 @media (hover: hover) and (pointer: fine) {
     html:not(.dark) .orbit-registration__form[data-orbit-registration] .orbit-registration__submit:hover:not(:disabled) {
-        border-color: #0f62b0;
-        background: #0f62b0;
+        border-color: #0a5596;
+        background: #0a5596;
         box-shadow: 0 12px 22px -8px rgb(22 119 210 / 62%);
     }
 }
@@ -1775,7 +1779,7 @@ html:not(.dark) .orbit-registration__suggestion {
 
 html:not(.dark) .orbit-registration__suggestion:hover,
 html:not(.dark) .orbit-registration__suggestion[aria-pressed='true'] {
-    border-color: #1677d2;
+    border-color: #1168af;
     background: #e7f2fa;
     color: #123954;
 }

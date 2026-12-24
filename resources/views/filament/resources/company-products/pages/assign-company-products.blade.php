@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
+    <div class="ja-products space-y-6">
         @if ($companies->isEmpty())
             <x-filament::section role="status">
                 <div class="flex items-start gap-4">
@@ -110,7 +110,7 @@
                         wire:loading.attr="disabled"
                         wire:target="generateSelection"
                         @disabled($availableCount === 0)
-                        class="inline-flex shrink-0 items-center justify-center rounded-lg bg-cyan-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-cyan-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 disabled:cursor-not-allowed disabled:bg-slate-400 dark:disabled:bg-slate-700"
+                        class="inline-flex shrink-0 items-center justify-center ja-primary rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 disabled:cursor-not-allowed"
                     >
                         <span wire:loading.remove wire:target="generateSelection">Generar selección aleatoria</span>
                         <span wire:loading wire:target="generateSelection">Preparando selección…</span>
@@ -203,7 +203,7 @@
                                     wire:loading.attr="disabled"
                                     wire:target="confirmAssignment"
                                     @disabled($previewProducts->count() !== $previewTotal)
-                                    class="rounded-lg bg-cyan-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-cyan-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 disabled:cursor-not-allowed disabled:bg-slate-400 dark:disabled:bg-slate-700"
+                                    class="ja-primary rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700 disabled:cursor-not-allowed"
                                 >
                                     Asignar {{ number_format($previewTotal, 0, ',', '.') }} productos
                                 </button>

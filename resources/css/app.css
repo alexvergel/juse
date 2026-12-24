@@ -1,7 +1,9 @@
 @import 'tailwindcss';
 @import './orbit.css';
 @import './junova-home.css';
+@import './junova-welcome.css';
 @import './inventory-ui.css';
+@import './avatar-personalization.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 

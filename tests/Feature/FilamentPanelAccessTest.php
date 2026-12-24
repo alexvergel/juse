@@ -222,7 +222,7 @@ class FilamentPanelAccessTest extends TestCase
 
             if ($panel['topbar']) {
                 $response
-                    ->assertSee('fi-topbar', false)
+                    ->assertSee('fi-body-has-topbar', false)
                     ->assertSee('cz-topbar-controls', false)
                     ->assertSee('cz-location', false)
                     ->assertSee('cz-collapse-btn', false)
@@ -230,7 +230,7 @@ class FilamentPanelAccessTest extends TestCase
                     ->assertSee('juse-brand-logo--compact', false);
             } else {
                 $response
-                    ->assertDontSee('fi-topbar', false)
+                    ->assertDontSee('fi-body-has-topbar', false)
                     ->assertDontSee('cz-topbar-controls', false)
                     ->assertSee(asset('images/junova-mark-light.svg'), false)
                     ->assertSee(asset('images/junova-mark-dark.svg'), false)
@@ -327,9 +327,18 @@ class FilamentPanelAccessTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)
-            ->get('/cotizacion')
-            ->assertForbidden();
+        $this->actingAs($user);
+
+        foreach (['/cotizacion', '/administracion', '/marketing', '/sistemas'] as $path) {
+            $this->get($path)->assertForbidden();
+        }
+    }
+
+    public function test_guest_is_redirected_from_every_workspace_panel(): void
+    {
+        foreach (['/cotizacion', '/administracion', '/marketing', '/sistemas'] as $path) {
+            $this->get($path)->assertRedirect();
+        }
     }
 
     public function test_catalog_area_role_can_enter_administration_but_not_cotizacion_without_company_membership(): void

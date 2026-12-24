@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
-use Symfony\Component\Process\Process;
 use ZipArchive;
 
 class BackupRunner
@@ -26,8 +26,12 @@ class BackupRunner
             throw new RuntimeException('No se pudo identificar el usuario de la base de datos.');
         }
 
-        $dumpBinary = 'C:\xampp\mysql\bin\mysqldump.exe';
-        $dumpSocket = 'C:/xampp/mysql/mysql.sock';
+        $dump = $databaseConfiguration['dump'] ?? [];
+        $binaryPath = $dump['dump_binary_path'] ?? (PHP_OS_FAMILY === 'Windows' ? 'C:/xampp/mysql/bin' : '');
+        $dumpBinary = ($binaryPath !== '' ? rtrim($binaryPath, '/\\').'/' : '')
+            .(PHP_OS_FAMILY === 'Windows' ? 'mysqldump.exe' : 'mysqldump');
+        $host = $dump['host'] ?? $databaseConfiguration['host'] ?? '127.0.0.1';
+        $host = strcasecmp($host, 'localhost') === 0 ? '127.0.0.1' : $host;
         $credentialsPath = tempnam(sys_get_temp_dir(), 'juse-mysql-');
         $sqlPath = tempnam(sys_get_temp_dir(), 'juse-database-');
         $zipPath = tempnam(sys_get_temp_dir(), 'juse-backup-');
@@ -39,29 +43,34 @@ class BackupRunner
         try {
             $credentials = "[client]\n"
                 .'user="'.self::escapeIniValue($username)."\"\n"
-                .'password="'.self::escapeIniValue((string) $password)."\"\n"
-                .'port="'.self::escapeIniValue((string) $port)."\"\n"
-                .'socket="'.self::escapeIniValue($dumpSocket)."\"\n";
+                .'password="'.self::escapeIniValue((string) $password)."\"\n";
 
             if (file_put_contents($credentialsPath, $credentials) === false) {
                 throw new RuntimeException('No se pudo preparar la conexión de la copia.');
             }
 
-            $process = new Process([
+            $process = Process::path(base_path())->timeout(3600);
+
+            // Web requests can omit SystemRoot from Symfony's child environment, breaking Winsock.
+            if (PHP_OS_FAMILY === 'Windows' && ($systemRoot = getenv('SystemRoot', true))) {
+                $process->env(['SystemRoot' => $systemRoot]);
+            }
+
+            $result = $process->run([
                 $dumpBinary,
                 '--defaults-extra-file='.$credentialsPath,
-                '--socket='.$dumpSocket,
+                '--protocol=TCP',
+                '--host='.$host,
+                '--port='.$port,
                 '--single-transaction',
                 '--skip-lock-tables',
                 '--quick',
                 '--result-file='.$sqlPath,
                 $databaseName,
-            ], base_path());
-            $process->setTimeout(3600);
-            $process->run();
+            ]);
 
-            if (! $process->isSuccessful()) {
-                $output = trim($process->getErrorOutput()."\n".$process->getOutput());
+            if ($result->failed()) {
+                $output = trim($result->errorOutput()."\n".$result->output());
 
                 throw new RuntimeException(
                     $output !== '' ? $output : 'No se pudo crear el volcado de la base de datos.',

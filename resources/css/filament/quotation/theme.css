@@ -4,6 +4,8 @@
 @import '../../junova-home.css';
 @import '../../cotizacion-workbench.css';
 @import '../../workspace-board.css';
+@import '../../panel-theme.css';
+@import '../../avatar-personalization.css';
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
@@ -17,54 +19,6 @@
     --juse-ink: var(--orbit-space);
     --juse-cyan: var(--orbit-cyan);
     --juse-surface: #ffffff;
-}
-
-.fi-body {
-    --sidebar-width: 15rem;
-    --sidebar-collapsed-width: 4.5rem;
-    --panel-sidebar-background: #ffffff;
-    --panel-sidebar-border: #e2e8f0;
-    --panel-sidebar-foreground: #334155;
-    --panel-sidebar-muted: #64748b;
-    --panel-sidebar-icon: #64748b;
-    --panel-sidebar-hover-background: #f1f5f9;
-    --panel-sidebar-active-background: #e8f8fb;
-    --panel-sidebar-active-foreground: #087f99;
-    --panel-sidebar-user-background: #f8fafc;
-    --panel-sidebar-user-border: #e2e8f0;
-    --panel-topbar-background: #ffffff;
-    --panel-topbar-border: #e2e8f0;
-    --panel-topbar-foreground: #334155;
-    --panel-heading: #1e293b;
-    --panel-subheading: #64748b;
-    --panel-surface: #ffffff;
-    --panel-surface-border: #e2e8f0;
-    --panel-surface-shadow: 0 1px 3px rgb(15 23 42 / 8%), 0 1px 2px -1px rgb(15 23 42 / 8%);
-    --panel-canvas: #f8fafc;
-    background: var(--panel-canvas);
-}
-
-.dark .fi-body {
-    --panel-sidebar-background: #1e293b;
-    --panel-sidebar-border: rgb(255 255 255 / 8%);
-    --panel-sidebar-foreground: #e2e8f0;
-    --panel-sidebar-muted: #94a3b8;
-    --panel-sidebar-icon: #94a3b8;
-    --panel-sidebar-hover-background: rgb(255 255 255 / 7%);
-    --panel-sidebar-active-background: rgb(25 197 232 / 15%);
-    --panel-sidebar-active-foreground: #67e8f9;
-    --panel-sidebar-user-background: rgb(255 255 255 / 4%);
-    --panel-sidebar-user-border: rgb(255 255 255 / 10%);
-    --panel-topbar-background: #1e293b;
-    --panel-topbar-border: rgb(255 255 255 / 8%);
-    --panel-topbar-foreground: #e2e8f0;
-    --panel-heading: #f9fafb;
-    --panel-subheading: #94a3b8;
-    --panel-surface: #1e293b;
-    --panel-surface-border: rgb(255 255 255 / 9%);
-    --panel-surface-shadow: 0 1px 3px rgb(0 0 0 / 24%), 0 1px 2px -1px rgb(0 0 0 / 20%);
-    --panel-canvas: #0f172a;
-    background: var(--panel-canvas);
 }
 
 .fi-sidebar {
@@ -163,7 +117,7 @@
 }
 
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
-    color: var(--orbit-cyan);
+    color: var(--panel-accent);
 }
 
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn::after {
@@ -224,7 +178,7 @@
 }
 
 .fi-sidebar-theme-toggle:focus-visible {
-    outline: 2px solid var(--orbit-cyan);
+    outline: 2px solid var(--panel-focus);
     outline-offset: 2px;
 }
 
@@ -997,14 +951,6 @@ html:not(.dark) .fi-simple-main .fi-input::placeholder {
     background: #122a41;
 }
 
-.fi-body.fi-panel-administracion {
-    --administration-surface-shadow: 0 1px 3px rgb(15 23 42 / 8%), 0 1px 2px -1px rgb(15 23 42 / 8%);
-}
-
-.dark .fi-body.fi-panel-administracion {
-    --administration-surface-shadow: 0 1px 3px rgb(0 0 0 / 24%), 0 1px 2px -1px rgb(0 0 0 / 20%);
-}
-
 .fi-body.fi-panel-administracion .fi-topbar {
     border-bottom-color: var(--panel-topbar-border);
     background: var(--panel-topbar-background);
@@ -1018,7 +964,7 @@ html:not(.dark) .fi-simple-main .fi-input::placeholder {
 
 .fi-body.fi-panel-administracion .fi-topbar .fi-icon-btn:hover {
     background: rgb(25 197 232 / 10%);
-    color: var(--orbit-cyan);
+    color: var(--panel-accent);
 }
 
 .fi-body.fi-panel-administracion .fi-header-heading {
@@ -1055,7 +1001,7 @@ html:not(.dark) .fi-simple-main .fi-input::placeholder {
     height: 1.125rem;
     align-items: center;
     justify-content: center;
-    color: var(--orbit-cyan);
+    color: var(--panel-accent);
 }
 
 .fi-header .fi-page-heading-icon-mark {
@@ -1117,11 +1063,11 @@ html:not(.dark) .fi-simple-main .fi-input::placeholder {
 }
 
 .fi-body.fi-panel-administracion .fi-sidebar-item.fi-active .fi-sidebar-item-icon {
-    color: var(--orbit-cyan);
+    color: var(--panel-accent);
 }
 
 .fi-body.fi-panel-administracion .fi-sidebar-item-btn:focus-visible {
-    outline: 2px solid var(--orbit-cyan);
+    outline: 2px solid var(--panel-focus);
     outline-offset: 2px;
 }
 

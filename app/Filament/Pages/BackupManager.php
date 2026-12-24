@@ -10,6 +10,7 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Locked;
 use RuntimeException;
 use Spatie\Backup\BackupDestination\BackupDestination;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -18,6 +19,11 @@ use UnexpectedValueException;
 class BackupManager extends Page
 {
     protected static ?string $slug = 'backups';
+
+    protected static bool $shouldRegisterNavigation = false;
+
+    #[Locked]
+    public bool $embedded = false;
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedArchiveBox;
 
@@ -30,6 +36,11 @@ class BackupManager extends Page
     protected static ?string $title = 'Copias de seguridad';
 
     protected string $view = 'filament.pages.backup-manager';
+
+    public function getView(): string
+    {
+        return $this->embedded ? 'filament.components.backup-controls' : parent::getView();
+    }
 
     public static function canAccess(): bool
     {
@@ -75,7 +86,19 @@ class BackupManager extends Page
     {
         abort_unless(static::canAccess(), 403);
 
-        app(BackupRunner::class)->run();
+        try {
+            app(BackupRunner::class)->run();
+        } catch (RuntimeException $exception) {
+            report($exception);
+
+            Notification::make()
+                ->danger()
+                ->title('No se pudo crear la copia de seguridad')
+                ->body('Comprueba que MySQL esté activo y vuelve a intentarlo. Si el problema continúa, revisa el registro de Laravel.')
+                ->send();
+
+            return;
+        }
 
         Notification::make()
             ->success()

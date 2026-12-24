@@ -1,0 +1,271 @@
+.junova-profile-field input:focus-visible,
+.junova-avatar-option:has(input:focus-visible) {
+    outline: 3px solid #008db2;
+    outline-offset: 2px;
+}
+
+html.dark .junova-profile-field input:focus-visible,
+html.dark .junova-avatar-option:has(input:focus-visible) {
+    outline-color: #43d4f5;
+}
+
+.junova-profile-preview {
+    min-height: 5.75rem;
+    border: 1px solid var(--junova-line);
+    border-radius: 0.9rem;
+    background: var(--junova-surface);
+    padding: 0.7rem 0.9rem;
+    transition: border-color 180ms ease, background 180ms ease;
+}
+
+.junova-profile-preview[data-has-avatar="true"] {
+    border-color: color-mix(in srgb, var(--profile-avatar-color-primary) 38%, var(--junova-line));
+    background: linear-gradient(
+        112deg,
+        color-mix(in srgb, var(--profile-avatar-color-primary) 25%, var(--junova-surface)),
+        color-mix(in srgb, var(--profile-avatar-color-secondary) 23%, var(--junova-surface))
+    );
+}
+
+.fi-body .fi-user-menu-trigger[data-avatar-personalized],
+.fi-body .fi-topbar .fi-user-menu-trigger[data-avatar-personalized],
+.fi-body.fi-panel-administracion .fi-user-menu-trigger[data-avatar-personalized] {
+    border-color: color-mix(in srgb, var(--junova-avatar-primary) 38%, var(--panel-surface-border));
+    background: linear-gradient(
+        112deg,
+        color-mix(in srgb, var(--junova-avatar-primary) 24%, var(--panel-inset)),
+        color-mix(in srgb, var(--junova-avatar-secondary) 22%, var(--panel-inset))
+    );
+    color: var(--panel-text);
+}
+
+.dark .fi-body .fi-user-menu-trigger[data-avatar-personalized],
+.dark .fi-body .fi-topbar .fi-user-menu-trigger[data-avatar-personalized],
+.dark .fi-body.fi-panel-administracion .fi-user-menu-trigger[data-avatar-personalized] {
+    background: linear-gradient(
+        112deg,
+        color-mix(in srgb, var(--junova-avatar-primary) 27%, var(--panel-inset)),
+        color-mix(in srgb, var(--junova-avatar-secondary) 25%, var(--panel-inset))
+    );
+}
+
+.fi-body .fi-user-menu-trigger[data-avatar-personalized]:is(:hover, :focus-visible),
+.fi-body .fi-topbar .fi-user-menu-trigger[data-avatar-personalized]:is(:hover, :focus-visible),
+.fi-body.fi-panel-administracion .fi-user-menu-trigger[data-avatar-personalized]:is(:hover, :focus-visible) {
+    border-color: color-mix(in srgb, var(--junova-avatar-primary) 58%, var(--panel-surface-border));
+    background: linear-gradient(
+        112deg,
+        color-mix(in srgb, var(--junova-avatar-primary) 32%, var(--panel-inset)),
+        color-mix(in srgb, var(--junova-avatar-secondary) 30%, var(--panel-inset))
+    );
+    color: var(--panel-text);
+}
+
+.fi-body .fi-topbar .fi-user-menu-trigger {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.55rem;
+    border: 1px solid var(--panel-surface-border);
+    border-radius: 0.8rem;
+    background: var(--panel-inset);
+    padding: 0.3rem 0.65rem;
+    color: var(--panel-text);
+    transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.fi-body .fi-topbar .fi-user-menu-trigger > .fi-user-avatar {
+    order: 0;
+    width: 2.1rem;
+    height: 2.1rem;
+    flex: 0 0 auto;
+}
+
+.fi-body .fi-topbar .fi-user-menu-trigger::before {
+    display: block;
+    order: 1;
+    max-width: 9rem;
+    overflow: hidden;
+    color: inherit;
+    content: attr(data-user-name);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fi-body .fi-topbar .fi-user-menu-trigger::after {
+    display: block;
+    width: 0.42rem;
+    height: 0.42rem;
+    flex: 0 0 auto;
+    order: 2;
+    transform: translateY(-0.1rem) rotate(45deg);
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    content: "";
+}
+
+.fi-body .fi-topbar .fi-user-menu-trigger:is(:hover, :focus-visible) {
+    border-color: var(--panel-focus);
+    background: var(--panel-inset);
+    color: var(--panel-text);
+}
+
+.fi-body .fi-topbar .fi-user-menu-trigger[data-avatar-personalized]:is(:hover, :focus-visible) {
+    border-color: color-mix(in srgb, var(--junova-avatar-primary) 58%, var(--panel-surface-border));
+    background: linear-gradient(
+        112deg,
+        color-mix(in srgb, var(--junova-avatar-primary) 32%, var(--panel-inset)),
+        color-mix(in srgb, var(--junova-avatar-secondary) 30%, var(--panel-inset))
+    );
+}
+
+@media (width <= 48rem) {
+    .fi-body .fi-topbar .fi-user-menu-trigger::before {
+        max-width: 5.5rem;
+    }
+}
+
+.junova-avatar-picker {
+    display: grid;
+    gap: 0.65rem;
+    margin: 0;
+    border: 0;
+    padding: 0;
+}
+
+.junova-avatar-picker legend {
+    margin-bottom: 0.4rem;
+    color: var(--junova-ink);
+    font-size: 0.9rem;
+    font-weight: 650;
+}
+
+.junova-avatar-picker__help {
+    margin: 0;
+    color: var(--junova-muted);
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+.junova-avatar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
+    gap: 0.5rem;
+}
+
+.junova-avatar-option {
+    position: relative;
+    display: grid;
+    min-width: 0;
+    min-height: 6rem;
+    justify-items: center;
+    align-content: center;
+    gap: 0.3rem;
+    border: 1px solid var(--junova-line);
+    border-radius: 0.8rem;
+    background: var(--junova-surface);
+    padding: 0.45rem 0.25rem 0.35rem;
+    color: var(--junova-ink);
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, transform 120ms ease-out;
+}
+
+.junova-avatar-option:hover {
+    transform: translateY(-1px);
+}
+
+.junova-avatar-option:has(input:checked) {
+    border: 2px solid var(--avatar-option-color);
+    background: color-mix(in srgb, var(--avatar-option-color) 8%, var(--junova-surface));
+    padding: calc(0.45rem - 1px) calc(0.25rem - 1px) calc(0.35rem - 1px);
+}
+
+.junova-avatar-option__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.junova-avatar-option__image {
+    display: grid;
+    width: 3.25rem;
+    height: 3.25rem;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 0.7rem;
+    background: color-mix(in srgb, var(--avatar-option-color) 22%, var(--junova-surface));
+}
+
+.junova-avatar-option__image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.junova-avatar-option__name {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.7rem;
+    font-weight: 650;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.junova-avatar-option__palette {
+    display: flex;
+    min-height: 0.35rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.18rem;
+}
+
+.junova-avatar-option__palette span {
+    width: 0.34rem;
+    height: 0.34rem;
+    border: 1px solid color-mix(in srgb, var(--junova-ink) 16%, transparent);
+    border-radius: 50%;
+    background: var(--avatar-swatch-color);
+}
+
+.junova-avatar-option__selected {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    display: none;
+    width: 1rem;
+    height: 1rem;
+    place-items: center;
+    border-radius: 50%;
+    background: #006d8e;
+    color: #fff;
+}
+
+.junova-avatar-option:has(input:checked) .junova-avatar-option__selected {
+    display: grid;
+}
+
+.junova-avatar-option__selected svg {
+    width: 0.7rem;
+    height: 0.7rem;
+}
+
+html.dark .junova-avatar-option__selected {
+    background: #43d4f5;
+    color: #061521;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .junova-avatar-option,
+    .junova-profile-preview,
+    .fi-user-menu-trigger {
+        transition: none;
+    }
+}

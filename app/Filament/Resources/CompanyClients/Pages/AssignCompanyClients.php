@@ -9,6 +9,7 @@ use App\Models\CompanyClient;
 use App\Models\MasterClient;
 use App\Models\User;
 use App\Models\WorkspaceRecord;
+use App\Services\AdminNotificationService;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
@@ -42,30 +43,57 @@ class AssignCompanyClients extends Page
         $this->clientPage = 1;
     }
 
-    public function applyChanges(): void
+    public function applyChanges(AdminNotificationService $adminNotifications): void
     {
         $this->ensureCanAssign();
         $this->validate(['removeIds' => ['array'], 'removeIds.*' => ['integer', 'distinct']]);
-        DB::transaction(function () {
-            if ($this->removeIds) {
-                $company = $this->manageableCompanies()->lockForUpdate()->findOrFail((int) $this->companyId);
-                $links = $company->clients()->whereIn('master_client_id', $this->assignedClientsQuery($company)->whereKey($this->removeIds)->select('id'))->lockForUpdate()->get();
-                if ($links->count() !== count($this->removeIds)) {
-                    throw ValidationException::withMessages(['removeIds' => 'La asignación cambió. Actualiza la selección.']);
-                }
-                foreach ($links as $link) {
-                    if (! auth()->user()->can('delete', $link) || WorkspaceRecord::where('company_client_id', $link->id)->exists()) {
-                        throw ValidationException::withMessages(['removeIds' => 'No se pueden retirar clientes con operaciones vinculadas o sin permiso.']);
+
+        $removedCount = count($this->removeIds);
+        $adminNotifications->withoutRecordNotifications(function () use ($adminNotifications): void {
+            DB::transaction(function () use ($adminNotifications): void {
+                if ($this->removeIds) {
+                    $company = $this->manageableCompanies()->lockForUpdate()->findOrFail((int) $this->companyId);
+                    $links = $company->clients()
+                        ->whereIn(
+                            'master_client_id',
+                            $this->assignedClientsQuery($company)->whereKey($this->removeIds)->select('id'),
+                        )
+                        ->lockForUpdate()
+                        ->get();
+
+                    if ($links->count() !== count($this->removeIds)) {
+                        throw ValidationException::withMessages([
+                            'removeIds' => 'La asignación cambió. Actualiza la selección.',
+                        ]);
                     }
-                    $link->delete();
+
+                    foreach ($links as $link) {
+                        if (! auth()->user()->can('delete', $link) || WorkspaceRecord::where('company_client_id', $link->id)->exists()) {
+                            throw ValidationException::withMessages([
+                                'removeIds' => 'No se pueden retirar clientes con operaciones vinculadas o sin permiso.',
+                            ]);
+                        }
+
+                        $link->delete();
+                    }
                 }
-            }
-            if ($this->selectedClientIds) {
-                $this->confirmAssignment();
-            } else {
-                Notification::make()->title('Asignaciones retiradas')->success()->send();
-            }
+
+                if ($this->selectedClientIds) {
+                    $this->confirmAssignment($adminNotifications);
+                } else {
+                    Notification::make()->title('Asignaciones retiradas')->success()->send();
+                }
+            });
         });
+
+        if ($removedCount > 0) {
+            $companyName = $this->manageableCompanies()->whereKey((int) $this->companyId)->value('legal_name');
+            $adminNotifications->notifyAdministrators(
+                'Clientes retirados de una empresa',
+                "Se retiraron {$removedCount} clientes de {$companyName}.",
+            );
+        }
+
         $this->removeIds = [];
         $this->resetValidation();
     }
@@ -139,7 +167,7 @@ class AssignCompanyClients extends Page
         $this->clientPage = min($lastPage, $this->clientPage + 1);
     }
 
-    public function confirmAssignment(): void
+    public function confirmAssignment(AdminNotificationService $adminNotifications): void
     {
         $this->ensureCanAssign();
 
@@ -167,26 +195,28 @@ class AssignCompanyClients extends Page
 
         $clientIds = array_map('intval', $data['selectedClientIds']);
 
-        $assignedCount = DB::transaction(function () use ($company, $clientIds): int {
-            $clients = $this->availableClientsQuery($company)
-                ->whereKey($clientIds)
-                ->lockForUpdate()
-                ->get();
+        $assignedCount = $adminNotifications->withoutRecordNotifications(function () use ($company, $clientIds): int {
+            return DB::transaction(function () use ($company, $clientIds): int {
+                $clients = $this->availableClientsQuery($company)
+                    ->whereKey($clientIds)
+                    ->lockForUpdate()
+                    ->get();
 
-            if ($clients->count() !== count($clientIds)) {
-                throw ValidationException::withMessages([
-                    'selectedClientIds' => 'Algunos clientes ya fueron asignados o no están disponibles para esta empresa. Actualiza la selección.',
-                ]);
-            }
+                if ($clients->count() !== count($clientIds)) {
+                    throw ValidationException::withMessages([
+                        'selectedClientIds' => 'Algunos clientes ya fueron asignados o no están disponibles para esta empresa. Actualiza la selección.',
+                    ]);
+                }
 
-            foreach ($clients as $client) {
-                $company->clients()->create([
-                    'master_client_id' => $client->getKey(),
-                    'status' => CompanyClient::STATUS_ACTIVE,
-                ]);
-            }
+                foreach ($clients as $client) {
+                    $company->clients()->create([
+                        'master_client_id' => $client->getKey(),
+                        'status' => CompanyClient::STATUS_ACTIVE,
+                    ]);
+                }
 
-            return $clients->count();
+                return $clients->count();
+            });
         });
 
         Notification::make()
@@ -194,6 +224,11 @@ class AssignCompanyClients extends Page
             ->body("Se asignaron {$assignedCount} clientes a {$company->legal_name}.")
             ->success()
             ->send();
+
+        $adminNotifications->notifyAdministrators(
+            'Clientes asignados a una empresa',
+            "Se asignaron {$assignedCount} clientes a {$company->legal_name}.",
+        );
 
         $this->selectedClientIds = [];
         $this->search = '';

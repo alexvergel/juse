@@ -7,24 +7,35 @@ use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_homepage_displays_workspace_links_and_loading_feedback(): void
+    public function test_guest_homepage_hides_workspace_details_and_keeps_public_access_links(): void
     {
+        $this->travelTo(Carbon::parse('2026-03-16 09:00:00', 'America/Lima'));
+
         $response = $this->get('/');
 
         $response->assertOk()
             ->assertViewIs('welcome')
             ->assertSeeText('JUNOVA')
             ->assertSeeText('JUSE Consultoría Integral')
-            ->assertSeeText('Cotización')
-            ->assertSeeText('Administración')
-            ->assertSeeText('Marketing')
-            ->assertSeeText('Sistemas')
+            ->assertSeeText('Buenos días')
+            ->assertDontSeeText('Buenos días,')
+            ->assertSeeText('Arranca una nueva semana.')
+            ->assertSeeText('Hoy es lunes 16 de marzo.')
+            ->assertSeeText('JUNOVA es el espacio digital de trabajo del equipo.')
+            ->assertSeeText('El acceso a la información interna está reservado al personal autorizado.')
+            ->assertDontSeeText('Cotización')
+            ->assertDontSeeText('Administración')
+            ->assertDontSeeText('Marketing')
+            ->assertDontSeeText('Sistemas')
+            ->assertDontSee('junova-workspace-grid', false)
+            ->assertDontSee('junova-workspace-card', false)
             ->assertSeeText('Solicitar acceso')
             ->assertSeeText('Iniciar sesión')
             ->assertSee('rel="icon"', false)
@@ -33,7 +44,7 @@ class ExampleTest extends TestCase
             ->assertSee(asset('images/junova-mark-dark.svg'), false)
             ->assertSee('media="(prefers-color-scheme: light)"', false)
             ->assertSee('media="(prefers-color-scheme: dark)"', false)
-            ->assertSee('data-orbit-navigation')
+            ->assertDontSee('data-orbit-navigation', false)
             ->assertSee('data-orbit-loading-screen')
             ->assertSee('aria-label="Iniciar sesión en JUNOVA"', false)
             ->assertSee(route('registration.create'))
@@ -102,14 +113,20 @@ class ExampleTest extends TestCase
         }
     }
 
-    public function test_homepage_keeps_panel_art_without_the_legacy_chroma_grid(): void
+    public function test_guest_homepage_keeps_the_brand_shell_without_workspace_art(): void
     {
         $this->get('/')
             ->assertOk()
             ->assertSee('junova-grid-background', false)
-            ->assertSee('junova-workspace-grid', false)
-            ->assertSee('junova-pro', false)
-            ->assertSee('junova-workspaces__heading', false)
+            ->assertSee('junova-welcome__actions', false)
+            ->assertDontSee('junova-workspace-grid', false)
+            ->assertDontSee('junova-workspace-card', false)
+            ->assertSee('junova-brand__mark', false)
+            ->assertSee('junova-welcome__greeting', false)
+            ->assertDontSee('/administracion', false)
+            ->assertDontSee('/cotizacion', false)
+            ->assertDontSee('/marketing', false)
+            ->assertDontSee('/sistemas', false)
             ->assertDontSee('data-chroma-grid', false)
             ->assertDontSee('data-chroma-card', false)
             ->assertSee('junova-header', false)
@@ -124,28 +141,60 @@ class ExampleTest extends TestCase
             ->assertDontSee('orbit-interaction-help', false);
     }
 
-    public function test_homepage_shows_an_empty_state_when_the_user_has_no_workspace_access(): void
+    public function test_user_without_workspace_access_sees_company_information_without_panel_links(): void
     {
         $this->actingAs(User::factory()->create())
             ->get('/')
             ->assertOk()
-            ->assertSeeText('No hay espacios de trabajo disponibles para tu cuenta.')
+            ->assertSeeText('JUSE Consultoría Integral')
+            ->assertSeeText('Tu cuenta no tiene acceso habilitado.')
+            ->assertDontSeeText('Cotización')
+            ->assertDontSeeText('Administración')
+            ->assertDontSeeText('Marketing')
+            ->assertDontSeeText('Sistemas')
+            ->assertDontSee('junova-workspace-grid', false)
+            ->assertSee('href="'.route('profile.show').'"', false);
+
+        $this->get(route('profile.show'))->assertOk();
+    }
+
+    public function test_pending_user_with_an_admin_role_sees_no_workspace_panels(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $user = User::factory()->create(['is_approved' => false]);
+        $user->assignRole('super_admin');
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertSeeText('Tu cuenta no tiene acceso habilitado.')
+            ->assertDontSeeText('Cotización')
+            ->assertDontSeeText('Administración')
+            ->assertDontSeeText('Marketing')
+            ->assertDontSeeText('Sistemas')
             ->assertDontSee('junova-workspace-grid', false);
     }
 
     public function test_logged_in_super_admin_gets_links_to_all_panels_from_the_homepage(): void
     {
         $this->seed(AccessControlSeeder::class);
-        $user = User::factory()->create();
+        $this->travelTo(Carbon::parse('2026-03-16 09:00:00', 'America/Lima'));
+        $user = User::factory()->create([
+            'first_names' => 'Alex',
+            'paternal_surname' => 'Vergel',
+        ]);
         $user->assignRole('super_admin');
 
         $this->actingAs($user)
             ->get('/')
             ->assertOk()
-            ->assertSee('href="'.route('filament.cotizacion.resources.valorizaciones.index').'"', false)
-            ->assertSee('href="'.route('filament.administracion.pages.administration-dashboard').'"', false)
-            ->assertSee('href="'.route('filament.marketing.pages.marketing-dashboard').'"', false)
-            ->assertSee('href="'.route('filament.sistemas.pages.systems-dashboard').'"', false)
+            ->assertSeeText('Buenos días, Alex')
+            ->assertSeeInOrder([
+                'href="'.route('filament.administracion.pages.administration-dashboard').'"',
+                'href="'.route('filament.cotizacion.resources.valorizaciones.index').'"',
+                'href="'.route('filament.marketing.pages.marketing-dashboard').'"',
+                'href="'.route('filament.sistemas.pages.systems-dashboard').'"',
+            ], false)
             ->assertDontSee(route('registration.create'))
             ->assertDontSee(route('login'))
             ->assertDontSeeText('Solicitar acceso')
@@ -168,7 +217,9 @@ class ExampleTest extends TestCase
             ->get('/')
             ->assertOk()
             ->assertSee('href="'.route('filament.marketing.pages.marketing-dashboard').'"', false)
+            ->assertSee('href="'.route('profile.show').'"', false)
             ->assertSeeText('Marketing')
+            ->assertSee('junova-profile-link__initial', false)
             ->assertDontSeeText('Sistemas')
             ->assertDontSeeText('Cotización')
             ->assertDontSeeText('Administración')
@@ -206,6 +257,29 @@ class ExampleTest extends TestCase
             ->assertSee('Cerrar sesión')
             ->assertSee('data-theme-toggle', false)
             ->assertSee('name="_token"', false);
+    }
+
+    public function test_authorized_user_can_open_their_profile_from_home_next_to_the_theme_toggle(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $user->update([
+            'avatar_path' => "employee-avatars/{$user->getKey()}/12345678-1234-1234-1234-123456789abc.webp",
+        ]);
+
+        $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertSeeInOrder([
+                'data-theme-toggle',
+                'href="'.route('profile.show').'"',
+            ], false)
+            ->assertSee('aria-label="Mi perfil"', false)
+            ->assertSee('src="'.$user->getFilamentAvatarUrl().'"', false);
+
+        $this->get(route('profile.show'))->assertOk();
     }
 
     public function test_authenticated_user_can_log_out_from_the_homepage(): void
@@ -272,7 +346,7 @@ class ExampleTest extends TestCase
         $user = User::factory()->create(['password' => 'secure-password']);
         $user->assignRole('super_admin');
         $credentials = ['identity' => $user->email, 'password' => 'secure-password'];
-        $this->get('/')->assertSee(route('login', ['espacio' => 'cotizacion']));
+        $this->get('/')->assertDontSee(route('login', ['espacio' => 'cotizacion']));
         $this->get('/iniciar-sesion?espacio=cotizacion')->assertSee('name="espacio" value="cotizacion"', false);
         $this->post('/iniciar-sesion', $credentials + ['espacio' => 'cotizacion'])
             ->assertRedirectToRoute('filament.cotizacion.resources.valorizaciones.index');

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament\Pages;
 
+use App\Filament\Pages\BackupManager;
 use App\Filament\Pages\GlobalQuotationSettings;
 use App\Filament\Resources\Companies\Pages\CreateCompany;
 use App\Filament\Resources\Companies\Pages\EditCompany;
@@ -63,6 +64,8 @@ class GlobalQuotationSettingsTest extends TestCase
             ->assertSeeText('Apartados')
             ->assertSeeText('Cotización')
             ->assertSeeText('Copias de seguridad')
+            ->assertSeeText('Respaldos')
+            ->assertSeeLivewire(BackupManager::class)
             ->assertSeeText('Auditoría')
             ->assertSeeText('Tipo de cambio (S/ por USD)')
             ->assertDontSee('fi-sidebar-theme-toggle', false)

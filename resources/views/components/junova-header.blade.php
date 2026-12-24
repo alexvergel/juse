@@ -10,7 +10,9 @@
     </a>
 
     <div class="junova-header__actions">
-        @if (! $user)
+        @if (isset($welcomeDate))
+            {{ $welcomeDate }}
+        @elseif (! $user)
             <a
                 href="{{ route('registration.create') }}"
                 aria-label="Solicitar acceso a JUNOVA"
@@ -58,5 +60,22 @@
                 <circle cx="6.7" cy="7.1" r=".65" fill="currentColor" stroke="none"></circle>
             </svg>
         </button>
+        @if ($user)
+            <a href="{{ route('profile.show') }}" aria-label="Mi perfil" title="Mi perfil" class="junova-profile-link">
+                @if ($user->getFilamentAvatarUrl())
+                    <img
+                        src="{{ $user->getFilamentAvatarUrl() }}"
+                        alt=""
+                        width="44"
+                        height="44"
+                        class="junova-profile-link__image"
+                    >
+                @else
+                    <span class="junova-profile-link__initial" aria-hidden="true">
+                        {{ mb_strtoupper(mb_substr($user->getFilamentName(), 0, 1)) }}
+                    </span>
+                @endif
+            </a>
+        @endif
     </div>
 </header>

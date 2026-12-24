@@ -5,6 +5,8 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
+use Filament\Models\Contracts\HasName;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -17,14 +19,15 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['email', 'password', 'username', 'first_names', 'paternal_surname', 'maternal_surname'])]
+#[Fillable(['email', 'password', 'username', 'first_names', 'paternal_surname', 'maternal_surname', 'nickname', 'avatar_path'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
 {
     public const ADMINISTRATOR_ROLES = ['super_admin', 'catalog_manager'];
 
@@ -40,6 +43,63 @@ class User extends Authenticatable implements FilamentUser
         return Attribute::get(fn (): string => Str::squish(
             "{$this->first_names} {$this->paternal_surname}",
         ));
+    }
+
+    public function getFilamentName(): string
+    {
+        if (filled($this->nickname)) {
+            return $this->nickname;
+        }
+
+        return filled($this->name) ? $this->name : (string) $this->username;
+    }
+
+    public function getFilamentAvatarUrl(): ?string
+    {
+        $avatarPath = $this->avatar_path;
+
+        if (blank($avatarPath)) {
+            return null;
+        }
+
+        return $this->getAvatarOption() !== null
+            ? asset($avatarPath)
+            : Storage::disk('public')->url($avatarPath);
+    }
+
+    /**
+     * @return array{slug: string, label: string, palette: list<string>}|null
+     */
+    public function getAvatarOption(): ?array
+    {
+        $avatarPath = $this->avatar_path;
+
+        if (! is_string($avatarPath)) {
+            return null;
+        }
+
+        foreach (config('employee_avatars', []) as $slug => $avatar) {
+            if (
+                is_string($slug)
+                && is_array($avatar)
+                && $avatarPath === "images/avatars/{$slug}.svg"
+            ) {
+                return [
+                    'slug' => $slug,
+                    'label' => $avatar['label'],
+                    'palette' => $avatar['palette'],
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    public function getAvatarPaletteColor(): ?string
+    {
+        $color = $this->getAvatarOption()['palette'][0] ?? null;
+
+        return is_string($color) ? $color : null;
     }
 
     public function getActivitylogOptions(): LogOptions

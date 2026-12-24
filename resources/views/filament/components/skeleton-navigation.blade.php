@@ -1,11 +1,24 @@
 <div
-    x-data="{ visible: false, screen: 'records' }"
+    x-data="{
+        visible: false, screen: 'records', pending: null, recovery: null,
+        reset() {
+            clearTimeout(this.pending);
+            clearTimeout(this.recovery);
+            this.visible = false;
+        },
+        destroy() { this.reset() }
+    }"
     x-cloak
     x-show="visible"
     x-bind:aria-hidden="(! visible).toString()"
     x-bind:aria-busy="visible.toString()"
-    x-on:livewire:navigated.window="visible = false"
+    x-on:livewire:navigated.window="reset()"
+    x-on:livewire:navigating.window="clearTimeout(pending)"
+    x-on:pageshow.window="reset()"
+    x-on:keydown.escape.window="reset()"
     x-on:livewire:navigate.window="
+        reset();
+        if ($event.detail.cached || $event.defaultPrevented) return;
         const destination = new URL($event.detail.url);
         const pathSegments = destination.pathname.split('/').filter(Boolean);
         const productsIndex = pathSegments.indexOf('productos');
@@ -33,7 +46,11 @@
                         : 'records';
         }
 
-        visible = ! $event.detail.cached;
+        pending = setTimeout(() => {
+            if ($event.defaultPrevented) return;
+            visible = true;
+            recovery = setTimeout(() => reset(), 12000);
+        }, 180);
     "
     data-filament-navigation-skeleton
     data-panel-prefix="{{ request()->segment(1) }}"

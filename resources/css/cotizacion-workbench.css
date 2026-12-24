@@ -5,51 +5,20 @@
  * usa las variables --panel-* definidas en theme.css.
  */
 
-.fi-body.fi-panel-cotizacion {
-    --cz-accent: var(--orbit-cyan, #19c5e8);
-    --cz-accent-strong: #087f99;
-    --cz-accent-soft: #e8f8fb;
-    --cz-accent-border: #b6ecf6;
-    --cz-muted: #64748b;
-    --cz-text: #1e293b;
-    --cz-line: #e2e8f0;
-    --cz-line-soft: #f1f5f9;
-    --cz-row-hover: #f4fbfd;
-    --cz-row-stripe: #fafcfd;
-    --cz-head-bg: #f8fafc;
+.fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) {
+    --cz-accent: var(--orbit-cyan);
+    --cz-accent-strong: var(--panel-accent);
+    --cz-accent-soft: var(--panel-soft);
+    --cz-accent-border: color-mix(in srgb, var(--panel-accent) 30%, var(--panel-surface));
+    --cz-muted: var(--panel-subheading);
+    --cz-text: var(--panel-text);
+    --cz-line: var(--panel-surface-border);
+    --cz-line-soft: color-mix(in srgb, var(--panel-surface-border) 50%, transparent);
+    --cz-row-hover: var(--panel-soft);
+    --cz-row-stripe: color-mix(in srgb, var(--panel-surface) 60%, var(--panel-inset));
+    --cz-head-bg: var(--panel-inset);
     --cz-radius: 1rem;
-    --cz-radius-sm: 0.75rem;
-}
-
-.dark .fi-body.fi-panel-cotizacion,
-.fi-body.fi-panel-cotizacion:is(.dark *) {
-    --cz-accent-strong: #67e8f9;
-    --cz-accent-soft: rgb(25 197 232 / 12%);
-    --cz-accent-border: rgb(25 197 232 / 28%);
-    --cz-muted: #94a3b8;
-    --cz-text: #e2e8f0;
-    --cz-line: rgb(255 255 255 / 9%);
-    --cz-line-soft: rgb(255 255 255 / 5%);
-    --cz-row-hover: rgb(25 197 232 / 7%);
-    --cz-row-stripe: rgb(255 255 255 / 2%);
-    --cz-head-bg: rgb(255 255 255 / 4%);
-}
-
-.fi-body:is(.fi-panel-marketing, .fi-panel-sistemas) {
-    --cz-accent-strong: #087f99;
-    --cz-accent-soft: #e8f8fb;
-    --cz-accent-border: #b6ecf6;
-    --cz-muted: #64748b;
-    --cz-line: #e2e8f0;
-}
-
-.dark .fi-body:is(.fi-panel-marketing, .fi-panel-sistemas),
-.fi-body:is(.fi-panel-marketing, .fi-panel-sistemas):is(.dark *) {
-    --cz-accent-strong: #67e8f9;
-    --cz-accent-soft: rgb(25 197 232 / 12%);
-    --cz-accent-border: rgb(25 197 232 / 28%);
-    --cz-muted: #94a3b8;
-    --cz-line: rgb(255 255 255 / 9%);
+    --cz-radius-sm: .75rem;
 }
 
 /* ------------------------------------------------------------------ */
@@ -100,7 +69,7 @@
 }
 
 .cz-nav-cta__btn:hover {
-    background: #3fd3f0;
+    background: var(--panel-button-hover);
     box-shadow: 0 6px 14px -8px rgb(8 127 153 / 55%);
 }
 
@@ -883,9 +852,9 @@ html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-market
     align-items: center;
     gap: 0.4rem;
     border-radius: 0.75rem;
-    background: var(--orbit-cyan, #19c5e8);
+    background: var(--panel-button);
     padding-inline: 0.875rem;
-    color: #041522;
+    color: var(--panel-button-text);
     font-size: 0.9375rem;
     font-weight: 600;
     white-space: nowrap;
@@ -905,7 +874,8 @@ html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-market
     outline-offset: 2px;
 }
 
-.cz-topbar-cta__icon {
+.fi-topbar .cz-topbar-cta .cz-topbar-cta__icon {
+    color: var(--panel-button-text);
     width: 1.125rem;
     height: 1.125rem;
 }
@@ -996,7 +966,7 @@ html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-market
     }
 
     .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-item.fi-active .fi-topbar-item-btn > .fi-icon {
-        color: var(--orbit-cyan, #19c5e8);
+        color: var(--panel-accent);
     }
 
     .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-item.fi-active .fi-topbar-item-btn::after {
@@ -1105,4 +1075,21 @@ html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-market
 @media (prefers-reduced-motion: reduce) {
     .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar { transition: none; }
     html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-location { animation: none; }
+}
+
+/* El acceso rápido se compacta antes de alcanzar el último enlace. */
+@media (64rem <= width < 90rem) {
+    .fi-body.fi-panel-cotizacion .fi-topbar-item-btn {
+        padding-inline: .55rem;
+        gap: .38rem;
+    }
+    .fi-body.fi-panel-cotizacion .fi-topbar-item-label { font-size: .875rem; }
+    .fi-body.fi-panel-cotizacion .fi-topbar-nav-groups { margin-inline: 0; }
+}
+@media (width < 28rem), (64rem <= width < 78rem) {
+    .fi-body.fi-panel-cotizacion .cz-topbar-cta { padding-inline: .65rem; }
+    .fi-body.fi-panel-cotizacion .cz-topbar-cta span { display: none; }
+}
+@media (64rem <= width < 78rem) {
+    .fi-body.fi-panel-cotizacion .fi-topbar-item:not(.fi-active) .fi-icon { display: none; }
 }

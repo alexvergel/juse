@@ -1,6 +1,16 @@
 import { initializeGlowCursor } from './glow-cursor';
+import './navigation';
 
-initializeGlowCursor();
+// Let the first paint and the navigation transition finish before preparing WebGL.
+window.addEventListener('pageshow', () => {
+    setTimeout(() => {
+        if ('requestIdleCallback' in window) {
+            window.requestIdleCallback(() => initializeGlowCursor(), { timeout: 700 });
+        } else {
+            initializeGlowCursor();
+        }
+    }, 200);
+}, { once: true });
 
 const orbitSystem = document.querySelector('[data-orbit-system]');
 const orbitTracks = orbitSystem?.querySelector('[data-orbit-tracks]');
@@ -426,9 +436,6 @@ if (orbitSystem instanceof HTMLElement) {
     });
 }
 
-const orbitLoadingScreen = document.querySelector('[data-orbit-loading-screen]');
-const orbitLoadingLabel = document.querySelector('[data-orbit-loading-label]');
-
 document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
     if (!(toggle instanceof HTMLButtonElement)) {
         return;
@@ -452,39 +459,6 @@ document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
         showIcon?.toggleAttribute('hidden', !isVisible);
         hideIcon?.toggleAttribute('hidden', isVisible);
     });
-});
-
-document.addEventListener('click', (event) => {
-    if (!(event.target instanceof Element)) {
-        return;
-    }
-
-    const link = event.target.closest('a[data-orbit-navigation]');
-
-    if (!(link instanceof HTMLAnchorElement)
-        || event.defaultPrevented
-        || event.button !== 0
-        || event.metaKey
-        || event.ctrlKey
-        || event.shiftKey
-        || event.altKey
-        || link.target === '_blank'
-        || link.origin !== window.location.origin) {
-        return;
-    }
-
-    document.body.dataset.orbitLoading = 'true';
-    document.body.setAttribute('aria-busy', 'true');
-    if (orbitLoadingLabel instanceof HTMLElement && link.dataset.orbitLabel) {
-        orbitLoadingLabel.textContent = link.dataset.orbitLabel;
-    }
-    orbitLoadingScreen?.setAttribute('aria-hidden', 'false');
-});
-
-window.addEventListener('pageshow', () => {
-    delete document.body.dataset.orbitLoading;
-    document.body.removeAttribute('aria-busy');
-    orbitLoadingScreen?.setAttribute('aria-hidden', 'true');
 });
 
 const registrationForm = document.querySelector('[data-orbit-registration]');

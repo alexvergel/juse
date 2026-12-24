@@ -10,9 +10,11 @@ class Greeting
     /**
      * @return array{title: string, message: string}
      */
-    public static function for(string $fullName, DateTimeInterface $now): array
+    public static function for(?string $fullName, DateTimeInterface $now): array
     {
-        $name = explode(' ', trim($fullName))[0];
+        $name = $fullName === null ? null : explode(' ', trim($fullName))[0];
+        $name = $name === '' ? null : $name;
+        $personalize = static fn (string $title): string => $name ? "{$title}, {$name}" : $title;
         $date = DateTimeImmutable::createFromInterface($now);
         $hour = (int) $date->format('G');
 
@@ -44,17 +46,17 @@ class Greeting
         if (isset($special[$date->format('m-d')])) {
             [$title, $message] = $special[$date->format('m-d')];
 
-            return ['title' => "{$title}, {$name}", 'message' => $message];
+            return ['title' => $personalize($title), 'message' => $message];
         }
 
         $year = $date->format('Y');
 
         if ($date->format('m-d') === $date->modify("second sunday of may {$year}")->format('m-d')) {
-            return ['title' => "{$hello}, {$name}", 'message' => 'Hoy es el Día de la Madre.'];
+            return ['title' => $personalize($hello), 'message' => 'Hoy es el Día de la Madre.'];
         }
 
         if ($date->format('m-d') === $date->modify("third sunday of june {$year}")->format('m-d')) {
-            return ['title' => "{$hello}, {$name}", 'message' => 'Hoy es el Día del Padre.'];
+            return ['title' => $personalize($hello), 'message' => 'Hoy es el Día del Padre.'];
         }
 
         $phrases = match ((int) $date->format('N')) {
@@ -67,6 +69,6 @@ class Greeting
         };
 
         // Cambia cada semana y se mantiene igual durante el día.
-        return ['title' => "{$hello}, {$name}", 'message' => $phrases[(int) $date->format('W') % 2]];
+        return ['title' => $personalize($hello), 'message' => $phrases[(int) $date->format('W') % 2]];
     }
 }

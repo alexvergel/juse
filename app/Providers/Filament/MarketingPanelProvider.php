@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Login;
 use App\Filament\Marketing\Pages\MarketingDashboard;
+use App\Http\Middleware\RememberWorkspace;
 use Filament\Actions\Action;
 use Filament\Enums\UserMenuPosition;
 use Filament\FontProviders\LocalFontProvider;
@@ -63,6 +64,9 @@ class MarketingPanelProvider extends PanelProvider
             ])
             ->userMenu(position: UserMenuPosition::Topbar)
             ->userMenuItems([
+                'profile' => fn (Action $action): Action => $action
+                    ->label('Mi perfil')
+                    ->url(fn (): string => route('profile.show')),
                 Action::make('workspaces')
                     ->label('Cambiar de espacio')
                     ->icon(Heroicon::OutlinedSquares2x2)
@@ -106,7 +110,7 @@ class MarketingPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-                \App\Http\Middleware\RememberWorkspace::class,
+                RememberWorkspace::class,
             ]);
     }
 }

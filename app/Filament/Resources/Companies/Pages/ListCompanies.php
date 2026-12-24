@@ -6,6 +6,7 @@ use App\Filament\Resources\Companies\CompanyResource;
 use App\Imports\CompaniesImport;
 use App\Imports\SelectedWorksheetImport;
 use App\Models\Company;
+use App\Services\AdminNotificationService;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\FileUpload;
@@ -42,7 +43,7 @@ class ListCompanies extends ListRecords
                         ->storeFiles(false)
                         ->required(),
                 ])
-                ->action(function (array $data): void {
+                ->action(function (array $data, AdminNotificationService $adminNotifications): void {
                     $file = $data['file'];
 
                     if (! $file instanceof TemporaryUploadedFile) {
@@ -52,31 +53,33 @@ class ListCompanies extends ListRecords
                     $import = new CompaniesImport;
 
                     try {
-                        DB::transaction(function () use ($file, $import): void {
-                            $filePath = $file->getRealPath();
+                        $adminNotifications->withoutRecordNotifications(function () use ($file, $import): void {
+                            DB::transaction(function () use ($file, $import): void {
+                                $filePath = $file->getRealPath();
 
-                            if (! \is_string($filePath)) {
-                                throw new RuntimeException('No se pudo leer el archivo Excel cargado.');
-                            }
+                                if (! \is_string($filePath)) {
+                                    throw new RuntimeException('No se pudo leer el archivo Excel cargado.');
+                                }
 
-                            Excel::import(
-                                SelectedWorksheetImport::forWorkbook(
+                                Excel::import(
+                                    SelectedWorksheetImport::forWorkbook(
+                                        $filePath,
+                                        ['Empresa', 'Empresas'],
+                                        'empresas',
+                                        $import,
+                                        static function (int $worksheetIndex) use ($filePath, $import): void {
+                                            $import->configureForWorksheet($filePath, $worksheetIndex);
+                                        },
+                                    ),
                                     $filePath,
-                                    ['Empresa', 'Empresas'],
-                                    'empresas',
-                                    $import,
-                                    static function (int $worksheetIndex) use ($filePath, $import): void {
-                                        $import->configureForWorksheet($filePath, $worksheetIndex);
-                                    },
-                                ),
-                                $filePath,
-                            );
+                                );
 
-                            if ($import->getProcessedRecords() === 0) {
-                                throw ValidationException::withMessages([
-                                    'file' => 'El archivo no contiene empresas para importar.',
-                                ]);
-                            }
+                                if ($import->getProcessedRecords() === 0) {
+                                    throw ValidationException::withMessages([
+                                        'file' => 'El archivo no contiene empresas para importar.',
+                                    ]);
+                                }
+                            });
                         });
                     } catch (ValidationException $exception) {
                         Notification::make()
@@ -98,6 +101,11 @@ class ListCompanies extends ListRecords
                         ->body("{$import->getProcessedRecords()} empresas procesadas: {$import->getCreatedRecords()} nuevas y {$import->getUpdatedRecords()} actualizadas.{$skippedMessage}")
                         ->success()
                         ->send();
+
+                    $adminNotifications->notifyAdministrators(
+                        'Importación de empresas completada',
+                        "{$import->getProcessedRecords()} empresas procesadas: {$import->getCreatedRecords()} nuevas y {$import->getUpdatedRecords()} actualizadas.",
+                    );
                 }),
         ];
     }

@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\CompanyProduct;
 use App\Models\MasterProduct;
 use App\Models\User;
+use App\Services\AdminNotificationService;
 use App\Services\CompanyProductAssignmentService;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -90,8 +91,10 @@ class AssignCompanyProducts extends Page
         $this->previewProductIds = $products->modelKeys();
     }
 
-    public function confirmAssignment(CompanyProductAssignmentService $assignmentService): void
-    {
+    public function confirmAssignment(
+        CompanyProductAssignmentService $assignmentService,
+        AdminNotificationService $adminNotifications,
+    ): void {
         $this->ensureCanAssign();
 
         $rules = $this->selectionRules();
@@ -107,10 +110,12 @@ class AssignCompanyProducts extends Page
         }
 
         $company = $this->manageableCompanies()->whereKey((int) $data['companyId'])->firstOrFail();
-        $assignedCount = $assignmentService->assign(
-            $company,
-            $data['rubro'],
-            $data['previewProductIds'],
+        $assignedCount = $adminNotifications->withoutRecordNotifications(
+            fn (): int => $assignmentService->assign(
+                $company,
+                $data['rubro'],
+                $data['previewProductIds'],
+            ),
         );
 
         $this->clearPreview();
@@ -121,6 +126,11 @@ class AssignCompanyProducts extends Page
             ->body("Se asignaron {$assignedCount} productos a {$company->legal_name}. El catálogo maestro no se modificó.")
             ->success()
             ->send();
+
+        $adminNotifications->notifyAdministrators(
+            'Productos asignados a una empresa',
+            "Se asignaron {$assignedCount} productos a {$company->legal_name}.",
+        );
     }
 
     public function previousPreviewPage(): void

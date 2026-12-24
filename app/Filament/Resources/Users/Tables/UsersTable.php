@@ -35,39 +35,7 @@ class UsersTable
     {
         $columns = $employeeContext
             ? self::employeeCardColumns()
-            : [
-                TextColumn::make('first_names')
-                    ->label('Nombres completos')
-                    ->searchable(),
-                TextColumn::make('paternal_surname')
-                    ->label('Apellido paterno')
-                    ->searchable(),
-                TextColumn::make('maternal_surname')
-                    ->label('Apellido materno')
-                    ->searchable(),
-                TextColumn::make('username')
-                    ->label('Usuario')
-                    ->searchable(),
-                TextColumn::make('is_approved')
-                    ->label('Acceso')
-                    ->formatStateUsing(fn (bool $state): string => $state ? 'Activo' : 'Pendiente de activación')
-                    ->badge()
-                    ->color(fn (bool $state, User $record): string => $record->suspended_at ? 'danger' : ($state ? 'success' : 'warning')),
-                TextColumn::make('email')
-                    ->label('Correo')
-                    ->searchable(),
-                TextColumn::make('roles.display_name')
-                    ->label('Roles generales')
-                    ->badge(),
-                TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('updated_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-            ];
+            : self::administratorCardColumns();
 
         $recordActions = [];
 
@@ -164,9 +132,77 @@ class UsersTable
                 ->recordClasses('employee-card')
                 ->emptyStateHeading('No hay empleados registrados')
                 ->emptyStateDescription('Registra un empleado o ajusta los filtros para mostrar otros resultados.');
+        } else {
+            $table
+                ->contentGrid([
+                    'md' => 2,
+                    'xl' => 3,
+                    '2xl' => 3,
+                ])
+                ->recordClasses('administrator-card')
+                ->emptyStateHeading('No hay administradores registrados')
+                ->emptyStateDescription('Crea un administrador para gestionar los accesos del sistema.');
         }
 
         return $table;
+    }
+
+    /**
+     * @return array<int, Stack>
+     */
+    private static function administratorCardColumns(): array
+    {
+        return [
+            Stack::make([
+                Stack::make([
+                    Split::make([
+                        TextColumn::make('name')
+                            ->label('Administrador')
+                            ->state(fn (User $record): string => $record->name)
+                            ->searchable([
+                                'first_names',
+                                'paternal_surname',
+                                'maternal_surname',
+                            ])
+                            ->weight(FontWeight::SemiBold)
+                            ->wrap()
+                            ->extraAttributes(['class' => 'administrator-card__name']),
+                        TextColumn::make('is_approved')
+                            ->label('Acceso')
+                            ->formatStateUsing(fn (bool $state, User $record): string => $record->suspended_at ? 'Suspendido' : ($state ? 'Activo' : 'Pendiente de activación'))
+                            ->badge()
+                            ->color(fn (bool $state, User $record): string => $record->suspended_at ? 'danger' : ($state ? 'success' : 'warning'))
+                            ->grow(false)
+                            ->extraAttributes(['class' => 'administrator-card__access']),
+                    ])
+                        ->extraAttributes(['class' => 'administrator-card__header']),
+                    Stack::make([
+                        TextColumn::make('username')
+                            ->label('Usuario')
+                            ->icon(Heroicon::OutlinedUser)
+                            ->searchable()
+                            ->wrap()
+                            ->extraAttributes(['class' => 'administrator-card__username']),
+                        TextColumn::make('email')
+                            ->label('Correo')
+                            ->icon(Heroicon::OutlinedEnvelope)
+                            ->searchable()
+                            ->wrap()
+                            ->extraAttributes(['class' => 'administrator-card__email']),
+                    ])
+                        ->space(1)
+                        ->extraAttributes(['class' => 'administrator-card__identity']),
+                    TextColumn::make('roles.display_name')
+                        ->label('Roles generales')
+                        ->badge()
+                        ->placeholder('Sin rol asignado')
+                        ->extraAttributes(['class' => 'administrator-card__roles']),
+                ])
+                    ->space(2)
+                    ->extraAttributes(['class' => 'administrator-card__content']),
+            ])
+                ->extraAttributes(['class' => 'administrator-card__layout']),
+        ];
     }
 
     /**

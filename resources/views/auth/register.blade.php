@@ -186,6 +186,7 @@
             </div>
             </main>
         </div>
+        <x-navigation-placeholder />
     </div>
 
 </body>

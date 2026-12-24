@@ -83,6 +83,7 @@ class RegistrationTest extends TestCase
         $this->seed(AccessControlSeeder::class);
         $administrator = User::factory()->create();
         $administrator->assignRole('super_admin');
+        config(['queue.default' => 'database']);
 
         $response = $this->post('/registro', [
             'first_names' => 'Alex Jhair',
@@ -122,10 +123,14 @@ class RegistrationTest extends TestCase
             route('filament.administracion.resources.empleados.aprobaciones'),
             $notificationData['actions'][0]['url'],
         );
+        $this->assertDatabaseCount('jobs', 0);
 
         $this->actingAs($administrator);
         Filament::setCurrentPanel('administracion');
         Livewire::test(DatabaseNotifications::class)
+            ->set('isOpen', true)
+            ->assertSeeText('Nueva solicitud de acceso')
+            ->assertSeeText('Alex Jhair Vergel')
             ->call('removeNotification', $notification->id);
 
         $this->assertDatabaseMissing('notifications', [

@@ -6,6 +6,7 @@ use App\Filament\Resources\MasterProducts\MasterProductResource;
 use App\Filament\Widgets\MasterProductRubrosOverview;
 use App\Imports\MasterProductsImport;
 use App\Models\MasterProduct;
+use App\Services\AdminNotificationService;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\FileUpload;
@@ -61,7 +62,7 @@ class ListMasterProducts extends ListRecords
                         ->helperText('Sube un archivo .xlsx con las columnas FAMILIA, SUBFAMILIA, TIPO, CODIGO, UNIDAD, DESCRIPCION, PRECIO y PESO. RUBRO es opcional; si falta, se usará Ferretería. PRECIO se guardará en soles (PEN).')
                         ->required(),
                 ])
-                ->action(function (array $data): void {
+                ->action(function (array $data, AdminNotificationService $adminNotifications): void {
                     $file = $data['file'];
 
                     if (! $file instanceof TemporaryUploadedFile) {
@@ -71,20 +72,22 @@ class ListMasterProducts extends ListRecords
                     $import = new MasterProductsImport;
 
                     try {
-                        DB::transaction(function () use ($file, $import): void {
-                            $filePath = $file->getRealPath();
+                        $adminNotifications->withoutRecordNotifications(function () use ($file, $import): void {
+                            DB::transaction(function () use ($file, $import): void {
+                                $filePath = $file->getRealPath();
 
-                            if (! is_string($filePath)) {
-                                throw new RuntimeException('No se pudo leer el archivo Excel cargado.');
-                            }
+                                if (! is_string($filePath)) {
+                                    throw new RuntimeException('No se pudo leer el archivo Excel cargado.');
+                                }
 
-                            Excel::import($import, $filePath);
+                                Excel::import($import, $filePath);
 
-                            if ($import->getProcessedRecords() === 0) {
-                                throw ValidationException::withMessages([
-                                    'file' => 'El archivo no contiene productos para importar.',
-                                ]);
-                            }
+                                if ($import->getProcessedRecords() === 0) {
+                                    throw ValidationException::withMessages([
+                                        'file' => 'El archivo no contiene productos para importar.',
+                                    ]);
+                                }
+                            });
                         });
                     } catch (ValidationException $exception) {
                         Notification::make()
@@ -96,11 +99,18 @@ class ListMasterProducts extends ListRecords
                         return;
                     }
 
+                    $body = "{$import->getProcessedRecords()} productos procesados: {$import->getCreatedRecords()} nuevos y {$import->getUpdatedRecords()} actualizados. Precios guardados en el catálogo maestro en PEN.";
+
                     Notification::make()
                         ->title('Importación completada')
-                        ->body("{$import->getProcessedRecords()} productos procesados: {$import->getCreatedRecords()} nuevos y {$import->getUpdatedRecords()} actualizados. Precios guardados en el catálogo maestro en PEN.")
+                        ->body($body)
                         ->success()
                         ->send();
+
+                    $adminNotifications->notifyAdministrators(
+                        'Importación de productos completada',
+                        $body,
+                    );
                 }),
         ];
     }

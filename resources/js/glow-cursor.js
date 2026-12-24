@@ -832,6 +832,13 @@ const GlowCursor = ({
 
     const frame = now => {
       raf = 0;
+      // Free the GPU for the outgoing page snapshot and placeholder fade.
+      if (document.documentElement.hasAttribute('data-junova-leaving')) {
+        state.bursts.length = 0;
+        state.ready = false;
+        last = 0;
+        return;
+      }
       if (resizePending) {
         resizePending = false;
         applyResize();

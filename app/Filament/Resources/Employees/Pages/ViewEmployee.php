@@ -6,6 +6,7 @@ use App\Filament\Resources\Employees\EmployeeResource;
 use App\Filament\Resources\ResourceNavigation;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\AdminNotificationService;
 use App\Services\PanelCatalog;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -58,17 +59,21 @@ class ViewEmployee extends ViewRecord
                             ->filter(fn ($role) => PanelCatalog::hasAvailablePanel($role->panel_ids))
                             ->mapWithKeys(fn ($role) => [$role->id => $role->display_name.' · '.$role->area?->nombre])),
                 ])
-                ->action(function (User $record, array $data) {
+                ->action(function (User $record, array $data, AdminNotificationService $adminNotifications): void {
                     abort_unless(auth()->user()->hasRole('super_admin') && $record->is_approved && ! $record->hasAnyRole(User::ADMINISTRATOR_ROLES), 403);
                     $roles = Role::where('guard_name', 'web')->whereNotIn('name', User::ADMINISTRATOR_ROLES)
                         ->whereKey($data['roles'])->get()->filter(fn ($role) => PanelCatalog::hasAvailablePanel($role->panel_ids));
                     abort_unless($roles->isNotEmpty() && $roles->count() === count($data['roles']), 422);
-                    DB::transaction(function () use ($record, $roles) {
-                        $before = $record->roles->pluck('display_name')->join(', ');
+                    $before = $record->roles->pluck('display_name')->join(', ');
+                    DB::transaction(function () use ($before, $record, $roles): void {
                         $record->syncRoles($roles);
                         activity('accesos')->performedOn($record)->causedBy(auth()->user())->log('Roles · '.$before.' → '.$roles->pluck('display_name')->join(', '));
                     });
                     $record->refresh();
+                    $adminNotifications->notifyAdministrators(
+                        'Roles de empleado actualizados',
+                        "{$record->name}: {$before} → ".$roles->pluck('display_name')->join(', '),
+                    );
                 }),
             EditAction::make(),
         ];

@@ -6,6 +6,7 @@ use App\Filament\Resources\AreaCompanyAssignments\AreaCompanyAssignmentResource;
 use App\Models\Area;
 use App\Models\Company;
 use App\Models\User;
+use App\Services\AdminNotificationService;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
@@ -39,7 +40,7 @@ class AssignAreaCompanies extends Page
         $this->companyPage = 1;
     }
 
-    public function applyChanges(): void
+    public function applyChanges(AdminNotificationService $adminNotifications): void
     {
         $this->ensureCanAssign();
         $this->validate(['removeIds' => ['array'], 'removeIds.*' => ['integer', 'distinct']]);
@@ -52,11 +53,20 @@ class AssignAreaCompanies extends Page
                 $area->companies()->detach($this->removeIds);
             }
             if ($this->selectedCompanyIds) {
-                $this->confirmAssignment();
+                $this->confirmAssignment($adminNotifications);
             } else {
                 Notification::make()->title('Asignaciones retiradas')->success()->send();
             }
         });
+
+        if ($this->removeIds !== []) {
+            $areaName = Area::query()->whereKey((int) $this->areaId)->value('nombre');
+            $adminNotifications->notifyAdministrators(
+                'Empresas retiradas de un área',
+                'Se retiraron '.count($this->removeIds).' empresas del área '.$areaName.'.',
+            );
+        }
+
         $this->removeIds = [];
         $this->resetValidation();
     }
@@ -124,7 +134,7 @@ class AssignAreaCompanies extends Page
         $this->companyPage = min($lastPage, $this->companyPage + 1);
     }
 
-    public function confirmAssignment(): void
+    public function confirmAssignment(AdminNotificationService $adminNotifications): void
     {
         $this->ensureCanAssign();
 
@@ -172,6 +182,11 @@ class AssignAreaCompanies extends Page
             ->body("Se asignaron {$assignedCount} empresas al área {$area->nombre}.")
             ->success()
             ->send();
+
+        $adminNotifications->notifyAdministrators(
+            'Empresas asignadas a un área',
+            "Se asignaron {$assignedCount} empresas al área {$area->nombre}.",
+        );
 
         $this->selectedCompanyIds = [];
         $this->search = '';

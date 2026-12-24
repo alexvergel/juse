@@ -1,3 +1,11 @@
+@php($avatarOption = auth()->user()?->getAvatarOption())
+@php($avatarPalette = $avatarOption['palette'] ?? [])
+@php($userDisplayName = auth()->user()?->getFilamentName())
+<style>
+    @view-transition { navigation: auto; }
+    html { background-color: var(--orbit-space, #e9eff5); }
+    html.dark { background-color: var(--orbit-space, #071321); }
+</style>
 <script data-navigate-once>
     (() => {
         if (window.orbitThemePreferenceInitialized) {
@@ -9,7 +17,42 @@
         const orbitThemeKey = 'orbit-theme';
         const filamentThemeKey = 'filament:theme:mode';
         const root = document.documentElement;
+        const avatarPalette = {{ Illuminate\Support\Js::from($avatarPalette) }};
+        const userDisplayName = {{ Illuminate\Support\Js::from($userDisplayName) }};
         const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+
+        const synchronizeAvatarIdentity = () => {
+            const primaryColor = avatarPalette[0];
+            const secondaryColor = avatarPalette[1] ?? primaryColor;
+
+            if (typeof primaryColor === 'string') {
+                root.style.setProperty('--junova-avatar-primary', primaryColor);
+                root.style.setProperty('--junova-avatar-secondary', secondaryColor);
+            }
+
+            document.querySelectorAll('.fi-user-menu-trigger').forEach((trigger) => {
+                if (!(trigger instanceof HTMLButtonElement)) {
+                    return;
+                }
+
+                if (typeof primaryColor === 'string') {
+                    trigger.dataset.avatarPersonalized = 'true';
+                }
+
+                if (
+                    trigger.closest('.fi-topbar')
+                    && typeof userDisplayName === 'string'
+                    && userDisplayName.length > 0
+                ) {
+                    trigger.dataset.userName = userDisplayName;
+                    trigger.setAttribute('aria-label', `Menú de ${userDisplayName}`);
+                }
+            });
+        };
+
+        synchronizeAvatarIdentity();
+        document.addEventListener('DOMContentLoaded', synchronizeAvatarIdentity, { once: true });
+        document.addEventListener('livewire:navigated', synchronizeAvatarIdentity);
 
         const resolveTheme = (preference) => {
             if (preference === 'light' || preference === 'dark') {
@@ -118,6 +161,11 @@
         });
 
         document.addEventListener('livewire:navigated', synchronizeTheme);
+        document.addEventListener('livewire:navigating', (event) => {
+            // Ask Livewire to crossfade the whole page once, without naming nested main elements.
+            root.setAttribute('wire:transition.navigate', 'root');
+            event.detail.onSwap(synchronizeTheme);
+        });
         document.addEventListener('DOMContentLoaded', synchronizeTheme, { once: true });
     })();
 </script>

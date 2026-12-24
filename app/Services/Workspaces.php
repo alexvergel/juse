@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Cache;
 class Workspaces
 {
     public const LABELS = [
-        'cotizacion' => 'Cotización',
         'administracion' => 'Administración',
+        'cotizacion' => 'Cotización',
         'marketing' => 'Marketing',
         'sistemas' => 'Sistemas',
     ];

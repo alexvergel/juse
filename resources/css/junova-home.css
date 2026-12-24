@@ -8,10 +8,10 @@
 
 .junova-grid-background {
     --junova-ease: cubic-bezier(0.23, 1, 0.32, 1);
-    --junova-bg: #edf4fa;
-    --junova-surface: #fff;
+    --junova-bg: #e9eff5;
+    --junova-surface: #f9fbfd;
     --junova-ink: #122a42;
-    --junova-muted: #52697c;
+    --junova-muted: #465e76;
     --junova-line: rgb(48 82 114 / 18%);
     --junova-art-surface: #fff;
     --junova-art-line: #9db0c1;
@@ -150,6 +150,298 @@ html:not(.dark) .junova-grid-background.orbit-shell {
     color: var(--junova-muted);
 }
 
+.junova-profile-page {
+    display: grid;
+    min-height: 100svh;
+    grid-template-rows: auto 1fr auto;
+}
+
+.junova-profile-main {
+    width: min(90%, 68rem);
+    margin-inline: auto;
+    padding-block: 3rem 4rem;
+}
+
+.junova-profile-heading {
+    margin-bottom: 1.5rem;
+}
+
+.junova-profile-heading h1 {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+}
+
+.junova-profile-heading p,
+.junova-profile-card__heading p {
+    margin: 0.5rem 0 0;
+    color: var(--junova-muted);
+    line-height: 1.5;
+}
+
+.junova-profile-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(16rem, 0.9fr);
+    align-items: start;
+    gap: 1rem;
+}
+
+.junova-profile-card {
+    border: 1px solid var(--junova-line);
+    border-radius: 1rem;
+    background: var(--junova-surface);
+    padding: 1.5rem;
+}
+
+.junova-profile-card__heading {
+    margin-bottom: 1.25rem;
+}
+
+.junova-profile-card__heading h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+}
+
+.junova-profile-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.junova-profile-preview {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+.junova-profile-avatar {
+    display: grid;
+    width: 4.5rem;
+    height: 4.5rem;
+    flex: 0 0 auto;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid var(--junova-line);
+    border-radius: 50%;
+    background: var(--junova-bg);
+    color: var(--junova-ink);
+    font-size: 1.25rem;
+    font-weight: 750;
+}
+
+.junova-profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.junova-profile-preview__name {
+    color: var(--junova-ink);
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.junova-profile-field {
+    display: grid;
+    gap: 0.45rem;
+}
+
+.junova-profile-field label {
+    color: var(--junova-ink);
+    font-size: 0.9rem;
+    font-weight: 650;
+}
+
+.junova-profile-field input {
+    width: 100%;
+    min-height: 2.75rem;
+    border: 1px solid var(--junova-line);
+    border-radius: 0.75rem;
+    background: var(--junova-bg);
+    padding: 0.65rem 0.75rem;
+    color: var(--junova-ink);
+    font: inherit;
+}
+
+.junova-profile-field input[type='file'] {
+    padding: 0.4rem;
+}
+
+.junova-profile-field input[type='file']::file-selector-button {
+    min-height: 1.9rem;
+    margin-inline-end: 0.65rem;
+    border: 1px solid var(--junova-line);
+    border-radius: 0.5rem;
+    background: var(--junova-surface);
+    padding-inline: 0.65rem;
+    color: var(--junova-ink);
+    font: inherit;
+    cursor: pointer;
+}
+
+.junova-profile-field input:focus-visible,
+.junova-profile-field input[type='file']::file-selector-button:focus-visible,
+.junova-profile-checkbox input:focus-visible {
+    outline: 3px solid #008db2;
+    outline-offset: 2px;
+}
+
+html.dark .junova-profile-field input:focus-visible,
+html.dark .junova-profile-field input[type='file']::file-selector-button:focus-visible,
+html.dark .junova-profile-checkbox input:focus-visible {
+    outline-color: #43d4f5;
+}
+
+.junova-profile-help {
+    margin: 0;
+    color: var(--junova-muted);
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+.junova-profile-checkbox {
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--junova-muted);
+    cursor: pointer;
+    font-size: 0.9rem;
+}
+
+.junova-profile-checkbox input {
+    width: 1rem;
+    height: 1rem;
+    accent-color: #0085a8;
+}
+
+.junova-profile-submit {
+    min-height: 2.75rem;
+    justify-self: start;
+    border: 1px solid #006d8e;
+    border-radius: 0.75rem;
+    background: #006d8e;
+    padding-inline: 1rem;
+    color: #fff;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+    transition:
+        background-color 160ms ease,
+        border-color 160ms ease,
+        transform 120ms ease-out;
+}
+
+.junova-profile-submit:hover {
+    border-color: #005a76;
+    background: #005a76;
+}
+
+.junova-profile-submit:active {
+    transform: scale(0.98);
+}
+
+.junova-profile-submit:focus-visible {
+    outline: 3px solid #008db2;
+    outline-offset: 3px;
+}
+
+html.dark .junova-profile-submit {
+    border-color: #43d4f5;
+    background: #43d4f5;
+    color: #061521;
+}
+
+html.dark .junova-profile-submit:hover {
+    border-color: #6de0f7;
+    background: #6de0f7;
+}
+
+.junova-profile-details {
+    display: grid;
+    margin: 0;
+}
+
+.junova-profile-details > div {
+    border-top: 1px solid var(--junova-line);
+    padding-block: 0.9rem;
+}
+
+.junova-profile-details dt {
+    color: var(--junova-muted);
+    font-size: 0.82rem;
+}
+
+.junova-profile-details dd {
+    margin: 0.3rem 0 0;
+    color: var(--junova-ink);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.junova-profile-alert {
+    margin-bottom: 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+    padding: 0.8rem 1rem;
+}
+
+.junova-profile-alert ul {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    padding-left: 1.2rem;
+}
+
+.junova-profile-alert--error {
+    border-color: #e6a09a;
+    background: #fff0ef;
+    color: #842018;
+}
+
+.junova-profile-alert--success {
+    border-color: #97d7b4;
+    background: #eafaf2;
+    color: #115c39;
+}
+
+html.dark .junova-profile-alert--error {
+    border-color: #7a3435;
+    background: #351c20;
+    color: #ffd1d1;
+}
+
+html.dark .junova-profile-alert--success {
+    border-color: #246a4c;
+    background: #102a20;
+    color: #b7f5d2;
+}
+
+@media (max-width: 680px) {
+    .junova-profile-main {
+        width: min(100% - 2rem, 38rem);
+        padding-block: 2.25rem 3rem;
+    }
+
+    .junova-profile-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .junova-profile-card {
+        padding: 1.2rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .junova-profile-submit {
+        transition: none;
+    }
+}
+
 .junova-header__link--primary {
     border-color: #006d8e;
     background: #006d8e;
@@ -172,11 +464,48 @@ html.dark .junova-header__link--primary {
     cursor: pointer;
 }
 
+.junova-profile-link {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: 0 0 auto;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid var(--junova-line);
+    border-radius: 50%;
+    background: var(--junova-surface);
+    color: var(--junova-ink);
+    text-decoration: none;
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease,
+        color 160ms ease,
+        transform 120ms ease-out;
+}
+
+.junova-profile-link__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.junova-profile-link__initial {
+    font-size: 0.9rem;
+    font-weight: 750;
+    line-height: 1;
+}
+
 .junova-theme-toggle:hover,
-.junova-header__link--secondary:hover {
+.junova-header__link--secondary:hover,
+.junova-profile-link:hover {
     border-color: #00aeda;
     background: color-mix(in srgb, var(--junova-surface) 86%, #00aeda);
     color: var(--junova-ink);
+}
+
+.junova-profile-link:hover {
+    transform: translateY(-1px);
 }
 
 html.dark .junova-header__link--secondary:hover {
@@ -194,12 +523,14 @@ html.dark .junova-header__link--primary:hover {
 }
 
 .junova-header__link:active,
-.junova-theme-toggle:active {
+.junova-theme-toggle:active,
+.junova-profile-link:active {
     transform: scale(0.98);
 }
 
 .junova-header__link:focus-visible,
 .junova-theme-toggle:focus-visible,
+.junova-profile-link:focus-visible,
 .junova-brand:focus-visible,
 .junova-workspace-card:focus-visible {
     outline: 3px solid #008db2;
@@ -208,6 +539,7 @@ html.dark .junova-header__link--primary:hover {
 
 html.dark .junova-header__link:focus-visible,
 html.dark .junova-theme-toggle:focus-visible,
+html.dark .junova-profile-link:focus-visible,
 html.dark .junova-brand:focus-visible,
 html.dark .junova-workspace-card:focus-visible {
     outline-color: #43d4f5;
@@ -501,79 +833,54 @@ html.dark .junova-workspace-card:focus-visible {
     margin: 0;
 }
 
-.junova-loading-screen {
-    --junova-surface: #fff;
-    --junova-ink: #122a42;
-    --junova-line: rgb(48 82 114 / 18%);
-    position: fixed;
-    z-index: 60;
-    inset: 0;
-    display: none;
+.junova-company-note {
+    display: grid;
+    min-height: 20rem;
+    grid-template-columns: minmax(8rem, 0.42fr) minmax(0, 1.58fr);
     align-items: center;
-    justify-content: center;
-    padding: 1.25rem;
-    background: rgb(7 19 33 / 88%);
-    color: #f3f8fd;
-}
-
-body[data-orbit-loading="true"] .junova-loading-screen {
-    display: flex;
-}
-
-html:not(.dark) .junova-loading-screen {
-    background: rgb(237 244 250 / 90%);
-    color: #122a42;
-}
-
-html.dark .junova-loading-screen {
-    --junova-surface: #0d1d30;
-    --junova-ink: #f3f8fd;
-    --junova-line: rgb(158 189 216 / 22%);
-}
-
-.junova-loading-panel {
-    display: flex;
-    width: min(100%, 22rem);
-    align-items: center;
-    gap: 0.9rem;
+    gap: clamp(2rem, 5vw, 5rem);
     border: 1px solid var(--junova-line);
-    border-radius: 1rem;
+    border-radius: 1.25rem;
     background: var(--junova-surface);
-    padding: 1rem 1.1rem;
-    color: var(--junova-ink);
-    font-size: 0.9rem;
-    font-weight: 650;
+    padding: clamp(1.5rem, 4vw, 4rem);
 }
 
-.junova-loading-panel__mark {
-    width: 2rem;
-    height: 2rem;
-    flex: 0 0 auto;
+.junova-company-note__identity {
+    display: grid;
+    justify-items: center;
 }
 
-.junova-loading-panel__spinner {
-    width: 1.1rem;
-    height: 1.1rem;
-    flex: 0 0 auto;
-    margin-left: auto;
-    border: 2px solid var(--junova-line);
-    border-top-color: #008eb1;
-    border-radius: 50%;
-    animation: junova-loading-spin 750ms linear infinite;
+.junova-company-note__mark {
+    width: clamp(5rem, 9vw, 7rem);
+    height: clamp(5rem, 9vw, 7rem);
 }
 
-html.dark .junova-loading-panel__spinner {
-    border-top-color: #43d4f5;
+.junova-company-note__content {
+    display: grid;
+    max-width: 46rem;
+    gap: 1rem;
 }
 
-.junova-loading-panel [data-orbit-loading-label] {
-    min-width: 0;
+.junova-company-note__content h2 {
+    margin: 0;
+    font-size: clamp(1.6rem, 2.8vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    text-wrap: balance;
 }
 
-@keyframes junova-loading-spin {
-    to {
-        rotate: 360deg;
-    }
+.junova-company-note__content p {
+    margin: 0;
+    color: var(--junova-muted);
+    font-size: 1rem;
+    line-height: 1.65;
+}
+
+.junova-company-note__content .junova-company-note__access {
+    border-top: 1px solid var(--junova-line);
+    padding-top: 1rem;
+    font-size: 0.875rem;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -634,6 +941,11 @@ html.dark .junova-loading-panel__spinner {
         min-height: 2.5rem;
     }
 
+    .junova-profile-link {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+
     .junova-main {
         width: min(100% - 2rem, 38rem);
         align-content: start;
@@ -688,6 +1000,7 @@ html.dark .junova-loading-panel__spinner {
     .junova-skip-link,
     .junova-header__link,
     .junova-theme-toggle,
+    .junova-profile-link,
     .junova-workspace-card,
     .junova-workspace-card__art,
     .junova-workspace-card__arrow,
@@ -695,10 +1008,6 @@ html.dark .junova-loading-panel__spinner {
         transition: none;
     }
 
-    .junova-loading-panel__spinner {
-        animation: none;
-        border-color: #008eb1;
-    }
 }
 
 /* Cuadrícula tipo cuaderno en el Inicio */
@@ -739,6 +1048,24 @@ html:not(.dark) .junova-grid-background.orbit-shell {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.75rem;
     }
+
+    .junova-company-note {
+        min-height: 0;
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+        padding: 1.5rem 1.25rem;
+        text-align: center;
+    }
+
+    .junova-company-note__mark {
+        width: 5rem;
+        height: 5rem;
+    }
+
+    .junova-company-note__content {
+        justify-items: center;
+    }
+
     .junova-workspace-card--simple { grid-template-rows: 1fr auto; }
     .junova-workspace-card__visual { min-height: 0; }
     .junova-workspace-card__art { max-height: 9rem; }
@@ -812,8 +1139,8 @@ html:not(.dark) .junova-grid-background.orbit-shell {
         --jpd-ink: #142a42;
         --jpd-muted: #52697c;
         --jpd-line: rgb(48 82 114 / 17%);
-        --jpd-surface: #ffffff;
-        --jpd-soft-surface: #f4f9fc;
+        --jpd-surface: #f9fbfd;
+        --jpd-soft-surface: #eaf1f7;
         --jpd-accent: #007f9e;
         --jpd-accent-strong: #006d8e;
         --jpd-accent-soft: #e5f6fa;

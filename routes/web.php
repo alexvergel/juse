@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegistrationController;
+use App\Http\Controllers\EmployeeProfileController;
 use App\Http\Controllers\QuotationExportController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +27,13 @@ Route::middleware('guest')->group(function (): void {
 Route::post('/cerrar-sesion', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/perfil', [EmployeeProfileController::class, 'edit'])
+        ->name('profile.show');
+    Route::put('/perfil', [EmployeeProfileController::class, 'update'])
+        ->name('profile.update');
+});
 
 Route::middleware(['auth', 'approved'])
     ->prefix('cotizacion/exportaciones')

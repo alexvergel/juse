@@ -3,6 +3,7 @@
 namespace Tests\Feature\Filament\Resources\AreaCompanyAssignments;
 
 use App\Filament\Resources\AreaCompanyAssignments\Pages\AssignAreaCompanies;
+use App\Filament\Resources\AreaCompanyAssignments\Pages\EditAreaCompanyAssignment;
 use App\Models\Area;
 use App\Models\Company;
 use App\Models\User;
@@ -53,6 +54,7 @@ class AreaCompanyAssignmentResourceTest extends TestCase
             'area_id' => $area->getKey(),
             'company_id' => $otherCompany->getKey(),
         ]);
+        $this->assertDatabaseCount('notifications', 1);
 
         Livewire::test(AssignAreaCompanies::class)
             ->set('areaId', (string) $area->getKey())
@@ -72,6 +74,7 @@ class AreaCompanyAssignmentResourceTest extends TestCase
             ->assertHasNoErrors();
 
         $this->assertFalse($area->companies()->whereKey($company)->exists());
+        $this->assertDatabaseCount('notifications', 2);
     }
 
     public function test_users_without_area_management_permission_cannot_open_assignments(): void
@@ -83,6 +86,29 @@ class AreaCompanyAssignmentResourceTest extends TestCase
         $this->actingAs($user)
             ->get('/administracion/asignacion-empresas')
             ->assertForbidden();
+    }
+
+    public function test_editing_area_company_relationships_notifies_super_admins(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $company = Company::query()->create(['legal_name' => 'Empresa editada']);
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(EditAreaCompanyAssignment::class, ['record' => $area->getKey()])
+            ->fillForm(['companies' => [$company->getKey()]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue($area->companies()->whereKey($company)->exists());
+        $this->assertDatabaseCount('notifications', 1);
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_type' => User::class,
+            'notifiable_id' => $admin->getKey(),
+        ]);
     }
 
     public function test_switching_areas_resets_search_and_shows_companies_from_other_areas(): void

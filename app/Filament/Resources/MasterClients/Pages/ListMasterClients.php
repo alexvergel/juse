@@ -8,6 +8,7 @@ use App\Imports\SelectedWorksheetImport;
 use App\Models\CompanyClient;
 use App\Models\MasterClient;
 use App\Models\User;
+use App\Services\AdminNotificationService;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Facades\Filament;
@@ -52,7 +53,7 @@ class ListMasterClients extends ListRecords
                         ->helperText('En archivos con varias hojas, se procesará «Cliente» o «Clientes». Solo se aplicarán campos reconocidos; los campos omitidos conservarán sus datos.')
                         ->required(),
                 ])
-                ->action(function (array $data): void {
+                ->action(function (array $data, AdminNotificationService $adminNotifications): void {
                     $user = Filament::auth()->user();
 
                     if (! $user instanceof User) {
@@ -68,31 +69,33 @@ class ListMasterClients extends ListRecords
                     $import = new MasterClientsImport($user);
 
                     try {
-                        DB::transaction(function () use ($file, $import): void {
-                            $filePath = $file->getRealPath();
+                        $adminNotifications->withoutRecordNotifications(function () use ($file, $import): void {
+                            DB::transaction(function () use ($file, $import): void {
+                                $filePath = $file->getRealPath();
 
-                            if (! is_string($filePath)) {
-                                throw new RuntimeException('No se pudo leer el archivo Excel cargado.');
-                            }
+                                if (! is_string($filePath)) {
+                                    throw new RuntimeException('No se pudo leer el archivo Excel cargado.');
+                                }
 
-                            Excel::import(
-                                SelectedWorksheetImport::forWorkbook(
+                                Excel::import(
+                                    SelectedWorksheetImport::forWorkbook(
+                                        $filePath,
+                                        ['Cliente', 'Clientes'],
+                                        'clientes',
+                                        $import,
+                                        static function (int $worksheetIndex) use ($filePath, $import): void {
+                                            $import->configureForWorksheet($filePath, $worksheetIndex);
+                                        },
+                                    ),
                                     $filePath,
-                                    ['Cliente', 'Clientes'],
-                                    'clientes',
-                                    $import,
-                                    static function (int $worksheetIndex) use ($filePath, $import): void {
-                                        $import->configureForWorksheet($filePath, $worksheetIndex);
-                                    },
-                                ),
-                                $filePath,
-                            );
+                                );
 
-                            if ($import->getProcessedRecords() === 0) {
-                                throw ValidationException::withMessages([
-                                    'file' => 'El archivo no contiene clientes para importar.',
-                                ]);
-                            }
+                                if ($import->getProcessedRecords() === 0) {
+                                    throw ValidationException::withMessages([
+                                        'file' => 'El archivo no contiene clientes para importar.',
+                                    ]);
+                                }
+                            });
                         });
                     } catch (ValidationException $exception) {
                         Notification::make()
@@ -158,6 +161,11 @@ class ListMasterClients extends ListRecords
                     }
 
                     $notification->send();
+
+                    $adminNotifications->notifyAdministrators(
+                        'Importación de clientes completada',
+                        $body,
+                    );
                 }),
         ];
     }

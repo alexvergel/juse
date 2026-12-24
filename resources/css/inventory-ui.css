@@ -845,19 +845,10 @@
     background: #06b6d4;
     content: '';
     transform: translateY(-50%);
-    view-transition-name: sidebar-active-indicator;
 }
 
 .dark #sidebar nav a[aria-current='page']::after {
     background: #22d3ee;
-}
-
-@view-transition {
-    navigation: auto;
-}
-
-#sidebar {
-    view-transition-name: app-sidebar;
 }
 
 #sidebar .sidebar-brand {
@@ -1079,44 +1070,6 @@
         width: 22px;
         height: 22px;
         margin-top: -11px;
-    }
-}
-
-main {
-    view-transition-name: app-main;
-}
-
-::view-transition-old(root),
-::view-transition-new(root),
-::view-transition-group(app-sidebar) {
-    animation: none;
-}
-
-::view-transition-group(app-main),
-::view-transition-group(sidebar-active-indicator) {
-    animation-duration: 220ms;
-    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-::view-transition-old(app-main) {
-    animation: app-main-out 120ms ease-out both;
-}
-
-::view-transition-new(app-main) {
-    animation: app-main-in 180ms ease-out both;
-}
-
-@keyframes app-main-out {
-    to {
-        opacity: 0;
-        transform: translateY(-0.2rem);
-    }
-}
-
-@keyframes app-main-in {
-    from {
-        opacity: 0;
-        transform: translateY(0.3rem);
     }
 }
 
@@ -1894,10 +1847,6 @@ main {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    ::view-transition-old(app-main),
-    ::view-transition-new(app-main),
-    ::view-transition-group(app-main),
-    ::view-transition-group(sidebar-active-indicator),
     .results-skeleton__line,
     .sidebar-tooltip,
     .sidebar-collapse-toggle,

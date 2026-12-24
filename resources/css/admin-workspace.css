@@ -1,18 +1,7 @@
 body.fi-body.fi-panel-administracion {
-    --orbit-grid-line: rgb(82 137 178 / 5%);
-    --ja-accent: #036780;
-    --ja-soft: color-mix(in srgb, var(--ja-accent) 8%,var(--panel-surface));
+    --ja-accent: var(--panel-accent);
+    --ja-soft: var(--panel-soft);
     --ja-border: 1px solid var(--panel-surface-border);
-}
-html.dark body.fi-body.fi-panel-administracion {
-    --ja-accent: #60ddf3;
-    --panel-surface: #131e30;
-    --panel-surface-border: #29384d;
-    --panel-subheading: #a5b4c8;
-    --panel-canvas: #0b1220;
-    --panel-sidebar-background: #131e30;
-    --panel-heading: #f1f5f9;
-    background-color: var(--panel-canvas);
 }
 .fi-panel-administracion .fi-sidebar .fi-sidebar-nav { padding: .6rem .8rem; }
 .fi-panel-administracion .fi-sidebar .fi-sidebar-group-items { gap: .08rem; }

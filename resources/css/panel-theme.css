@@ -1,0 +1,260 @@
+/* JUNOVA · roles de color compartidos por los cuatro paneles. */
+.fi-body {
+    --sidebar-width: 15rem;
+    --sidebar-collapsed-width: 4.5rem;
+    --panel-canvas: #e9eff5;
+    --panel-surface: #f9fbfd;
+    --panel-raised: #fff;
+    --panel-inset: #eef3f8;
+    --panel-field: #fff;
+    --panel-field-border: #8495a9;
+    --panel-surface-border: #cdd8e4;
+    --panel-heading: #14263b;
+    --panel-text: #263c52;
+    --panel-subheading: #4c6279;
+    --panel-placeholder: #586d83;
+    --panel-accent: #00657d;
+    --panel-soft: #d6eff5;
+    --panel-focus: #007891;
+    --panel-button: #006c84;
+    --panel-button-text: #fff;
+    --panel-button-hover: #00576f;
+    --panel-surface-shadow: 0 2px 5px rgb(20 47 76 / 6%);
+    --panel-overlay: rgb(11 26 45 / 48%);
+
+    --panel-sidebar-background: var(--panel-surface);
+    --panel-sidebar-border: var(--panel-surface-border);
+    --panel-sidebar-foreground: var(--panel-text);
+    --panel-sidebar-muted: var(--panel-subheading);
+    --panel-sidebar-icon: var(--panel-subheading);
+    --panel-sidebar-hover-background: var(--panel-inset);
+    --panel-sidebar-active-background: var(--panel-soft);
+    --panel-sidebar-active-foreground: var(--panel-accent);
+    --panel-sidebar-user-background: var(--panel-inset);
+    --panel-sidebar-user-border: var(--panel-surface-border);
+    --panel-topbar-background: var(--panel-surface);
+    --panel-topbar-border: var(--panel-surface-border);
+    --panel-topbar-foreground: var(--panel-text);
+    --administration-surface-shadow: var(--panel-surface-shadow);
+    background-color: var(--panel-canvas);
+    color: var(--panel-text);
+}
+
+.dark .fi-body {
+    --panel-canvas: #0b1422;
+    --panel-surface: #152337;
+    --panel-raised: #1c2d43;
+    --panel-inset: #203249;
+    --panel-field: #0e1b2c;
+    --panel-field-border: #607891;
+    --panel-surface-border: #344962;
+    --panel-heading: #eff5fc;
+    --panel-text: #dce7f4;
+    --panel-subheading: #b1c2d7;
+    --panel-placeholder: #99adc6;
+    --panel-accent: #69e3f9;
+    --panel-soft: #163f52;
+    --panel-focus: #48d5f2;
+    --panel-button: #38c9e7;
+    --panel-button-text: #062436;
+    --panel-button-hover: #70e1f6;
+    --panel-surface-shadow: 0 3px 8px rgb(2 8 18 / 22%);
+    --panel-overlay: rgb(2 8 18 / 70%);
+}
+
+.fi-body.fi-panel-marketing {
+    --panel-button: #6841bc;
+    --panel-button-hover: #5732a6;
+}
+.dark .fi-body.fi-panel-marketing {
+    --panel-button: #c2acff;
+    --panel-button-hover: #d4c5ff;
+    --panel-button-text: #251842;
+}
+.fi-body.fi-panel-sistemas {
+    --panel-button: #007257;
+    --panel-button-hover: #005841;
+}
+.dark .fi-body.fi-panel-sistemas {
+    --panel-button: #65dfba;
+    --panel-button-hover: #8aebce;
+    --panel-button-text: #07352d;
+}
+
+.fi-body :is(.fi-modal-window, .fi-dropdown-panel, .fi-select-input-options-ctn, .fi-select-input-search-ctn,
+    .fi-fo-date-time-picker-panel, .fi-no-notification:not(.fi-color)) {
+    background-color: var(--panel-raised);
+    color: var(--panel-text);
+    border-color: var(--panel-surface-border);
+    --tw-ring-color: var(--panel-surface-border);
+}
+.fi-body .fi-modal-window {
+    outline: 1px solid var(--panel-surface-border);
+    box-shadow: 0 18px 60px rgb(2 12 27 / 28%);
+}
+.fi-body .fi-modal-close-overlay { background-color: var(--panel-overlay); }
+.fi-body .fi-modal-has-sticky-header .fi-modal-header,
+.fi-body .fi-modal-has-sticky-footer .fi-modal-footer {
+    background-color: var(--panel-raised);
+    border-color: var(--panel-surface-border);
+}
+.fi-body :is(.fi-modal-heading, .fi-section-header-heading, .fi-fo-field-label-content,
+    .fi-tabs-item.fi-active, .fi-ta-empty-state-heading, .fi-no-notification-title) {
+    color: var(--panel-heading);
+}
+.fi-body :is(.fi-modal-description, .fi-section-header-description, .fi-page-heading-subheading,
+    .fi-header-subheading, .fi-fo-field-helper-text, .fi-fo-field-label-description,
+    .fi-input-wrp-label, .fi-select-input-message, .fi-ta-empty-state-description,
+    .fi-no-notification-body, .fi-pagination-overview, .fi-ta-header-cell,
+    .fi-ta-text-description, .fi-ta-text-item.fi-color-gray, .fi-sc-text.fi-color-gray, .fi-tabs-item:not(.fi-active) .fi-tabs-item-label) {
+    color: var(--panel-subheading);
+}
+.fi-body :is(.fi-section-header, .fi-input-wrp, .fi-modal-header, .fi-tabs-item, .fi-dropdown-list-item)
+    .fi-icon:not(.fi-color, .fi-color *, .fi-btn *) {
+    color: var(--panel-subheading);
+}
+
+.fi-body :is(.fi-section, .fi-ta-ctn, .fi-fo-repeater-item, .fi-tabs.fi-contained, .fi-tabs:not(.fi-contained *)) {
+    background-color: var(--panel-surface);
+    --tw-ring-color: var(--panel-surface-border);
+}
+.fi-body :is(.fi-ta-header-cell, .fi-ta-header, .fi-fo-repeater-item-header, .fi-section-header:where(.fi-collapsible *)) {
+    background-color: var(--panel-inset);
+}
+.fi-body .fi-ta-content-grid .fi-ta-record:not(.fi-selected, .company-card) {
+    background-color: var(--panel-raised);
+    --tw-ring-color: var(--panel-surface-border);
+}
+.fi-body .fi-ta-row:not(.fi-selected):hover,
+.fi-body .fi-dropdown-list-item:not(.fi-color):hover,
+.fi-body .fi-select-input-option:is(.fi-focused, .fi-selected, :hover),
+.fi-body .fi-tabs-item.fi-active {
+    background-color: var(--panel-soft);
+    color: var(--panel-accent);
+}
+.fi-body .fi-tabs-item.fi-active .fi-tabs-item-label { color: var(--panel-accent); }
+
+/* Las tablas Blade no tienen los contenedores internos de las columnas Filament. */
+.fi-body table.fi-ta :is(.fi-ta-cell, .fi-ta-header-cell) {
+    padding: .75rem 1rem;
+    font-size: .875rem;
+    line-height: 1.5;
+    vertical-align: middle;
+}
+.fi-body table.fi-ta .fi-ta-row + .fi-ta-row {
+    border-top: 1px solid var(--panel-surface-border);
+}
+.fi-body table.fi-ta .fi-ta-cell:first-child {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Los estados de validación y las acciones destructivas mantienen su color. */
+.fi-body .fi-input-wrp {
+    background-color: var(--panel-field);
+}
+.fi-body .fi-input-wrp:not(.fi-invalid, :has([aria-invalid="true"])) {
+    --tw-ring-color: var(--panel-field-border);
+}
+.fi-body .fi-input-wrp:not(.fi-invalid, :has([aria-invalid="true"])):focus-within {
+    outline: 2px solid var(--panel-focus);
+    outline-offset: 1px;
+}
+.fi-body :is(.fi-input, .fi-select-input-btn, select.fi-select-input, .fi-fo-textarea textarea,
+    .fi-select-input-search-ctn input, .fi-select-input-option:not(.fi-disabled)) {
+    color: var(--panel-text);
+}
+.fi-body :is(.fi-input-wrp.fi-disabled, .fi-input-wrp:has(input[readonly]:not([type=hidden]))) {
+    background-color: var(--panel-inset);
+}
+.fi-body :is(.fi-input, .fi-select-input, .fi-fo-textarea textarea):disabled {
+    color: var(--panel-subheading);
+    -webkit-text-fill-color: var(--panel-subheading);
+}
+.fi-body :is(input, textarea)::placeholder,
+.fi-body .fi-select-input .fi-select-input-placeholder {
+    color: var(--panel-placeholder);
+    opacity: 1;
+}
+.fi-body :is(.ja-matrix, .ja-assignment, .ja-period, .jn-board, .ja-reports)
+    :is(input[type=search], input[type=date], select):not(.fi-input, .fi-select-input) {
+    color: var(--panel-text);
+    background-color: var(--panel-field);
+    border-color: var(--panel-field-border);
+}
+.fi-body select :is(optgroup, option) {
+    background-color: var(--panel-field);
+    color: var(--panel-text);
+}
+.fi-body :is(input, textarea) { caret-color: var(--panel-focus); }
+.fi-body :is(input, textarea):-webkit-autofill {
+    -webkit-text-fill-color: var(--panel-text);
+    box-shadow: inset 0 0 0 1000px var(--panel-field);
+}
+.fi-body :is(.fi-btn.fi-color-primary, .fi-btn.fi-btn-color-primary, button.ja-primary):not(.fi-outlined) {
+    background-color: var(--panel-button);
+    color: var(--panel-button-text);
+}
+.fi-body :is(.fi-btn.fi-color-primary, .fi-btn.fi-btn-color-primary, button.ja-primary):not(.fi-outlined, :disabled):hover {
+    background-color: var(--panel-button-hover);
+}
+.fi-body :is(.fi-btn.fi-color-primary, .fi-btn.fi-btn-color-primary, button.ja-primary):not(.fi-outlined) .fi-icon { color: currentColor; }
+.fi-body .fi-btn:not(.fi-color, .fi-btn-color-primary, .fi-outlined) {
+    background-color: var(--panel-inset);
+    color: var(--panel-heading);
+    --tw-ring-color: var(--panel-surface-border);
+}
+.fi-body .fi-btn:not(.fi-color, .fi-btn-color-primary, .fi-outlined, :disabled):hover {
+    background-color: var(--panel-soft);
+}
+.fi-body :is(.fi-link.fi-color-primary, .fi-icon-btn.fi-color-primary) { color: var(--panel-accent); }
+.fi-body :is(.fi-btn, .fi-icon-btn, .fi-link, .fi-tabs-item, .fi-sidebar-item-btn, .fi-topbar-item-btn):focus-visible {
+    outline: 2px solid var(--panel-focus);
+    outline-offset: 2px;
+}
+
+.fi-body .fi-btn:not(.fi-color, .fi-btn-color-primary) .fi-icon,
+.fi-body .fi-ta-text-item > .fi-icon:not(.fi-color),
+.fi-body .fi-input-wrp .fi-select-input-btn .fi-icon {
+    color: var(--panel-subheading);
+}
+.fi-body :is(.fi-checkbox-input, .fi-radio-input):not(:checked, :indeterminate, :disabled) {
+    background-color: var(--panel-field);
+    --tw-ring-color: var(--panel-field-border);
+}
+.fi-body :is(.fi-checkbox-input, .fi-radio-input):focus-visible {
+    outline: 2px solid var(--panel-focus);
+    outline-offset: 3px;
+}
+.fi-body .fi-fo-field-label-required-mark,
+.fi-body .fi-fo-field-wrp-error-message { color: light-dark(#b42336, #ff9ca9); }
+.fi-body :where(.ja-products, .ja-reports, #settings-section-auditoria, #settings-section-api-peru)
+    :is(select, textarea, input):not([type=checkbox], [type=radio], .fi-input-wrp *) {
+    color: var(--panel-text);
+    border: 1px solid var(--panel-field-border);
+    background-color: var(--panel-field);
+}
+.fi-body :where(.ja-products, .ja-reports, #settings-section-auditoria, #settings-section-api-peru)
+    :is(select, textarea, input):focus-visible {
+    outline: 2px solid var(--panel-focus);
+    outline-offset: 1px;
+}
+.fi-body :is(p, dt, span).text-gray-500 { color: var(--panel-subheading); }
+.fi-body .ja-products button.ja-primary:disabled {
+    color: var(--panel-subheading);
+    background-color: var(--panel-inset);
+    box-shadow: inset 0 0 0 1px var(--panel-surface-border);
+}
+.fi-body :where(.ja-reports, #settings-section-auditoria) :is(section, article, div).bg-white {
+    background-color: var(--panel-surface);
+    border-color: var(--panel-surface-border);
+}
+
+.fi-body :where(.ja-products, .ja-reports, #settings-section-auditoria, #settings-section-api-peru)
+    :is(input, select, textarea)[aria-invalid="true"] {
+    border-color: light-dark(#b42336, #ff9ca9);
+}
+.fi-body :where(.ja-products, .ja-reports, #settings-section-auditoria, #settings-section-api-peru)
+    :is(input, select, textarea):disabled {
+    background-color: var(--panel-inset);
+    color: var(--panel-subheading);
+}

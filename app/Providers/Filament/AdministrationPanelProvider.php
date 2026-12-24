@@ -24,6 +24,7 @@ use App\Filament\Widgets\OverviewStats;
 use App\Filament\Widgets\RecentValuations;
 use App\Http\Middleware\RememberWorkspace;
 use Filament\Actions\Action;
+use Filament\Enums\DatabaseNotificationsPosition;
 use Filament\Enums\UserMenuPosition;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -66,7 +67,7 @@ class AdministrationPanelProvider extends PanelProvider
             ->resourceEditPageRedirect('index')
             ->login(Login::class)
             ->loginRouteSlug('iniciar-sesion')
-            ->databaseNotifications()
+            ->databaseNotifications(position: DatabaseNotificationsPosition::Sidebar)
             ->databaseNotificationsPollingInterval('10s')
             ->brandLogo(fn () => view('filament.administration-brand-logo'))
             ->brandLogoHeight('2.75rem')
@@ -196,18 +197,6 @@ class AdministrationPanelProvider extends PanelProvider
                             ->visible(fn (): bool => request()->segment(1) === 'administracion'
                                 && UserResource::canAccess()),
                     ]),
-                    NavigationGroup::make('Sistema')->collapsible()->items([
-                        NavigationItem::make('Auditoría')
-                            ->icon(Heroicon::OutlinedClipboardDocumentList)
-                            ->url(fn () => url('/administracion/auditoria'))
-                            ->activeWhen(fn () => request()->is('administracion/auditoria'))
-                            ->visible(fn () => BackupManager::canAccess()),
-                        NavigationItem::make('Respaldos')
-                            ->icon(Heroicon::OutlinedCircleStack)
-                            ->url(fn () => url('/administracion/backups'))
-                            ->activeWhen(fn () => request()->is('administracion/backups'))
-                            ->visible(fn () => BackupManager::canAccess()),
-                    ]),
                 ]);
             })
             ->resources([
@@ -235,10 +224,9 @@ class AdministrationPanelProvider extends PanelProvider
             ])
             ->userMenu(position: UserMenuPosition::Sidebar)
             ->userMenuItems([
-                Action::make('workspaces')
-                    ->label('Cambiar de espacio')
-                    ->icon(Heroicon::OutlinedSquares2x2)
-                    ->url(fn (): string => route('home')),
+                'profile' => fn (Action $action): Action => $action
+                    ->label('Mi perfil')
+                    ->url(fn (): string => route('profile.show')),
                 'logout' => fn (Action $action): Action => $action->label('Cerrar sesión'),
             ])
             ->renderHook(

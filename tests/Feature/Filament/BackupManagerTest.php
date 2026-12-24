@@ -8,6 +8,8 @@ use App\Services\BackupRunner;
 use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use RuntimeException;
@@ -46,11 +48,10 @@ class BackupManagerTest extends TestCase
             ->once()
             ->andThrow(new RuntimeException('mysqldump no disponible'));
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('mysqldump no disponible');
-
         Livewire::test(BackupManager::class)
-            ->call('createBackup');
+            ->call('createBackup')
+            ->assertNotified('No se pudo crear la copia de seguridad')
+            ->assertDontSee('mysqldump no disponible');
     }
 
     public function test_backup_source_only_includes_the_database_dump(): void
@@ -60,11 +61,42 @@ class BackupManagerTest extends TestCase
             [config('database.default')],
             config('backup.backup.source.databases'),
         );
-        $this->assertSame(
-            'C:/xampp/mysql/mysql.sock',
-            config('database.connections.mysql.dump.socket'),
-        );
         $this->assertSame('America/Lima', config('app.timezone'));
+    }
+
+    public function test_backup_uses_configured_tcp_host_and_port_even_with_a_legacy_socket(): void
+    {
+        Storage::fake('local');
+        config(['database.connections.mysql' => [
+            'database' => 'example',
+            'username' => 'backup',
+            'host' => 'localhost',
+            'port' => 3307,
+            'dump' => ['host' => '127.0.0.1', 'socket' => 'C:/xampp/mysql/mysql.sock'],
+        ]]);
+
+        Process::fake(function (PendingProcess $process) {
+            if (PHP_OS_FAMILY === 'Windows') {
+                $this->assertSame(getenv('SystemRoot', true), $process->environment['SystemRoot']);
+            }
+
+            $this->assertContains('--protocol=TCP', $process->command);
+            $this->assertContains('--host=127.0.0.1', $process->command);
+            $this->assertContains('--port=3307', $process->command);
+            $this->assertStringNotContainsString('--socket=', implode(' ', $process->command));
+
+            foreach ($process->command as $argument) {
+                if (str_starts_with($argument, '--result-file=')) {
+                    file_put_contents(substr($argument, strlen('--result-file=')), 'SELECT 1;');
+                }
+            }
+
+            return Process::result();
+        });
+
+        app(BackupRunner::class)->run();
+
+        $this->assertCount(1, Storage::disk('local')->allFiles());
     }
 
     public function test_super_admin_can_list_and_download_a_backup_from_the_configured_disk(): void
@@ -97,7 +129,8 @@ class BackupManagerTest extends TestCase
 
         $token = hash('sha256', 'local'."\0".$path);
 
-        Livewire::test(BackupManager::class)
+        Livewire::test(BackupManager::class, ['embedded' => true])
+            ->assertSeeText('Copias disponibles (1)')
             ->assertSeeText('backup.zip')
             ->call('downloadBackup', $token)
             ->assertFileDownloaded('backup.zip');

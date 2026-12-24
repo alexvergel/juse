@@ -3,6 +3,8 @@
 @import '../../inventory-ui.css';
 @import '../../junova-home.css';
 @import '../../admin-workspace.css';
+@import '../../panel-theme.css';
+@import '../../avatar-personalization.css';
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
@@ -16,54 +18,6 @@
     --juse-ink: var(--orbit-space);
     --juse-cyan: var(--orbit-cyan);
     --juse-surface: #ffffff;
-}
-
-.fi-body {
-    --sidebar-width: 15rem;
-    --sidebar-collapsed-width: 4.5rem;
-    --panel-sidebar-background: #ffffff;
-    --panel-sidebar-border: #e2e8f0;
-    --panel-sidebar-foreground: #334155;
-    --panel-sidebar-muted: #64748b;
-    --panel-sidebar-icon: #64748b;
-    --panel-sidebar-hover-background: #f1f5f9;
-    --panel-sidebar-active-background: #e8f8fb;
-    --panel-sidebar-active-foreground: #087f99;
-    --panel-sidebar-user-background: #f8fafc;
-    --panel-sidebar-user-border: #e2e8f0;
-    --panel-topbar-background: #ffffff;
-    --panel-topbar-border: #e2e8f0;
-    --panel-topbar-foreground: #334155;
-    --panel-heading: #1e293b;
-    --panel-subheading: #64748b;
-    --panel-surface: #ffffff;
-    --panel-surface-border: #e2e8f0;
-    --panel-surface-shadow: 0 1px 3px rgb(15 23 42 / 8%), 0 1px 2px -1px rgb(15 23 42 / 8%);
-    --panel-canvas: #f8fafc;
-    background: var(--panel-canvas);
-}
-
-.dark .fi-body {
-    --panel-sidebar-background: #1e293b;
-    --panel-sidebar-border: rgb(255 255 255 / 8%);
-    --panel-sidebar-foreground: #e2e8f0;
-    --panel-sidebar-muted: #94a3b8;
-    --panel-sidebar-icon: #94a3b8;
-    --panel-sidebar-hover-background: rgb(255 255 255 / 7%);
-    --panel-sidebar-active-background: rgb(25 197 232 / 15%);
-    --panel-sidebar-active-foreground: #67e8f9;
-    --panel-sidebar-user-background: rgb(255 255 255 / 4%);
-    --panel-sidebar-user-border: rgb(255 255 255 / 10%);
-    --panel-topbar-background: #1e293b;
-    --panel-topbar-border: rgb(255 255 255 / 8%);
-    --panel-topbar-foreground: #e2e8f0;
-    --panel-heading: #f9fafb;
-    --panel-subheading: #94a3b8;
-    --panel-surface: #1e293b;
-    --panel-surface-border: rgb(255 255 255 / 9%);
-    --panel-surface-shadow: 0 1px 3px rgb(0 0 0 / 24%), 0 1px 2px -1px rgb(0 0 0 / 20%);
-    --panel-canvas: #0f172a;
-    background: var(--panel-canvas);
 }
 
 .fi-sidebar {
@@ -164,7 +118,7 @@
 }
 
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
-    color: var(--orbit-cyan);
+    color: var(--panel-accent);
 }
 
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn::after {
@@ -211,7 +165,7 @@
 }
 
 .fi-sidebar-orbit-action:focus-visible {
-    outline: 2px solid var(--orbit-cyan);
+    outline: 2px solid var(--panel-focus);
     outline-offset: 2px;
 }
 
@@ -242,7 +196,7 @@
 }
 
 .fi-sidebar-theme-toggle:focus-visible {
-    outline: 2px solid var(--orbit-cyan);
+    outline: 2px solid var(--panel-focus);
     outline-offset: 2px;
 }
 
@@ -349,6 +303,60 @@
     color: var(--panel-subheading);
 }
 
+.fi-body.fi-panel-administracion .fi-page.fi-resource-areas .fi-header > div:first-child {
+    display: grid;
+    grid-template-areas:
+        "icon heading"
+        "subheading subheading";
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.5rem;
+    row-gap: 0.25rem;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-areas .fi-page-heading-icon {
+    grid-area: icon;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-areas .fi-header-heading {
+    grid-area: heading;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-areas .fi-page-heading-subheading {
+    grid-area: subheading;
+    margin: 0;
+}
+
+@media (min-width: 48rem) {
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-areas .fi-ta-content-ctn {
+        overflow: visible;
+    }
+
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-areas .fi-ta-header-toolbar {
+        justify-content: flex-start;
+        gap: 0;
+    }
+
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-areas .fi-ta-header-toolbar > div:last-child {
+        margin-inline-start: 0;
+    }
+
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-areas .fi-ta-search-field {
+        width: 14.625rem;
+        max-width: 100%;
+    }
+
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-areas .fi-ta-content-header {
+        position: absolute;
+        inset-block-start: -3.0625rem;
+        inset-inline-start: calc(1.5rem + 14.625rem + 0.75rem);
+        width: 14.5rem;
+        height: 2.25rem;
+        padding: 0;
+        z-index: 2;
+    }
+}
+
 @media (min-width: 64rem) {
     .fi-body.fi-panel-administracion .fi-page.fi-resource-productos.fi-resource-list-records-page > .fi-page-header-main-ctn {
         padding-block-start: 0.5rem;
@@ -375,14 +383,42 @@
     --loading-skeleton-bg: rgb(111 218 255 / 14%);
 }
 
-.fi-body.fi-panel-administracion .fi-ta-content-grid .company-card {
+.fi-body.fi-panel-administracion .fi-ta-content-grid :is(
+    .employee-card,
+    .company-card,
+    .area-card,
+    .client-card,
+    .master-client-card,
+    .master-product-card,
+    .role-card,
+    .administrator-card
+) {
     overflow: hidden;
     align-items: stretch;
-    border: 1px solid color-mix(in srgb, var(--company-primary-foreground) 24%, var(--company-primary));
+    border: 1px solid var(--panel-surface-border);
     border-radius: 1rem;
-    background: var(--panel-surface);
+    background: var(--panel-raised);
     box-shadow: var(--panel-surface-shadow);
-    transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
+
+    &:focus-within {
+        outline: 2px solid var(--panel-focus);
+        outline-offset: 2px;
+    }
+
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+        transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+
+        &:hover {
+            border-color: #8ed5e5;
+            transform: translateY(-3px);
+            box-shadow: 0 14px 28px -18px #06b6d473, 0 5px 12px -8px #0f172a26;
+        }
+
+        .dark &:hover {
+            border-color: #2d788f;
+            box-shadow: 0 14px 28px -18px #22d3ee59, 0 5px 12px -8px #0006;
+        }
+    }
 }
 
 .fi-body.fi-panel-administracion .company-card .fi-ta-record-content-ctn {
@@ -543,16 +579,6 @@
     padding: 0.5rem 0.75rem;
 }
 
-.fi-body.fi-panel-administracion .fi-ta-content-grid .employee-card {
-    overflow: hidden;
-    align-items: stretch;
-    border: 1px solid var(--panel-surface-border);
-    border-radius: 1rem;
-    background: var(--panel-surface);
-    box-shadow: var(--panel-surface-shadow);
-    transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
-}
-
 .fi-body.fi-panel-administracion .employee-card .fi-ta-record-content-ctn {
     gap: 0;
     padding-block: 0;
@@ -640,14 +666,337 @@
     padding: 0.5rem 0.75rem;
 }
 
-.fi-body.fi-panel-administracion .fi-ta-content-grid .client-card {
-    overflow: hidden;
+.fi-body.fi-panel-administracion .fi-page.fi-resource-administradores .fi-ta-header-toolbar {
+    justify-content: flex-start;
+    gap: 0;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-administradores .fi-ta-header-toolbar > :last-child {
+    margin-inline-start: 0;
+}
+
+@media (min-width: 48rem) {
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-administradores .fi-ta-search-field {
+        width: 14.625rem;
+        max-width: 100%;
+    }
+}
+
+.fi-body.fi-panel-administracion .administrator-card .fi-ta-record-content-ctn {
+    gap: 0;
+    padding-block: 0;
+}
+
+.fi-body.fi-panel-administracion .administrator-card .fi-ta-record-content {
+    height: 100%;
+    padding-inline: 0 !important;
+}
+
+.fi-body.fi-panel-administracion .administrator-card__layout,
+.fi-body.fi-panel-administracion .administrator-card__content,
+.fi-body.fi-panel-administracion .administrator-card__identity {
+    width: 100%;
+    min-width: 0;
     align-items: stretch;
-    border: 1px solid var(--panel-surface-border);
-    border-radius: 1rem;
-    background: var(--panel-surface);
-    box-shadow: var(--panel-surface-shadow);
-    transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
+}
+
+.fi-body.fi-panel-administracion .administrator-card__layout {
+    gap: 0 !important;
+}
+
+.fi-body.fi-panel-administracion .administrator-card__content {
+    flex: 1 1 0;
+    gap: 0.875rem;
+    padding: 1.125rem 1.25rem;
+}
+
+.fi-body.fi-panel-administracion .administrator-card__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .administrator-card__header > .fi-grid-col {
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .administrator-card__name {
+    flex: 1 1 auto;
+}
+
+.fi-body.fi-panel-administracion .administrator-card__name .fi-ta-text-item {
+    display: block;
+    color: var(--panel-heading);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.fi-body.fi-panel-administracion .administrator-card__access {
+    flex: 0 0 auto;
+}
+
+.fi-body.fi-panel-administracion .administrator-card__identity {
+    gap: 0.25rem;
+}
+
+.fi-body.fi-panel-administracion .administrator-card__username .fi-ta-text-item,
+.fi-body.fi-panel-administracion .administrator-card__email .fi-ta-text-item {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    color: var(--panel-subheading);
+    white-space: normal;
+}
+
+.fi-body.fi-panel-administracion .administrator-card__email .fi-ta-text-item {
+    overflow-wrap: anywhere;
+}
+
+.fi-body.fi-panel-administracion .administrator-card__username .fi-icon,
+.fi-body.fi-panel-administracion .administrator-card__email .fi-icon {
+    flex: 0 0 auto;
+    margin-inline-end: 0.5rem;
+    color: var(--panel-subheading);
+}
+
+.fi-body.fi-panel-administracion .administrator-card__roles {
+    width: 100%;
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .administrator-card__roles .fi-ta-text-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.fi-body.fi-panel-administracion .administrator-card .fi-ta-actions {
+    flex-wrap: wrap;
+    border-top: 1px solid var(--panel-surface-border);
+    padding: 0.5rem 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .area-card .fi-ta-record-content-ctn {
+    gap: 0;
+    padding-block: 0;
+}
+
+.fi-body.fi-panel-administracion .area-card .fi-ta-record-content {
+    height: 100%;
+    padding-inline: 0 !important;
+}
+
+.fi-body.fi-panel-administracion .area-card__layout,
+.fi-body.fi-panel-administracion .area-card__content {
+    width: 100%;
+    min-width: 0;
+    align-items: stretch;
+}
+
+.fi-body.fi-panel-administracion .area-card__layout {
+    gap: 0 !important;
+}
+
+.fi-body.fi-panel-administracion .area-card__content {
+    flex: 1 1 0;
+    gap: 0.875rem;
+    padding: 1.125rem 1.25rem;
+}
+
+.fi-body.fi-panel-administracion .area-card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .area-card__header > .fi-grid-col {
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .area-card__name {
+    flex: 1 1 auto;
+}
+
+.fi-body.fi-panel-administracion .area-card__name .fi-ta-text-item {
+    display: block;
+    color: var(--panel-heading);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.fi-body.fi-panel-administracion .area-card__roles {
+    flex: 0 0 auto;
+}
+
+.fi-body.fi-panel-administracion .area-card__description {
+    width: 100%;
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .area-card__description .fi-ta-text-item {
+    display: block;
+    color: var(--panel-subheading);
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.fi-body.fi-panel-administracion .area-card .fi-ta-actions {
+    flex-wrap: wrap;
+    border-top: 1px solid var(--panel-surface-border);
+    padding: 0.5rem 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-roles .fi-ta-header-toolbar {
+    justify-content: flex-start;
+    gap: 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-roles .fi-ta-header-toolbar > :nth-child(2) {
+    margin-inline-start: 0;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-roles .fi-header > div:first-child {
+    display: grid;
+    grid-template-areas:
+        "icon heading"
+        "subheading subheading";
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.5rem;
+    row-gap: 0.25rem;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-roles .fi-page-heading-icon {
+    grid-area: icon;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-roles .fi-header-heading {
+    grid-area: heading;
+}
+
+.fi-body.fi-panel-administracion .fi-page.fi-resource-roles .fi-page-heading-subheading {
+    grid-area: subheading;
+    margin: 0;
+}
+
+@media (min-width: 48rem) {
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-roles .fi-ta-content-ctn {
+        position: relative;
+        overflow: visible;
+    }
+
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-roles .fi-ta-search-field {
+        width: 14.625rem;
+        max-width: 100%;
+    }
+
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-roles .fi-ta-content-header {
+        position: absolute;
+        z-index: 1;
+        inset-block-start: calc(0.75rem - 3.8125rem);
+        inset-inline-start: calc(2.25rem + 14.625rem + 0.5rem + 2.25rem + 0.75rem);
+        width: max-content;
+        gap: 0;
+        border: 0;
+        background: transparent;
+        padding: 0;
+    }
+
+    .fi-body.fi-panel-administracion .fi-page.fi-resource-roles .fi-ta-sorting-settings {
+        padding-block: 0;
+    }
+}
+
+.fi-body.fi-panel-administracion .role-card .fi-ta-record-content-ctn {
+    gap: 0;
+    padding-block: 0;
+}
+
+.fi-body.fi-panel-administracion .role-card .fi-ta-record-content {
+    height: 100%;
+    padding-inline: 0 !important;
+}
+
+.fi-body.fi-panel-administracion .role-card__layout,
+.fi-body.fi-panel-administracion .role-card__content {
+    width: 100%;
+    min-width: 0;
+    align-items: stretch;
+}
+
+.fi-body.fi-panel-administracion .role-card__layout {
+    gap: 0 !important;
+}
+
+.fi-body.fi-panel-administracion .role-card__content {
+    flex: 1 1 0;
+    gap: 0.875rem;
+    padding: 1.125rem 1.25rem;
+}
+
+.fi-body.fi-panel-administracion .role-card__header,
+.fi-body.fi-panel-administracion .role-card__stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+}
+
+.fi-body.fi-panel-administracion .role-card__header > .fi-grid-col,
+.fi-body.fi-panel-administracion .role-card__stats > .fi-grid-col {
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .role-card__name {
+    flex: 1 1 auto;
+}
+
+.fi-body.fi-panel-administracion .role-card__name .fi-ta-text-item {
+    display: block;
+    color: var(--panel-heading);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.fi-body.fi-panel-administracion .role-card__area {
+    flex: 0 1 auto;
+    max-width: 100%;
+}
+
+.fi-body.fi-panel-administracion .role-card__area .fi-ta-text-item {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.fi-body.fi-panel-administracion .role-card__stat .fi-ta-text-item {
+    font-variant-numeric: tabular-nums;
+}
+
+.fi-body.fi-panel-administracion .role-card__panels {
+    width: 100%;
+    min-width: 0;
+}
+
+.fi-body.fi-panel-administracion .role-card__panels .fi-ta-text-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.fi-body.fi-panel-administracion .role-card .fi-ta-actions {
+    flex-wrap: wrap;
+    border-top: 1px solid var(--panel-surface-border);
+    padding: 0.5rem 0.75rem;
 }
 
 .fi-body.fi-panel-administracion .client-card .fi-ta-record-content-ctn {
@@ -740,16 +1089,6 @@
     flex-wrap: wrap;
     border-top: 1px solid var(--panel-surface-border);
     padding: 0.5rem 0.75rem;
-}
-
-.fi-body.fi-panel-administracion .fi-ta-content-grid .master-client-card {
-    overflow: hidden;
-    align-items: stretch;
-    border: 1px solid color-mix(in srgb, #0f9f8c 22%, var(--panel-surface-border));
-    border-radius: 1.125rem;
-    background: var(--panel-surface);
-    box-shadow: var(--panel-surface-shadow);
-    transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
 }
 
 .fi-body.fi-panel-administracion .master-client-card .fi-ta-record-content-ctn {
@@ -1129,16 +1468,6 @@
     }
 }
 
-.fi-body.fi-panel-administracion .fi-ta-content-grid .master-product-card {
-    overflow: hidden;
-    align-items: stretch;
-    border: 1px solid color-mix(in srgb, #0f9f8c 22%, var(--panel-surface-border));
-    border-radius: 1rem;
-    background: var(--panel-surface);
-    box-shadow: var(--panel-surface-shadow);
-    transition: border-color 0.18s, box-shadow 0.18s, transform 0.18s;
-}
-
 .fi-body.fi-panel-administracion .master-product-rubros {
     display: flex;
     flex-wrap: wrap;
@@ -1174,8 +1503,8 @@
 
 .fi-body.fi-panel-administracion .master-product-rubros__link.is-selected {
     border-color: #0891b2;
-    background: #e8f8fb;
-    color: #087f99;
+    background: var(--panel-soft);
+    color: var(--panel-accent);
 }
 
 .fi-body.fi-panel-administracion .master-product-rubros__count {
@@ -1190,12 +1519,6 @@
     color: var(--panel-subheading);
     font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
-}
-
-.dark .fi-body.fi-panel-administracion .master-product-rubros__link.is-selected {
-    border-color: #22d3ee;
-    background: rgb(25 197 232 / 14%);
-    color: #a5f3fc;
 }
 
 .dark .fi-body.fi-panel-administracion .master-product-rubros__count {
@@ -1364,19 +1687,6 @@
     }
 }
 
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .fi-body.fi-panel-administracion .master-product-card:hover {
-        transform: translateY(-2px);
-        border-color: #8ed5e5;
-        box-shadow: 0 14px 28px -18px #06b6d473, 0 5px 12px -8px #0f172a26;
-    }
-
-    .dark .fi-body.fi-panel-administracion .master-product-card:hover {
-        border-color: #2d788f;
-        box-shadow: 0 14px 28px -18px #22d3ee59, 0 5px 12px -8px #0006;
-    }
-}
-
 @media (min-width: 1280px) {
     .fi-body.fi-panel-administracion .master-product-card__media {
         height: 10rem;
@@ -1422,12 +1732,6 @@
 
     .fi-body.fi-panel-administracion .master-product-card__metrics {
         gap: 0.5rem;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .fi-body.fi-panel-administracion .master-product-card {
-        transition: none;
     }
 }
 
@@ -1716,12 +2020,6 @@
     border-color: #94a3b8;
 }
 
-.fi-body.fi-panel-administracion .fi-page.fi-resource-clientes:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-input::placeholder,
-.fi-body.fi-panel-administracion .fi-page.fi-resource-clientes:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) textarea::placeholder {
-    color: #94a3b8;
-    opacity: 1;
-}
-
 .fi-body.fi-panel-administracion .fi-page.fi-resource-clientes:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-section-header {
     gap: 0.75rem;
 }
@@ -1729,31 +2027,6 @@
 .fi-body.fi-panel-administracion .fi-page.fi-resource-clientes:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-section-header .fi-section-header-heading {
     color: var(--panel-heading);
     font-weight: 650;
-}
-
-.dark .fi-body.fi-panel-administracion .client-card {
-    border-color: var(--panel-surface-border);
-    background: var(--panel-surface);
-    box-shadow: var(--panel-surface-shadow);
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .fi-body.fi-panel-administracion .client-card:hover {
-        border-color: #8ed5e5;
-        transform: translateY(-3px);
-        box-shadow: 0 14px 28px -18px #06b6d473, 0 5px 12px -8px #0f172a26;
-    }
-
-    .dark .fi-body.fi-panel-administracion .client-card:hover {
-        border-color: #2d788f;
-        box-shadow: 0 14px 28px -18px #22d3ee59, 0 5px 12px -8px #0006;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .fi-body.fi-panel-administracion .client-card {
-        transition: none;
-    }
 }
 
 .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas {
@@ -1793,31 +2066,6 @@
 
     .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas .fi-ta-sorting-settings {
         padding-block: 0;
-    }
-}
-
-.dark .fi-body.fi-panel-administracion .company-card {
-    border-color: var(--panel-surface-border);
-    background: var(--panel-surface);
-    box-shadow: var(--panel-surface-shadow);
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .fi-body.fi-panel-administracion .company-card:hover {
-        border-color: #8ed5e5;
-        transform: translateY(-3px);
-        box-shadow: 0 14px 28px -18px #06b6d473, 0 5px 12px -8px #0f172a26;
-    }
-
-    .dark .fi-body.fi-panel-administracion .company-card:hover {
-        border-color: #2d788f;
-        box-shadow: 0 14px 28px -18px #22d3ee59, 0 5px 12px -8px #0006;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .fi-body.fi-panel-administracion .company-card {
-        transition: none;
     }
 }
 
@@ -1925,18 +2173,6 @@
 ) {
     border-color: #72a77b;
     --tw-ring-color: #72a77b;
-}
-
-.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-input::placeholder,
-.fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) textarea::placeholder {
-    color: #64748b;
-    opacity: 1;
-}
-
-.dark .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-input::placeholder,
-.dark .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) textarea::placeholder {
-    color: #94a3b8;
-    opacity: 1;
 }
 
 .fi-body.fi-panel-administracion .fi-page.fi-resource-empresas:is(.fi-resource-create-record-page, .fi-resource-edit-record-page) .fi-section-header {
@@ -2258,14 +2494,6 @@ html:not(.dark) .fi-simple-main .fi-input::placeholder {
     background: #122a41;
 }
 
-.fi-body.fi-panel-administracion {
-    --administration-surface-shadow: 0 1px 3px rgb(15 23 42 / 8%), 0 1px 2px -1px rgb(15 23 42 / 8%);
-}
-
-.dark .fi-body.fi-panel-administracion {
-    --administration-surface-shadow: 0 1px 3px rgb(0 0 0 / 24%), 0 1px 2px -1px rgb(0 0 0 / 20%);
-}
-
 .fi-body.fi-panel-administracion .fi-topbar {
     border-bottom-color: var(--panel-topbar-border);
     background: var(--panel-topbar-background);
@@ -2279,7 +2507,7 @@ html:not(.dark) .fi-simple-main .fi-input::placeholder {
 
 .fi-body.fi-panel-administracion .fi-topbar .fi-icon-btn:hover {
     background: rgb(25 197 232 / 10%);
-    color: var(--orbit-cyan);
+    color: var(--panel-accent);
 }
 
 .fi-body.fi-panel-administracion .fi-header-heading {
@@ -2316,7 +2544,7 @@ html:not(.dark) .fi-simple-main .fi-input::placeholder {
     height: 1.125rem;
     align-items: center;
     justify-content: center;
-    color: var(--orbit-cyan);
+    color: var(--panel-accent);
 }
 
 .fi-header .fi-page-heading-icon-mark {
@@ -2378,11 +2606,11 @@ html:not(.dark) .fi-simple-main .fi-input::placeholder {
 }
 
 .fi-body.fi-panel-administracion .fi-sidebar-item.fi-active .fi-sidebar-item-icon {
-    color: var(--orbit-cyan);
+    color: var(--panel-accent);
 }
 
 .fi-body.fi-panel-administracion .fi-sidebar-item-btn:focus-visible {
-    outline: 2px solid var(--orbit-cyan);
+    outline: 2px solid var(--panel-focus);
     outline-offset: 2px;
 }
 

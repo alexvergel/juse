@@ -5,12 +5,14 @@ namespace App\Providers;
 use App\Filament\Pages\PageHeaderMetadata;
 use App\Models\Area;
 use App\Models\Company;
+use App\Models\CompanyClient;
 use App\Models\CompanyMembership;
 use App\Models\CompanyProduct;
 use App\Models\MasterClient;
 use App\Models\MasterProduct;
 use App\Models\Role;
 use App\Models\User;
+use App\Observers\AdminRecordObserver;
 use App\Observers\CompanyObserver;
 use App\Observers\RucLookupObserver;
 use App\Policies\AreaPolicy;
@@ -21,6 +23,7 @@ use App\Policies\MasterClientPolicy;
 use App\Policies\MasterProductPolicy;
 use App\Policies\RolePolicy;
 use App\Policies\UserPolicy;
+use App\Services\AdminNotificationService;
 use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentView;
 use Filament\Tables\Table;
@@ -36,7 +39,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(AdminNotificationService::class);
     }
 
     /**
@@ -47,6 +50,15 @@ class AppServiceProvider extends ServiceProvider
         Company::observe(CompanyObserver::class);
         Company::observe(RucLookupObserver::class);
         MasterClient::observe(RucLookupObserver::class);
+        Area::observe(AdminRecordObserver::class);
+        Company::observe(AdminRecordObserver::class);
+        CompanyClient::observe(AdminRecordObserver::class);
+        CompanyMembership::observe(AdminRecordObserver::class);
+        CompanyProduct::observe(AdminRecordObserver::class);
+        MasterClient::observe(AdminRecordObserver::class);
+        MasterProduct::observe(AdminRecordObserver::class);
+        Role::observe(AdminRecordObserver::class);
+        User::observe(AdminRecordObserver::class);
 
         FilamentView::registerRenderHook(
             PanelsRenderHook::SIDEBAR_FOOTER,

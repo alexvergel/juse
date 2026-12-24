@@ -82,7 +82,7 @@
                     aria-controls="settings-section-backups"
                     class="inline-flex min-h-11 w-full min-w-0 items-center rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 >
-                    Copias de seguridad
+                    Respaldos
                 </button>
                 <button
                     type="button"
@@ -265,15 +265,7 @@
                     </div>
                 </header>
 
-                <section class="fi-section rounded-xl border p-5">
-                    <a
-                        href="{{ route('filament.administracion.pages.backups') }}"
-                        class="fi-btn fi-btn-color-primary inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold sm:w-auto"
-                    >
-                        <x-filament::icon icon="heroicon-o-arrow-path" class="size-4" />
-                        <span>Gestionar copias de seguridad</span>
-                    </a>
-                </section>
+                @livewire(\App\Filament\Pages\BackupManager::class, ['embedded' => true, 'lazy' => true])
             </section>
 
             <section

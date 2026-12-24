@@ -8,6 +8,7 @@ use App\Filament\Resources\CompanyClients\CompanyClientReadOnlyResource;
 use App\Filament\Resources\CompanyProducts\CompanyProductResource;
 use App\Filament\Resources\Quotations\QuotationResource;
 use App\Filament\Resources\Valuations\ValuationResource;
+use App\Http\Middleware\RememberWorkspace;
 use Filament\Actions\Action;
 use Filament\Enums\UserMenuPosition;
 use Filament\FontProviders\LocalFontProvider;
@@ -71,6 +72,9 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->userMenu(position: UserMenuPosition::Topbar)
             ->userMenuItems([
+                'profile' => fn (Action $action): Action => $action
+                    ->label('Mi perfil')
+                    ->url(fn (): string => route('profile.show')),
                 Action::make('workspaces')
                     ->label('Cambiar de espacio')
                     ->icon(Heroicon::OutlinedSquares2x2)
@@ -122,7 +126,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-                \App\Http\Middleware\RememberWorkspace::class,
+                RememberWorkspace::class,
             ]);
     }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreRegistrationRequest;
 use App\Models\User;
+use App\Services\AdminNotificationService;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Http\RedirectResponse;
@@ -21,8 +22,10 @@ class RegistrationController extends Controller
         return view('auth.register', ['emailDomain' => self::EMAIL_DOMAIN]);
     }
 
-    public function store(StoreRegistrationRequest $request): RedirectResponse
-    {
+    public function store(
+        StoreRegistrationRequest $request,
+        AdminNotificationService $adminNotifications,
+    ): RedirectResponse {
         $administrators = User::query()->role('super_admin')->get();
 
         abort_if(
@@ -40,6 +43,7 @@ class RegistrationController extends Controller
 
         $user = DB::transaction(function () use (
             $administrators,
+            $adminNotifications,
             $firstNames,
             $maternalSurname,
             $paternalSurname,
@@ -56,15 +60,17 @@ class RegistrationController extends Controller
             $user->is_approved = false;
             $user->save();
 
-            Notification::make()
-                ->title('Nueva solicitud de acceso')
-                ->body("{$user->name} ({$user->email}) espera aprobación.")
-                ->actions([
-                    Action::make('review')
-                        ->label('Revisar solicitudes')
-                        ->url(route('filament.administracion.resources.empleados.aprobaciones')),
-                ])
-                ->sendToDatabase($administrators, isEventDispatched: true);
+            $adminNotifications->sendToDatabaseImmediately(
+                $administrators,
+                Notification::make()
+                    ->title('Nueva solicitud de acceso')
+                    ->body("{$user->name} ({$user->email}) espera aprobación.")
+                    ->actions([
+                        Action::make('review')
+                            ->label('Revisar solicitudes')
+                            ->url(route('filament.administracion.resources.empleados.aprobaciones')),
+                    ]),
+            );
 
             return $user;
         });

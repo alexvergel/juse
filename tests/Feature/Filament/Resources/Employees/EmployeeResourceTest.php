@@ -14,6 +14,7 @@ use Database\Seeders\AccessControlSeeder;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -109,6 +110,12 @@ class EmployeeResourceTest extends TestCase
             'is_approved' => true,
         ]);
         $this->assertTrue($pendingEmployee->fresh()->hasRole('ventas'));
+        $notification = DB::table('notifications')
+            ->where('notifiable_type', User::class)
+            ->where('notifiable_id', $admin->getKey())
+            ->firstOrFail();
+        $notificationData = json_decode($notification->data, true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('Acceso de empleado aprobado', $notificationData['title']);
         $this->assertDatabaseMissing('notifications', [
             'notifiable_type' => User::class,
             'notifiable_id' => $pendingEmployee->getKey(),
