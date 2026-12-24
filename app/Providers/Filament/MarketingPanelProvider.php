@@ -67,12 +67,12 @@ class MarketingPanelProvider extends PanelProvider
                 'profile' => fn (Action $action): Action => $action
                     ->label('Mi perfil')
                     ->url(fn (): string => route('profile.show')),
-                Action::make('workspaces')
-                    ->label('Cambiar de espacio')
-                    ->icon(Heroicon::OutlinedSquares2x2)
-                    ->url(fn (): string => route('home')),
                 'logout' => fn (Action $action): Action => $action->label('Cerrar sesión'),
             ])
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_PROFILE_AFTER,
+                fn (): View => view('filament.components.user-menu-theme'),
+            )
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
                 fn (): View => view('components.favicon-links'),
@@ -80,18 +80,6 @@ class MarketingPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
                 fn (): View => view('components.theme-bootstrap'),
-            )
-            ->renderHook(
-                PanelsRenderHook::HEAD_START,
-                fn (): View => view('filament.components.topbar-bootstrap'),
-            )
-            ->renderHook(
-                PanelsRenderHook::TOPBAR_LOGO_AFTER,
-                fn (): View => view('filament.components.topbar-location'),
-            )
-            ->renderHook(
-                PanelsRenderHook::TOPBAR_END,
-                fn (): View => view('filament.components.topbar-controls'),
             )
             ->renderHook(
                 PanelsRenderHook::BODY_END,

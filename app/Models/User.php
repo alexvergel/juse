@@ -68,7 +68,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
     }
 
     /**
-     * @return array{slug: string, label: string, palette: list<string>}|null
+     * @return array{slug: string, label: string, palette: list<string>, palette_id?: string}|null
      */
     public function getAvatarOption(): ?array
     {
@@ -76,6 +76,37 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
 
         if (! is_string($avatarPath)) {
             return null;
+        }
+
+        if (preg_match('/\Aimages\/avatars\/aesthetic\/([a-z0-9-]+)\/([a-z0-9-]+)\.svg\z/', $avatarPath, $matches) === 1) {
+            $avatar = config("employee_avatar_catalog.avatars.{$matches[1]}");
+            $paletteId = $matches[2];
+            $palette = config("employee_avatar_catalog.palettes.{$paletteId}");
+
+            if (! is_array($avatar) || ! is_array($palette)) {
+                return null;
+            }
+
+            $colors = [];
+
+            foreach (['primary', 'light', 'shadow', 'accent', 'bg', 'top', 'bottom'] as $colorKey) {
+                if (! is_string($palette[$colorKey] ?? null)) {
+                    return null;
+                }
+
+                $colors[] = $palette[$colorKey];
+            }
+
+            if (! is_string($avatar['name'] ?? null)) {
+                return null;
+            }
+
+            return [
+                'slug' => $matches[1],
+                'label' => $avatar['name'],
+                'palette' => $colors,
+                'palette_id' => $paletteId,
+            ];
         }
 
         foreach (config('employee_avatars', []) as $slug => $avatar) {

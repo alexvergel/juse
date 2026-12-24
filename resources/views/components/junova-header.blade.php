@@ -1,5 +1,8 @@
 @props(['user'])
 
+@php($avatarOption = $user?->getAvatarOption())
+@php($avatarPalette = $avatarOption['palette'] ?? [])
+
 <header class="junova-header">
     <a href="{{ route('home') }}" aria-label="JUNOVA, inicio" class="junova-brand">
         <x-juse-mark alt="" class="junova-brand__mark" />
@@ -61,7 +64,15 @@
             </svg>
         </button>
         @if ($user)
-            <a href="{{ route('profile.show') }}" aria-label="Mi perfil" title="Mi perfil" class="junova-profile-link">
+            <a
+                href="{{ route('profile.show') }}"
+                aria-label="Mi perfil"
+                title="Mi perfil"
+                class="junova-profile-link"
+                @if ($avatarPalette)
+                    data-avatar-personalized
+                @endif
+            >
                 @if ($user->getFilamentAvatarUrl())
                     <img
                         src="{{ $user->getFilamentAvatarUrl() }}"

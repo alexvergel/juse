@@ -1,6 +1,29 @@
 import { initializeGlowCursor } from './glow-cursor';
 import './navigation';
 
+const profilePass = document.querySelector('[data-profile-pass]');
+if (profilePass) {
+    import('./profile-pass').then(({ initPass }) => initPass(profilePass));
+}
+
+const profileToast = document.querySelector('[data-profile-toast]');
+if (profileToast instanceof HTMLElement) {
+    const dismissButton = profileToast.querySelector('[data-profile-toast-dismiss]');
+    let dismissTimer;
+    const dismissToast = () => {
+        if (profileToast.dataset.dismissed === 'true') {
+            return;
+        }
+
+        profileToast.dataset.dismissed = 'true';
+        window.clearTimeout(dismissTimer);
+        window.setTimeout(() => profileToast.remove(), 180);
+    };
+
+    dismissTimer = window.setTimeout(dismissToast, 5000);
+    dismissButton?.addEventListener('click', dismissToast, { once: true });
+}
+
 // Let the first paint and the navigation transition finish before preparing WebGL.
 window.addEventListener('pageshow', () => {
     setTimeout(() => {

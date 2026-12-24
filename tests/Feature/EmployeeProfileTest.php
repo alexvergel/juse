@@ -29,20 +29,31 @@ class EmployeeProfileTest extends TestCase
             'email' => 'maria@example.test',
         ]);
 
-        $this->actingAs($user)
+        $profile = $this->actingAs($user)
             ->get(route('profile.show'))
-            ->assertOk()
+            ->assertOk();
+
+        $profile
             ->assertViewIs('profile.show')
             ->assertSeeText('Mi perfil')
             ->assertSeeText('Personalización')
             ->assertSeeText('Datos de la cuenta')
+            ->assertSee('data-profile-pass', false)
+            ->assertSee('data-name="María Luz Quispe"', false)
+            ->assertSee('data-username="empleada"', false)
+            ->assertSee('data-mark="'.asset('images/junova-mark-dark.svg').'"', false)
+            ->assertSeeText('Girar carnet')
             ->assertSeeText('María Luz')
             ->assertSeeText('Quispe')
             ->assertSeeText('Rojas')
             ->assertSeeText('empleada')
             ->assertSeeText('maria@example.test')
             ->assertSee('name="avatar"', false)
+            ->assertSee('name="avatar_palette"', false)
             ->assertDontSee('type="file"', false);
+
+        $this->assertSame(30, preg_match_all('/<input\b[^>]*\bname="avatar"[^>]*>/s', $profile->getContent()));
+        $this->assertSame(24, preg_match_all('/<input\b[^>]*\bname="avatar_palette"[^>]*>/s', $profile->getContent()));
     }
 
     public function test_user_can_choose_a_gallery_avatar_without_changing_official_data(): void
@@ -62,7 +73,8 @@ class EmployeeProfileTest extends TestCase
         $this->actingAs($user)
             ->put(route('profile.update'), [
                 'nickname' => '  Luz   Quispe ',
-                'avatar' => 'alien-zuzu',
+                'avatar' => 'zuzu-alien',
+                'avatar_palette' => 'pistacho',
             ])
             ->assertRedirectToRoute('profile.show')
             ->assertSessionHas('status', 'Perfil actualizado.');
@@ -77,12 +89,49 @@ class EmployeeProfileTest extends TestCase
             'maternal_surname' => 'Rojas',
             'username' => 'empleada',
             'email' => 'maria@example.test',
-            'avatar_path' => 'images/avatars/alien-zuzu.svg',
+            'avatar_path' => 'images/avatars/aesthetic/zuzu-alien/pistacho.svg',
         ]);
         Storage::disk('public')->assertMissing($previousAvatarPath);
         $this->assertSame('Luz Quispe', $user->getFilamentName());
+        $this->assertSame(asset('images/avatars/aesthetic/zuzu-alien/pistacho.svg'), $user->getFilamentAvatarUrl());
+        $this->assertSame('#75CF57', $user->getAvatarPaletteColor());
+        $this->assertSame('pistacho', $user->getAvatarOption()['palette_id']);
+        $this->assertFileExists(public_path('images/avatars/aesthetic/zuzu-alien/pistacho.svg'));
+        $this->get(route('profile.show'))
+            ->assertOk()
+            ->assertSee('data-profile-toast', false)
+            ->assertSee('role="status"', false)
+            ->assertSeeText('Perfil actualizado.')
+            ->assertDontSee('junova-profile-alert--success', false)
+            ->assertSee('data-avatar="'.asset('images/avatars/aesthetic/zuzu-alien/pistacho.svg').'"', false);
+    }
+
+    public function test_profile_uses_the_design_default_palette_when_none_is_submitted(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->put(route('profile.update'), ['avatar' => 'zuzu-alien'])
+            ->assertRedirectToRoute('profile.show');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->getKey(),
+            'avatar_path' => 'images/avatars/aesthetic/zuzu-alien/pistacho.svg',
+        ]);
+    }
+
+    public function test_existing_single_file_avatar_paths_keep_their_image_and_palette(): void
+    {
+        $user = User::factory()->create([
+            'avatar_path' => 'images/avatars/alien-zuzu.svg',
+        ]);
+
         $this->assertSame(asset('images/avatars/alien-zuzu.svg'), $user->getFilamentAvatarUrl());
         $this->assertSame('#87A999', $user->getAvatarPaletteColor());
+        $this->actingAs($user)
+            ->get(route('profile.show'))
+            ->assertOk()
+            ->assertSee('src="'.asset('images/avatars/alien-zuzu.svg').'"', false);
     }
 
     public function test_user_cannot_set_an_avatar_path_or_change_official_account_data(): void
@@ -171,6 +220,25 @@ class EmployeeProfileTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
+    public function test_profile_rejects_a_palette_that_is_not_in_the_gallery(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->put(route('profile.update'), [
+                'avatar' => 'zuzu-alien',
+                'avatar_palette' => '../../storage/palette',
+            ])
+            ->assertSessionHasErrors([
+                'avatar_palette' => 'La paleta seleccionada no está disponible. Elige otra.',
+            ]);
+
+        $this->assertDatabaseHas('users', [
+            'id' => $user->getKey(),
+            'avatar_path' => null,
+        ]);
+    }
+
     public function test_profile_rejects_the_removed_avatar_removal_flag(): void
     {
         Storage::fake('public');
@@ -194,7 +262,7 @@ class EmployeeProfileTest extends TestCase
     public function test_profile_preview_uses_avatar_colors_without_tinting_the_page_background(): void
     {
         $user = User::factory()->create([
-            'avatar_path' => 'images/avatars/alien-zuzu.svg',
+            'avatar_path' => 'images/avatars/aesthetic/zuzu-alien/pistacho.svg',
         ]);
 
         $this->actingAs($user)
@@ -202,8 +270,8 @@ class EmployeeProfileTest extends TestCase
             ->assertOk()
             ->assertSee('data-avatar-preview-card', false)
             ->assertSee('data-has-avatar="true"', false)
-            ->assertSee('--profile-avatar-color-primary: #87A999', false)
-            ->assertSee('--profile-avatar-color-secondary: #668777', false)
+            ->assertSee('--profile-avatar-color-primary: #75CF57', false)
+            ->assertSee('--profile-avatar-color-secondary: #D8FABF', false)
             ->assertDontSee('--user-avatar-color', false)
             ->assertDontSee('El color del fondo', false);
     }
@@ -225,7 +293,7 @@ class EmployeeProfileTest extends TestCase
     public function test_all_workspace_profile_menu_links_open_the_standalone_profile(): void
     {
         $user = $this->signInAsSuperAdmin();
-        $user->update(['avatar_path' => 'images/avatars/alien-zuzu.svg']);
+        $user->update(['avatar_path' => 'images/avatars/aesthetic/zuzu-alien/pistacho.svg']);
 
         foreach ([
             '/administracion/areas',
@@ -235,22 +303,23 @@ class EmployeeProfileTest extends TestCase
         ] as $path) {
             $this->get($path)
                 ->assertOk()
-                ->assertSee('#87A999', false)
-                ->assertSee('#668777', false)
+                ->assertSee('#75CF57', false)
+                ->assertSee('#D8FABF', false)
                 ->assertDontSee('--user-avatar-color', false)
                 ->assertSee('href="'.route('profile.show').'"', false);
         }
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('#87A999', false)
-            ->assertSee('#668777', false)
+            ->assertSee('#75CF57', false)
+            ->assertSee('#D8FABF', false)
+            ->assertSee('data-avatar-personalized', false)
             ->assertDontSee('--user-avatar-color', false);
 
         $this->get(route('profile.show'))
             ->assertOk()
-            ->assertSee('#87A999', false)
-            ->assertSee('#668777', false)
+            ->assertSee('#75CF57', false)
+            ->assertSee('#D8FABF', false)
             ->assertDontSee('--user-avatar-color', false);
     }
 

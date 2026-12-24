@@ -1,11 +1,13 @@
 .junova-profile-field input:focus-visible,
-.junova-avatar-option:has(input:focus-visible) {
+.junova-avatar-option:has(input:focus-visible),
+.junova-palette-option:has(input:focus-visible) {
     outline: 3px solid #008db2;
     outline-offset: 2px;
 }
 
 html.dark .junova-profile-field input:focus-visible,
-html.dark .junova-avatar-option:has(input:focus-visible) {
+html.dark .junova-avatar-option:has(input:focus-visible),
+html.dark .junova-palette-option:has(input:focus-visible) {
     outline-color: #43d4f5;
 }
 
@@ -24,6 +26,24 @@ html.dark .junova-avatar-option:has(input:focus-visible) {
         112deg,
         color-mix(in srgb, var(--profile-avatar-color-primary) 25%, var(--junova-surface)),
         color-mix(in srgb, var(--profile-avatar-color-secondary) 23%, var(--junova-surface))
+    );
+}
+
+.junova-profile-link[data-avatar-personalized] {
+    border-color: color-mix(in srgb, var(--junova-avatar-primary) 38%, var(--junova-line));
+    background: linear-gradient(
+        112deg,
+        color-mix(in srgb, var(--junova-avatar-primary) 25%, var(--junova-surface)),
+        color-mix(in srgb, var(--junova-avatar-secondary) 23%, var(--junova-surface))
+    );
+}
+
+.junova-profile-link[data-avatar-personalized]:is(:hover, :focus-visible) {
+    border-color: color-mix(in srgb, var(--junova-avatar-primary) 58%, var(--junova-line));
+    background: linear-gradient(
+        112deg,
+        color-mix(in srgb, var(--junova-avatar-primary) 32%, var(--junova-surface)),
+        color-mix(in srgb, var(--junova-avatar-secondary) 30%, var(--junova-surface))
     );
 }
 
@@ -72,6 +92,10 @@ html.dark .junova-avatar-option:has(input:focus-visible) {
     padding: 0.3rem 0.65rem;
     color: var(--panel-text);
     transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.fi-body .fi-avatar.fi-circular {
+    border-radius: 0.8rem;
 }
 
 .fi-body .fi-topbar .fi-user-menu-trigger > .fi-user-avatar {
@@ -252,6 +276,75 @@ html.dark .junova-avatar-option:has(input:focus-visible) {
     display: grid;
 }
 
+.junova-palette-picker {
+    display: grid;
+    gap: 0.65rem;
+    margin: 0;
+    border: 0;
+    padding: 0;
+}
+
+.junova-palette-picker legend {
+    margin-bottom: 0.4rem;
+    color: var(--junova-ink);
+    font-size: 0.9rem;
+    font-weight: 650;
+}
+
+.junova-palette-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: 0.45rem;
+}
+
+.junova-palette-option {
+    display: grid;
+    min-width: 0;
+    min-height: 3.5rem;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.45rem;
+    border: 1px solid var(--junova-line);
+    border-radius: 0.7rem;
+    background: var(--junova-surface);
+    padding: 0.45rem 0.55rem;
+    color: var(--junova-ink);
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, transform 120ms ease-out;
+}
+
+.junova-palette-option:hover {
+    transform: translateY(-1px);
+}
+
+.junova-palette-option:has(input:checked) {
+    border: 2px solid var(--avatar-palette-color);
+    background: color-mix(in srgb, var(--avatar-palette-color) 8%, var(--junova-surface));
+    padding: calc(0.45rem - 1px) calc(0.55rem - 1px);
+}
+
+.junova-palette-option__swatches {
+    display: flex;
+    gap: 0.12rem;
+}
+
+.junova-palette-option__swatches span {
+    width: 0.55rem;
+    height: 0.55rem;
+    border: 1px solid color-mix(in srgb, var(--junova-ink) 16%, transparent);
+    border-radius: 50%;
+    background: var(--avatar-swatch-color);
+}
+
+.junova-palette-option__name {
+    overflow: hidden;
+    font-size: 0.7rem;
+    font-weight: 650;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .junova-avatar-option__selected svg {
     width: 0.7rem;
     height: 0.7rem;
@@ -264,6 +357,7 @@ html.dark .junova-avatar-option__selected {
 
 @media (prefers-reduced-motion: reduce) {
     .junova-avatar-option,
+    .junova-palette-option,
     .junova-profile-preview,
     .fi-user-menu-trigger {
         transition: none;

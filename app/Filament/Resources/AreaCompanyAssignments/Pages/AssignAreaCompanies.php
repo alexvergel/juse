@@ -44,7 +44,7 @@ class AssignAreaCompanies extends Page
     {
         $this->ensureCanAssign();
         $this->validate(['removeIds' => ['array'], 'removeIds.*' => ['integer', 'distinct']]);
-        DB::transaction(function () {
+        DB::transaction(function () use ($adminNotifications): void {
             if ($this->removeIds) {
                 $area = Area::query()->lockForUpdate()->findOrFail((int) $this->areaId);
                 if ($area->companies()->whereIn('companies.id', $this->removeIds)->count() !== count($this->removeIds)) {

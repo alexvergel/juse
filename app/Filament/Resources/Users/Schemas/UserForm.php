@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -15,9 +16,16 @@ class UserForm
     {
         return $schema
             ->components([
-                ...self::employeeFields(),
-                ...self::accountFields(),
-                self::administratorRolesField(),
+                Section::make('Datos personales')
+                    ->columns(2)
+                    ->schema(self::employeeFields()),
+                Section::make('Cuenta de acceso')
+                    ->columns(2)
+                    ->schema(self::accountFields()),
+                Section::make('Roles generales')
+                    ->schema([
+                        self::administratorRolesField(),
+                    ]),
             ]);
     }
 

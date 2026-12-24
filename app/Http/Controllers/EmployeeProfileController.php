@@ -10,25 +10,46 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use LogicException;
 
 class EmployeeProfileController extends Controller
 {
     public function edit(Request $request): View
     {
         $user = $this->authenticatedUser($request);
+        $avatars = config('employee_avatar_catalog.avatars', []);
+        $avatarPalettes = config('employee_avatar_catalog.palettes', []);
+        $avatarOption = $user->getAvatarOption();
+        $selectedAvatarSlug = $avatarOption['slug'] ?? null;
+        $selectedAvatarSlug = is_string($selectedAvatarSlug) && array_key_exists($selectedAvatarSlug, $avatars)
+            ? $selectedAvatarSlug
+            : null;
+        $selectedAvatarPaletteId = $avatarOption['palette_id'] ?? null;
+
+        if (! is_string($selectedAvatarPaletteId) || ! array_key_exists($selectedAvatarPaletteId, $avatarPalettes)) {
+            $selectedAvatarPaletteId = $selectedAvatarSlug !== null
+                ? $avatars[$selectedAvatarSlug]['default_palette']
+                : array_key_first($avatarPalettes);
+        }
 
         return view('profile.show', [
             'user' => $user,
-            'avatars' => config('employee_avatars', []),
-            'selectedAvatarSlug' => $user->getAvatarOption()['slug'] ?? null,
+            'avatars' => $avatars,
+            'avatarPalettes' => $avatarPalettes,
+            'selectedAvatarSlug' => $selectedAvatarSlug,
+            'selectedAvatarPaletteId' => $selectedAvatarPaletteId,
         ]);
     }
 
     public function update(Request $request): RedirectResponse
     {
+        $avatars = config('employee_avatar_catalog.avatars', []);
+        $avatarPalettes = config('employee_avatar_catalog.palettes', []);
+
         $validated = $request->validate([
             'nickname' => ['nullable', 'string', 'max:40'],
-            'avatar' => ['bail', 'nullable', 'string', Rule::in(array_keys(config('employee_avatars', [])))],
+            'avatar' => ['bail', 'nullable', 'string', Rule::in(array_keys($avatars))],
+            'avatar_palette' => ['bail', 'nullable', 'string', Rule::in(array_keys($avatarPalettes))],
             'remove_avatar' => ['prohibited'],
             'avatar_path' => ['prohibited'],
             'first_names' => ['prohibited'],
@@ -40,6 +61,8 @@ class EmployeeProfileController extends Controller
             'nickname.max' => 'El apodo no puede superar los 40 caracteres.',
             'avatar.string' => 'Elige un avatar de la galería.',
             'avatar.in' => 'El avatar seleccionado no está disponible. Elige otro de la galería.',
+            'avatar_palette.string' => 'Elige una paleta disponible.',
+            'avatar_palette.in' => 'La paleta seleccionada no está disponible. Elige otra.',
             'remove_avatar.prohibited' => 'Elige otro avatar de la galería para reemplazar el actual.',
             'avatar_path.prohibited' => 'No puedes modificar la ubicación del avatar.',
             'first_names.prohibited' => 'Los datos oficiales no se pueden modificar desde esta vista.',
@@ -60,7 +83,13 @@ class EmployeeProfileController extends Controller
             : null;
 
         if (is_string($avatarSlug)) {
-            $nextAvatarPath = "images/avatars/{$avatarSlug}.svg";
+            $paletteId = $validated['avatar_palette'] ?? $avatars[$avatarSlug]['default_palette'];
+
+            if (! array_key_exists($paletteId, $avatarPalettes)) {
+                throw new LogicException('The configured default avatar palette is unavailable.');
+            }
+
+            $nextAvatarPath = "images/avatars/aesthetic/{$avatarSlug}/{$paletteId}.svg";
         }
 
         $user->fill([

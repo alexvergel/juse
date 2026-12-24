@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Filament\Resources\Employees\Actions\ChangeEmployeeRolesAction;
 use App\Filament\Resources\Employees\EmployeeResource;
+use App\Filament\Resources\Users\UserResource;
 use App\Models\Area;
 use App\Models\Company;
 use App\Models\Role;
@@ -17,11 +19,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
-use Filament\Support\Enums\FontWeight;
-use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\Layout\Split;
 use Filament\Tables\Columns\Layout\Stack;
-use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,6 +42,11 @@ class UsersTable
             $recordActions[] = ViewAction::make()
                 ->label('Ver empleado')
                 ->url(fn (User $record): string => EmployeeResource::getUrl('view', ['record' => $record]));
+            $recordActions[] = ChangeEmployeeRolesAction::make();
+        } else {
+            $recordActions[] = ViewAction::make()
+                ->label('Ver administrador')
+                ->url(fn (User $record): string => UserResource::getUrl('view', ['record' => $record]));
         }
 
         $recordActions[] = EditAction::make();
@@ -154,54 +158,17 @@ class UsersTable
     {
         return [
             Stack::make([
-                Stack::make([
-                    Split::make([
-                        TextColumn::make('name')
-                            ->label('Administrador')
-                            ->state(fn (User $record): string => $record->name)
-                            ->searchable([
-                                'first_names',
-                                'paternal_surname',
-                                'maternal_surname',
-                            ])
-                            ->weight(FontWeight::SemiBold)
-                            ->wrap()
-                            ->extraAttributes(['class' => 'administrator-card__name']),
-                        TextColumn::make('is_approved')
-                            ->label('Acceso')
-                            ->formatStateUsing(fn (bool $state, User $record): string => $record->suspended_at ? 'Suspendido' : ($state ? 'Activo' : 'Pendiente de activación'))
-                            ->badge()
-                            ->color(fn (bool $state, User $record): string => $record->suspended_at ? 'danger' : ($state ? 'success' : 'warning'))
-                            ->grow(false)
-                            ->extraAttributes(['class' => 'administrator-card__access']),
-                    ])
-                        ->extraAttributes(['class' => 'administrator-card__header']),
-                    Stack::make([
-                        TextColumn::make('username')
-                            ->label('Usuario')
-                            ->icon(Heroicon::OutlinedUser)
-                            ->searchable()
-                            ->wrap()
-                            ->extraAttributes(['class' => 'administrator-card__username']),
-                        TextColumn::make('email')
-                            ->label('Correo')
-                            ->icon(Heroicon::OutlinedEnvelope)
-                            ->searchable()
-                            ->wrap()
-                            ->extraAttributes(['class' => 'administrator-card__email']),
-                    ])
-                        ->space(1)
-                        ->extraAttributes(['class' => 'administrator-card__identity']),
-                    TextColumn::make('roles.display_name')
-                        ->label('Roles generales')
-                        ->badge()
-                        ->placeholder('Sin rol asignado')
-                        ->extraAttributes(['class' => 'administrator-card__roles']),
-                ])
-                    ->space(2)
-                    ->extraAttributes(['class' => 'administrator-card__content']),
-            ])
-                ->extraAttributes(['class' => 'administrator-card__layout']),
+                ViewColumn::make('name')
+                    ->label('Administrador')
+                    ->view('filament.components.administrator-credential')
+                    ->searchable([
+                        'first_names',
+                        'paternal_surname',
+                        'maternal_surname',
+                        'username',
+                        'email',
+                    ]),
+            ])->extraAttributes(['class' => 'administrator-card__layout']),
         ];
     }
 
@@ -212,70 +179,11 @@ class UsersTable
     {
         return [
             Stack::make([
-                Stack::make([
-                    TextColumn::make('name')
-                        ->label('Empleado')
-                        ->state(fn (User $record): string => $record->name)
-                        ->searchable([
-                            'first_names',
-                            'paternal_surname',
-                            'maternal_surname',
-                        ])
-                        ->weight(FontWeight::SemiBold)
-                        ->wrap()
-                        ->extraAttributes(['class' => 'employee-card__name']),
-                    Split::make([
-                        TextColumn::make('username')
-                            ->label('Usuario')
-                            ->icon(Heroicon::OutlinedUser)
-                            ->searchable()
-                            ->grow(false)
-                            ->extraAttributes(['class' => 'employee-card__username']),
-                        TextColumn::make('is_approved')
-                            ->label('Acceso')
-                            ->formatStateUsing(fn (bool $state, User $record): string => $record->suspended_at ? 'Suspendido' : ($state ? 'Activo' : 'Pendiente'))
-                            ->badge()
-                            ->color(fn (bool $state, User $record): string => $record->suspended_at ? 'danger' : ($state ? 'success' : 'warning'))
-                            ->grow(false),
-                    ])
-                        ->extraAttributes(['class' => 'employee-card__identity']),
-                    Stack::make([
-                        TextColumn::make('email')
-                            ->label('Correo')
-                            ->icon(Heroicon::OutlinedEnvelope)
-                            ->searchable()
-                            ->wrap()
-                            ->extraAttributes(['class' => 'employee-card__email']),
-                        TextColumn::make('roles.display_name')
-                            ->label('Roles')
-                            ->badge()
-                            ->placeholder('Sin rol asignado')
-                            ->extraAttributes(['class' => 'employee-card__roles']),
-                        TextColumn::make('roles.area.nombre')
-                            ->label('Área')
-                            ->listWithLineBreaks()
-                            ->placeholder('Sin área asignada')
-                            ->extraAttributes(['class' => 'employee-card__area']),
-                        TextColumn::make('roles.area.companies')
-                            ->label('Empresas del área')
-                            ->state(fn (User $record): array => $record->roles
-                                ->flatMap(fn (Role $role): array => $role->area?->companies
-                                    ->pluck('legal_name')
-                                    ->all() ?? [])
-                                ->unique()
-                                ->values()
-                                ->all())
-                            ->listWithLineBreaks()
-                            ->placeholder('Sin empresas asignadas')
-                            ->extraAttributes(['class' => 'employee-card__companies']),
-                    ])
-                        ->space(1)
-                        ->extraAttributes(['class' => 'employee-card__details']),
-                ])
-                    ->space(1)
-                    ->extraAttributes(['class' => 'employee-card__content']),
-            ])
-                ->extraAttributes(['class' => 'employee-card__layout']),
+                ViewColumn::make('name')
+                    ->label('Empleado')
+                    ->view('filament.components.employee-credential')
+                    ->searchable(['first_names', 'paternal_surname', 'maternal_surname', 'username', 'email']),
+            ])->extraAttributes(['class' => 'employee-card__layout']),
         ];
     }
 

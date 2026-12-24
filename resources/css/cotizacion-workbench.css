@@ -796,15 +796,11 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Barra superior plegable (navegación por módulos)                    */
+/* Barra superior de navegación por módulos                            */
 /* ------------------------------------------------------------------ */
 
 .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) {
     --topbar-height: 3.75rem;
-}
-
-html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) {
-    --topbar-height: 2.75rem;
 }
 
 /* El estado de carga cubre solo el contenido, no la barra */
@@ -815,7 +811,6 @@ html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-market
 
 .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar {
     gap: 0.5rem;
-    transition: min-height 200ms ease;
 }
 
 .juse-brand-lockup {
@@ -834,10 +829,6 @@ html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-market
     gap: 0.625rem;
     width: auto !important;
     height: 2.75rem !important;
-}
-
-.cz-location {
-    display: none;
 }
 
 .cz-topbar-controls {
@@ -867,9 +858,7 @@ html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-market
     box-shadow: 0 6px 14px -8px rgb(8 127 153 / 55%);
 }
 
-.cz-topbar-cta:focus-visible,
-.cz-icon-btn:focus-visible,
-.cz-location:focus-visible {
+.cz-topbar-cta:focus-visible {
     outline: 2px solid var(--cz-accent-strong, #087f99);
     outline-offset: 2px;
 }
@@ -878,46 +867,6 @@ html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-market
     color: var(--panel-button-text);
     width: 1.125rem;
     height: 1.125rem;
-}
-
-.cz-icon-btn {
-    display: grid;
-    width: 2.375rem;
-    height: 2.375rem;
-    place-items: center;
-    border: 1px solid var(--cz-line, #e2e8f0);
-    border-radius: 0.75rem;
-    background: transparent;
-    color: var(--cz-muted, #64748b);
-    cursor: pointer;
-    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
-}
-
-.cz-icon-btn:hover {
-    border-color: var(--cz-accent-border, #b6ecf6);
-    background: var(--cz-accent-soft, #e8f8fb);
-    color: var(--cz-accent-strong, #087f99);
-}
-
-.cz-appearance {
-    position: relative;
-}
-
-.cz-appearance__panel {
-    position: absolute;
-    z-index: 40;
-    top: calc(100% + 0.5rem);
-    inset-inline-end: 0;
-    width: 17rem;
-    border: 1px solid var(--cz-line, #e2e8f0);
-    border-radius: 0.875rem;
-    background: var(--panel-surface);
-    padding: 0.25rem;
-    box-shadow: 0 18px 40px -20px rgb(15 23 42 / 40%);
-}
-
-.cz-appearance__panel .fi-sidebar-theme-control {
-    padding: 0.5rem;
 }
 
 @media (min-width: 64rem) {
@@ -948,6 +897,11 @@ html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-market
         min-height: 2.5rem;
         border-radius: 0.625rem;
         padding: 0.5rem 0.875rem;
+    }
+
+    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas)
+        .fi-topbar-item:not(.fi-active) .fi-topbar-item-btn:is(:hover, :focus-visible) {
+        background: var(--panel-sidebar-hover-background);
     }
 
     .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-item-label {
@@ -988,93 +942,6 @@ html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-market
     .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-nav-back {
         margin-inline-start: auto;
     }
-
-    /* ---- Plegada: franja delgada con la ubicación actual ---- */
-    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-nav-groups {
-        display: none;
-    }
-
-    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-start .juse-brand-logo--full {
-        display: none !important;
-    }
-
-    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-start .juse-brand-logo--compact {
-        display: block !important;
-        width: 1.5rem !important;
-        height: 1.5rem !important;
-        object-fit: contain;
-    }
-
-    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar-start {
-        gap: 0.75rem;
-    }
-
-    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-location {
-        display: inline-flex;
-        order: 1;
-        min-height: 2rem;
-        align-items: center;
-        gap: 0.5rem;
-        border: 1px solid var(--cz-accent-border);
-        border-radius: 999px;
-        background: var(--cz-accent-soft);
-        padding: 0.125rem 0.875rem 0.125rem 0.375rem;
-        color: var(--cz-accent-strong);
-        cursor: pointer;
-        font: inherit;
-        font-size: 0.875rem;
-        animation: cz-fade-in 180ms ease both;
-    }
-
-    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-topbar-cta,
-    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-icon-btn {
-        min-height: 2rem;
-    }
-
-    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-icon-btn {
-        width: 2rem;
-        height: 2rem;
-    }
-}
-
-/* El chip de ubicación vive dentro de .fi-topbar-start; lo mostramos a su lado */
-.cz-location__icon {
-    display: grid;
-    width: 1.5rem;
-    height: 1.5rem;
-    place-items: center;
-    border-radius: 999px;
-    background: var(--panel-surface);
-}
-
-.cz-location__svg {
-    width: 0.9375rem;
-    height: 0.9375rem;
-}
-
-.cz-location__trail {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-}
-
-.cz-location__current {
-    font-weight: 600;
-}
-
-.cz-location__sep,
-.cz-location__page {
-    color: var(--cz-muted);
-}
-
-@keyframes cz-fade-in {
-    from { opacity: 0; transform: translateY(-3px); }
-    to { opacity: 1; transform: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .fi-topbar { transition: none; }
-    html[data-cz-nav='collapsed'] .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) .cz-location { animation: none; }
 }
 
 /* El acceso rápido se compacta antes de alcanzar el último enlace. */

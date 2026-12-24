@@ -43,6 +43,55 @@ class EmployeeResourceTest extends TestCase
         $this->assertNull($employee->refresh()->suspended_at);
     }
 
+    public function test_super_admin_can_change_employee_roles_from_the_employee_list(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $employee = User::factory()->create();
+        $employee->assignRole('ventas');
+        $purchasingRole = Role::query()->where('name', 'compras')->firstOrFail();
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(ListEmployees::class)
+            ->call('loadTable')
+            ->callAction(TestAction::make('roles')->table($employee), data: [
+                'roles' => [$purchasingRole->getKey()],
+            ])
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(['compras'], $employee->fresh()->roles()->pluck('name')->all());
+        $notification = DB::table('notifications')
+            ->where('notifiable_type', User::class)
+            ->where('notifiable_id', $admin->getKey())
+            ->firstOrFail();
+        $notificationData = json_decode($notification->data, true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('Roles de empleado actualizados', $notificationData['title']);
+    }
+
+    public function test_employee_role_change_rejects_administrator_roles(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $employee = User::factory()->create();
+        $employee->assignRole('ventas');
+        $administratorRole = Role::query()->where('name', 'super_admin')->firstOrFail();
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(ListEmployees::class)
+            ->call('loadTable')
+            ->mountAction(TestAction::make('roles')->table($employee))
+            ->set('mountedActions.0.data.roles', [$administratorRole->getKey()])
+            ->callMountedAction()
+            ->assertHasFormErrors(['roles']);
+
+        $this->assertSame(['ventas'], $employee->fresh()->roles()->pluck('name')->all());
+        $this->assertSame(0, DB::table('notifications')->count());
+    }
+
     public function test_employee_list_shows_the_area_of_the_assigned_role(): void
     {
         $this->seed(AccessControlSeeder::class);
@@ -64,18 +113,28 @@ class EmployeeResourceTest extends TestCase
             ->call('loadTable')
             ->assertSeeText('Aprobaciones')
             ->assertSee('employee-card', false)
+            ->assertSee('employee-credential__portrait', false)
+            ->assertSeeText('@'.$employee->username)
             ->assertSeeText('Ver empleado')
+            ->assertSeeText('Cambiar roles')
             ->assertCanSeeTableRecords([$employee, $unassignedEmployee])
             ->assertSeeText('Área')
             ->assertSeeText('Rol')
             ->assertSeeText('Cotización')
             ->assertSeeText('Sin área asignada')
-            ->assertSeeText('Empresa vinculada')
-            ->assertSeeText('Sin empresas asignadas');
+            ->assertSeeText($employee->name)
+            ->assertSeeText($employee->username)
+            ->assertSeeText($employee->email)
+            ->assertDontSeeText('Empresa vinculada')
+            ->assertDontSeeText('Sin empresas asignadas')
+            ->searchTable($employee->email)
+            ->assertCanSeeTableRecords([$employee])
+            ->assertCanNotSeeTableRecords([$unassignedEmployee]);
 
         Livewire::test(ViewEmployee::class, ['record' => $employee->getKey()])
             ->assertSeeText($employee->name)
             ->assertSeeText('Roles y áreas')
+            ->assertSeeText('Cambiar roles')
             ->assertSeeText('Cotización')
             ->assertSeeText('Empresa vinculada');
     }

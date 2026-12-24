@@ -226,7 +226,7 @@ html:not(.dark) .junova-grid-background.orbit-shell {
     place-items: center;
     overflow: hidden;
     border: 1px solid var(--junova-line);
-    border-radius: 50%;
+    border-radius: 0.8rem;
     background: var(--junova-bg);
     color: var(--junova-ink);
     font-size: 1.25rem;
@@ -472,7 +472,7 @@ html.dark .junova-header__link--primary {
     place-items: center;
     overflow: hidden;
     border: 1px solid var(--junova-line);
-    border-radius: 50%;
+    border-radius: 0.8rem;
     background: var(--junova-surface);
     color: var(--junova-ink);
     text-decoration: none;

@@ -231,7 +231,7 @@ class AdministrationPanelProvider extends PanelProvider
             ])
             ->renderHook(
                 PanelsRenderHook::USER_MENU_PROFILE_AFTER,
-                fn (): View => view('filament.components.administration-user-menu-theme'),
+                fn (): View => view('filament.components.user-menu-theme'),
             )
             ->renderHook(
                 PanelsRenderHook::HEAD_START,

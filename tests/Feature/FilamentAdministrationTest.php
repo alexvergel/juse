@@ -13,6 +13,7 @@ use App\Filament\Resources\Roles\Pages\CreateRole;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\Pages\ViewUser;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\Area;
 use App\Models\Company;
@@ -98,6 +99,9 @@ class FilamentAdministrationTest extends TestCase
 
         Livewire::test(EditUser::class, ['record' => $user->getKey()])
             ->assertOk()
+            ->assertSeeText('Datos personales')
+            ->assertSeeText('Cuenta de acceso')
+            ->assertSeeText('Roles generales')
             ->assertSeeText('Usuario')
             ->assertDontSeeText('Nombre mostrado')
             ->assertSchemaStateSet([
@@ -145,14 +149,49 @@ class FilamentAdministrationTest extends TestCase
 
         Livewire::test(ListUsers::class)
             ->call('loadTable')
+            ->assertSee('administrator-credential', false)
+            ->assertSeeText('Ver administrador')
+            ->assertSeeText('Editar')
+            ->assertSee(UserResource::getUrl('view', ['record' => $administrator]), false)
             ->assertCanSeeTableRecords([$admin, $administrator])
             ->assertCanNotSeeTableRecords([$employee]);
+
+        $this->get(UserResource::getUrl('view', ['record' => $employee]))
+            ->assertNotFound();
 
         Livewire::test(ListEmployees::class)
             ->call('loadTable')
             ->assertCanSeeTableRecords([$employee])
             ->assertCanNotSeeTableRecords([$admin, $administrator])
-            ->assertSeeText('Empresa del empleado');
+            ->assertDontSeeText('Empresa del empleado');
+    }
+
+    public function test_super_admin_can_view_an_administrator_and_reach_its_edit_form(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $superAdmin = User::factory()->create();
+        $superAdmin->assignRole('super_admin');
+        $administrator = User::factory()->create([
+            'first_names' => 'Administradora',
+            'paternal_surname' => 'Principal',
+            'username' => 'adminpru',
+        ]);
+        $role = Role::query()->where('name', 'catalog_manager')->firstOrFail();
+        $administrator->assignRole($role);
+
+        $this->actingAs($superAdmin);
+        Filament::setCurrentPanel('administracion');
+
+        $this->get(UserResource::getUrl('view', ['record' => $administrator]))
+            ->assertOk()
+            ->assertSeeText('Datos de la cuenta')
+            ->assertSeeText('Roles y acceso')
+            ->assertSeeText($administrator->email)
+            ->assertSeeText($role->display_name);
+
+        Livewire::test(ViewUser::class, ['record' => $administrator->getKey()])
+            ->assertActionExists('edit')
+            ->assertSeeText('Editar administrador');
     }
 
     public function test_old_company_membership_route_is_not_registered(): void

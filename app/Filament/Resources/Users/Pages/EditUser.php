@@ -13,6 +13,11 @@ class EditUser extends EditRecord
 
     protected AdminNotificationService $adminNotifications;
 
+    public function getTitle(): string
+    {
+        return 'Editar administrador';
+    }
+
     /**
      * @var list<int>
      */

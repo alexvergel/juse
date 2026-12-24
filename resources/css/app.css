@@ -4,6 +4,8 @@
 @import './junova-welcome.css';
 @import './inventory-ui.css';
 @import './avatar-personalization.css';
+@import './profile-pass.css';
+@import './profile.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 

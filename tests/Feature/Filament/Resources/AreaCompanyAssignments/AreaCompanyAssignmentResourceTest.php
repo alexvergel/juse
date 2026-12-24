@@ -77,6 +77,29 @@ class AreaCompanyAssignmentResourceTest extends TestCase
         $this->assertDatabaseCount('notifications', 2);
     }
 
+    public function test_super_admin_can_apply_company_assignments_and_notify_administrators(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $company = Company::query()->create(['legal_name' => 'Empresa agregada']);
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(AssignAreaCompanies::class)
+            ->set('areaId', (string) $area->getKey())
+            ->set('selectedCompanyIds', [(string) $company->getKey()])
+            ->call('applyChanges')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('area_company', [
+            'area_id' => $area->getKey(),
+            'company_id' => $company->getKey(),
+        ]);
+        $this->assertDatabaseCount('notifications', 1);
+    }
+
     public function test_users_without_area_management_permission_cannot_open_assignments(): void
     {
         $this->seed(AccessControlSeeder::class);

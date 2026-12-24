@@ -75,12 +75,12 @@ class AdminPanelProvider extends PanelProvider
                 'profile' => fn (Action $action): Action => $action
                     ->label('Mi perfil')
                     ->url(fn (): string => route('profile.show')),
-                Action::make('workspaces')
-                    ->label('Cambiar de espacio')
-                    ->icon(Heroicon::OutlinedSquares2x2)
-                    ->url(fn (): string => route('home')),
                 'logout' => fn (Action $action): Action => $action->label('Cerrar sesión'),
             ])
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_PROFILE_AFTER,
+                fn (): View => view('filament.components.user-menu-theme'),
+            )
             ->renderHook(
                 PanelsRenderHook::HEAD_START,
                 fn (): View => view('components.favicon-links'),
@@ -92,14 +92,6 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
                 fn (): View => view('filament.auth.registration-link'),
-            )
-            ->renderHook(
-                PanelsRenderHook::HEAD_START,
-                fn (): View => view('filament.components.topbar-bootstrap'),
-            )
-            ->renderHook(
-                PanelsRenderHook::TOPBAR_LOGO_AFTER,
-                fn (): View => view('filament.components.topbar-location'),
             )
             ->renderHook(
                 PanelsRenderHook::TOPBAR_END,

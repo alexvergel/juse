@@ -1,0 +1,86 @@
+.junova-profile-account {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.junova-pass {
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--junova-line);
+    border-radius: 1rem;
+    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--orbit-cyan) 11%, var(--junova-surface)), var(--junova-surface) 78%);
+}
+
+.junova-pass__stage {
+    position: relative;
+    height: clamp(25rem, 36vw, 32rem);
+    overflow: hidden;
+}
+
+.junova-pass__stage > [data-front],
+.junova-pass__stage > [data-back] {
+    position: absolute;
+    left: 50%;
+    top: 22%;
+    height: 66%;
+    max-width: 72%;
+    object-fit: contain;
+    transform: translateX(-50%);
+    border-radius: 7%;
+    box-shadow: 0 12px 22px -8px #07132155;
+}
+
+.junova-pass:not(.is-live) .junova-pass__stage::before {
+    content: '';
+    position: absolute;
+    left: 47%;
+    width: 6%;
+    height: 23%;
+    background: #132943;
+    border-inline: 2px solid #22c8e5;
+}
+
+.junova-pass.is-live [data-front],
+.junova-pass.is-live [data-back],
+.junova-pass:not(.is-live) .junova-pass__hint { display: none; }
+
+.junova-pass .lanyard-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.junova-pass figcaption, .junova-pass button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    font-size: .8125rem;
+}
+
+.junova-pass figcaption {
+    padding: 0 .75rem .75rem;
+    color: var(--junova-muted);
+}
+
+.junova-pass button {
+    padding: .625rem .75rem;
+    border-radius: .625rem;
+    color: var(--junova-ink);
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid var(--junova-line);
+    background: var(--junova-surface);
+}
+
+.junova-pass button:hover { border-color: var(--orbit-cyan); }
+.junova-pass button svg { width: 1rem; height: 1rem; }
+
+@media (max-width: 680px) {
+    .junova-profile-account { display: contents; }
+    .junova-pass { order: -1; }
+    .junova-pass__stage { height: 23rem; }
+}
