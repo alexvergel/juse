@@ -15,7 +15,7 @@
         ? (\App\Models\MasterProduct::RUBROS[$product->rubro] ?? $product->rubro)
         : 'Sin registrar';
     $priceLabel = is_numeric($product->price_pen)
-        ? 'S/ '.$formatAmount($product->price_pen)
+        ? 'S/ '.\App\Support\Pen::format($product->price_pen)
         : 'Sin registrar';
     $imageUrl = filled($product->image_path)
         ? \Illuminate\Support\Facades\Storage::disk('public')->url($product->image_path)

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Quotations;
 
+use App\Models\CompanyProduct;
 use App\Models\Quotation;
 use App\Models\User;
 use App\Models\Valuation;
@@ -22,6 +23,7 @@ class CreateQuotation
         Gate::forUser($user)->authorize('create', [Quotation::class, $valuation->company]);
 
         $validated = Validator::make($data, [
+            'issued_at' => ['sometimes', 'required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'quotation_number' => [
                 'required',
                 'string',
@@ -60,6 +62,12 @@ class CreateQuotation
                 ]);
             }
 
+            if ($previous === null && $valuation->quotations()->exists()) {
+                throw ValidationException::withMessages([
+                    'valuation' => 'Esta valorización ya tiene una cotización registrada. Crea una nueva versión desde su detalle.',
+                ]);
+            }
+
             $company = $valuation->company;
             $deliveryAddress = filled($validated['delivery_address'] ?? null)
                 ? trim($validated['delivery_address'])
@@ -79,7 +87,14 @@ class CreateQuotation
                 }
             }
 
+            // Serializar el reinicio del bloqueo con las valorizaciones de los mismos productos.
+            CompanyProduct::query()->whereIn('id', $valuation->items->pluck('company_product_id'))
+                ->orderBy('id')->lockForUpdate()->get(['id']);
+
             $issued = now();
+            if (isset($validated['issued_at'])) {
+                $issued->setDateFrom($validated['issued_at']);
+            }
             $quotation = Quotation::query()->create([
                 'series_id' => $previous ? ($previous->series_id ?? $previous->id) : null,
                 'version' => ($previous?->version ?? 0) + 1,

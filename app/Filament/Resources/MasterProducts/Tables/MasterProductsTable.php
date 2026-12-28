@@ -109,7 +109,7 @@ class MasterProductsTable
                             ->extraAttributes(['class' => 'master-product-card__metric']),
                         TextColumn::make('price_pen')
                             ->label('Precio (PEN)')
-                            ->numeric(decimalPlaces: 2)
+                            ->numeric(decimalPlaces: 2, decimalSeparator: '.', thousandsSeparator: ',')
                             ->prefix('S/ ')
                             ->placeholder('Sin precio')
                             ->sortable()

@@ -3,8 +3,10 @@
     $values = $getLivewire()->data;
     $area = \App\Models\Area::with('companies')->find($values['area_id'] ?? null);
     $groups = ['companies'=>'Empresas','company_catalog'=>'Productos por empresa','catalog'=>'Catálogo','clients'=>'Clientes','valuations'=>'Valorizaciones',
-        ...\App\Models\WorkspaceRecord::MARKETING, ...\App\Models\WorkspaceRecord::SYSTEMS];
-    $permissions = \Spatie\Permission\Models\Permission::where('guard_name','web')->get()->groupBy(fn ($p) => explode('.', $p->name)[0]);
+        'marketing'=>'Marketing', ...\App\Models\WorkspaceRecord::MARKETING, ...\App\Models\WorkspaceRecord::SYSTEMS];
+    $permissions = \Spatie\Permission\Models\Permission::where('guard_name','web')
+        ->where('name', '!=', 'valuations.unlock')
+        ->get()->groupBy(fn ($p) => explode('.', $p->name)[0]);
 @endphp
 <x-dynamic-component :component="$getFieldWrapperView()" :field="$field">
     <div class="ja-box ja-matrix" x-data="{ term: '' }">

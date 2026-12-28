@@ -63,7 +63,9 @@ class PageHeaderMetadata
     private static function resolveSubheading(string $pageClass, ?string $resourceClass): ?string
     {
         return match ($pageClass) {
-            \App\Filament\Marketing\Pages\MarketingDashboard::class => 'Organiza campañas, revisa oportunidades y programa el próximo contacto.',
+            \App\Filament\Marketing\Pages\MarketingDashboard::class => 'Resumen de enlaces de diseño, formatos y recursos de empresas y clientes.',
+            \App\Filament\Marketing\Pages\MarketingCompaniesPage::class => 'Gestiona y abre directamente los enlaces de diseño, formatos y recursos de cada empresa.',
+            \App\Filament\Marketing\Pages\MarketingClientsPage::class => 'Gestiona y abre directamente los enlaces de diseño, formatos y recursos de cada cliente.',
             \App\Filament\Sistemas\Pages\SystemsDashboard::class => 'Atiende incidencias y controla los equipos y servicios de cada empresa.',
             AdministrationDashboard::class => 'Resumen del sistema: indicadores actuales de JUNOVA.',
             Dashboard::class => 'Consulta la actividad reciente y accede a clientes, productos y cotizaciones de tus empresas.',

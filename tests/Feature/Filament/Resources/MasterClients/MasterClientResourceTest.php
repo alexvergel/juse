@@ -37,7 +37,7 @@ class MasterClientResourceTest extends TestCase
 
         Livewire::test(CreateMasterClient::class)
             ->assertFormFieldDoesNotExist('dni')
-            ->assertFormFieldExists('logo_path')
+            ->assertFormFieldDoesNotExist('logo_path')
             ->assertFormFieldDoesNotExist('email_password')
             ->assertDontSee('Regresar')
             ->fillForm([
@@ -131,35 +131,6 @@ class MasterClientResourceTest extends TestCase
             CompanyResource::getUrl('index'),
             ResourceNavigation::getPreviousPageUrl(CompanyResource::getUrl('index')),
         );
-    }
-
-    public function test_super_admin_can_upload_a_client_logo(): void
-    {
-        Storage::fake('public');
-        $this->seed(AccessControlSeeder::class);
-        $admin = User::factory()->create();
-        $admin->assignRole('super_admin');
-        $this->actingAs($admin);
-        Filament::setCurrentPanel('administracion');
-
-        Livewire::test(CreateMasterClient::class)
-            ->fillForm([
-                'legal_name' => 'Cliente con logotipo',
-                'logo_path' => UploadedFile::fake()->image('logo.png', 120, 120),
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $client = MasterClient::query()
-            ->where('legal_name', 'CLIENTE CON LOGOTIPO')
-            ->firstOrFail();
-        $logoPath = $client->getAttribute('logo_path');
-
-        $this->assertIsString($logoPath);
-        $this->assertStringStartsWith('client-logos/', $logoPath);
-        $this->assertSame('webp', pathinfo($logoPath, PATHINFO_EXTENSION));
-        $this->assertSame('logo.webp', basename($logoPath));
-        Storage::disk('public')->assertExists($logoPath);
     }
 
     public function test_master_client_table_does_not_show_the_client_dni_column(): void

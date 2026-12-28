@@ -83,7 +83,7 @@ class FilamentPanelAccessTest extends TestCase
         $this->get('/admin')->assertNotFound();
     }
 
-    public function test_super_admin_can_open_marketing_and_systems_with_the_shared_navigation(): void
+    public function test_super_admin_can_open_marketing_with_the_shared_navigation(): void
     {
         $this->seed(AccessControlSeeder::class);
         $admin = User::factory()->create();
@@ -91,23 +91,33 @@ class FilamentPanelAccessTest extends TestCase
 
         $this->actingAs($admin)
             ->get('/marketing')
+            ->assertRedirect(route('filament.marketing.pages.marketing-dashboard'));
+
+        $this->get(route('filament.marketing.pages.marketing-dashboard'))
             ->assertOk()
             ->assertSeeText('Marketing')
             ->assertSeeText('JUNOVA · Marketing')
             ->assertSeeText('Volver a JUNOVA')
             ->assertSeeText('Cerrar sesión')
             ->assertSee('data-theme-toggle', false)
-            ->assertSee('cz-topbar-controls', false)
+            ->assertDontSee('cz-topbar-controls', false)
             ->assertDontSeeText('Nueva valorización');
+    }
 
-        $this->get('/sistemas')
+    public function test_super_admin_can_open_systems_with_the_shared_navigation(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+
+        $this->actingAs($admin)->get('/sistemas')
             ->assertOk()
             ->assertSeeText('Sistemas')
             ->assertSeeText('JUNOVA · Sistemas')
             ->assertSeeText('Volver a JUNOVA')
             ->assertSeeText('Cerrar sesión')
             ->assertSee('data-theme-toggle', false)
-            ->assertSee('cz-topbar-controls', false)
+            ->assertDontSee('cz-topbar-controls', false)
             ->assertDontSeeText('Nueva valorización');
     }
 
@@ -124,6 +134,9 @@ class FilamentPanelAccessTest extends TestCase
 
         $this->actingAs($user)
             ->get('/marketing')
+            ->assertRedirect(route('filament.marketing.pages.marketing-dashboard'));
+
+        $this->get(route('filament.marketing.pages.marketing-dashboard'))
             ->assertOk();
 
         $this->get('/sistemas')

@@ -54,7 +54,9 @@ class FilamentAdministrationTest extends TestCase
             ->assertSeeText('Paneles disponibles')
             ->assertSeeText('Permisos')
             ->assertSeeText('Ver empresas')
-            ->assertSeeText('Desbloquear productos');
+            ->assertSeeText('Crear valorizaciones')
+            ->assertSee('desbloquear productos con un motivo registrado')
+            ->assertDontSeeText('Desbloquear productos');
         $this->get('/administracion/administradores/crear')
             ->assertOk()
             ->assertSeeText('Nombres completos');

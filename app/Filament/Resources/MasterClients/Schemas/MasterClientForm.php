@@ -96,11 +96,6 @@ class MasterClientForm
                                             ->extraInputAttributes(self::uppercaseInputAttributes())
                                             ->dehydrateStateUsing(fn (?string $state): ?string => self::uppercaseState($state)),
                                     ]),
-                                Section::make('Logotipo del cliente')
-                                    ->icon(Heroicon::OutlinedPhoto)
-                                    ->schema([
-                                        self::logoPathField(),
-                                    ]),
                             ]),
                     ]),
                 Section::make('Direcciones y operación')
@@ -529,7 +524,7 @@ class MasterClientForm
         ];
     }
 
-    private static function logoPathField(): FileUpload
+    public static function logoPathField(): FileUpload
     {
         return FileUpload::make('logo_path')
             ->label('Logotipo del cliente')

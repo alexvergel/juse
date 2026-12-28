@@ -418,6 +418,169 @@
     font-size: 0.9375rem;
 }
 
+.cz-totals__alert {
+    margin: 0 0 0.75rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid color-mix(in srgb, #d97706 40%, var(--cz-line));
+    border-radius: var(--cz-radius-sm);
+    background: color-mix(in srgb, #f59e0b 10%, var(--panel-surface));
+    color: var(--panel-heading);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+}
+
+.cz-line-preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--cz-line);
+    border-radius: 0.5rem;
+    background: var(--panel-surface);
+    font-size: 0.8125rem;
+}
+
+.cz-line-preview__prices {
+    color: var(--cz-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.cz-line-preview__prices strong {
+    color: var(--panel-heading);
+    font-weight: 600;
+}
+
+.cz-line-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.cz-line-badge--ok {
+    background: color-mix(in srgb, #10b981 14%, transparent);
+    color: #047857;
+}
+
+.dark .cz-line-badge--ok {
+    color: #6ee7b7;
+}
+
+.cz-line-badge--warn {
+    background: color-mix(in srgb, #f59e0b 16%, transparent);
+    color: #b45309;
+}
+
+.dark .cz-line-badge--warn {
+    color: #fcd34d;
+}
+
+.cz-line-badge--locked {
+    background: color-mix(in srgb, #ef4444 14%, transparent);
+    color: #b91c1c;
+}
+
+.dark .cz-line-badge--locked {
+    color: #fca5a5;
+}
+
+.cz-resumen-head {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.125rem 1.25rem;
+}
+
+@media (min-width: 48rem) {
+    .cz-resumen-head {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+}
+
+.cz-resumen-company {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    max-width: 28rem;
+}
+
+.cz-resumen-company .cz-input {
+    flex: 1 1 14rem;
+    min-width: 0;
+}
+
+.cz-input {
+    display: block;
+    width: 100%;
+    min-height: 2.375rem;
+    border: 1px solid var(--panel-surface-border);
+    border-radius: 0.625rem;
+    background: var(--panel-surface);
+    padding: 0.45rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--cz-text);
+}
+
+.cz-input:focus {
+    outline: none;
+    border-color: var(--cz-accent);
+    box-shadow: 0 0 0 3px rgb(25 197 232 / 14%);
+}
+
+.cz-btn {
+    display: inline-flex;
+    min-height: 2.375rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    border-radius: 0.625rem;
+    padding: 0.45rem 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.cz-btn--primary {
+    background: var(--orbit-cyan, #19c5e8);
+    color: #041522;
+}
+
+.cz-btn--primary:hover {
+    background: #3fd3f0;
+}
+
+.cz-btn--ghost {
+    border: 1px solid var(--panel-surface-border);
+    background: var(--panel-surface);
+    color: var(--cz-text);
+}
+
+.cz-empty-panel {
+    padding: 2rem 1.5rem;
+    text-align: center;
+}
+
+/* Mantener los ítems de valoración compactos y bien alineados */
+.fi-body.fi-panel-cotizacion .cz-items > .fi-fo-repeater-items > .fi-fo-repeater-item > .fi-fo-repeater-item-content {
+    padding: 0.875rem 1rem 0.875rem 2.75rem;
+}
+
+.fi-body.fi-panel-cotizacion .cz-items > .fi-fo-repeater-items > .fi-fo-repeater-item > .fi-fo-repeater-item-content::before {
+    top: 0.875rem;
+    inset-inline-start: 0.625rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    font-size: 0.75rem;
+}
+
 .cz-totals__lines dt {
     color: var(--cz-muted);
 }

@@ -71,7 +71,7 @@ class CreateValuation extends CreateRecord
             $this->draftId = $draft->id;
             $this->revision = $draft->revision;
             $this->savedAt = $draft->updated_at->format('H:i:s');
-            $this->form->fill([...$draft->payload, 'exchange_rate' => QuotationSetting::current()->exchange_rate]);
+            $this->form->fill(['valued_at' => today()->toDateString(), ...$draft->payload, 'exchange_rate' => QuotationSetting::current()->exchange_rate]);
         } elseif ($source = request()->integer('duplicar')) {
             $valuation = Valuation::query()->visibleTo($user)->findOrFail($source);
             abort_unless($user->hasCompanyPermission($valuation->company, 'valuations.create'), 403);
@@ -88,6 +88,7 @@ class CreateValuation extends CreateRecord
             }
 
             $this->form->fill([
+                'valued_at' => today()->toDateString(),
                 'company_id' => $valuation->company_id,
                 'company_client_id' => $valuation->company_client_id,
                 'exchange_rate' => QuotationSetting::current()->exchange_rate,
@@ -120,7 +121,7 @@ class CreateValuation extends CreateRecord
         $user = auth()->user();
         $id = (int) $this->data['company_id'];
         abort_unless($user->accessibleCompanies(['valuations.create'])->whereKey($id)->exists(), 403);
-        $fields = ['company_id' => $id, 'payload' => Arr::only($this->data, ['company_id', 'company_client_id', 'items'])];
+        $fields = ['company_id' => $id, 'payload' => Arr::only($this->data, ['company_id', 'company_client_id', 'valued_at', 'items'])];
         if ($this->draftId && (int) ($this->original['company_id'] ?? $id) !== $id) {
             $this->draftId = null;
             $this->revision = 0;
@@ -180,7 +181,25 @@ class CreateValuation extends CreateRecord
                 throw ValidationException::withMessages(['data.company_id' => 'Este borrador cambió o ya se guardó. Vuelve a abrirlo.']);
             }
 
-            return app(SaveValuationAction::class)->handle($user, $data);
+            try {
+                return app(SaveValuationAction::class)->handle($user, $data);
+            } catch (ValidationException $exception) {
+                // Filament conserva claves de fila en el formulario y entrega listas al guardar.
+                $errors = [];
+                foreach ($exception->errors() as $path => $messages) {
+                    $keys = explode('.', $path);
+                    $state = $this->data;
+                    foreach ($keys as $index => $key) {
+                        if (ctype_digit($key) && is_array($state)) {
+                            $keys[$index] = array_keys($state)[(int) $key] ?? $key;
+                        }
+                        $state = $state[$keys[$index]] ?? null;
+                    }
+                    $errors['data.'.implode('.', $keys)] = $messages;
+                }
+
+                throw ValidationException::withMessages($errors);
+            }
         });
     }
 

@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Quotations\Schemas;
 
 use App\Filament\Resources\Quotations\QuotationResource;
+use App\Filament\Resources\Valuations\ValuationResource;
 use App\Models\Quotation;
+use App\Support\Pen;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
@@ -50,9 +52,25 @@ class QuotationInfolist
                                 ->weight(FontWeight::SemiBold),
                             TextEntry::make('issued_at')
                                 ->label('Fecha de emisión')
+                                ->date('d/m/Y'),
+                            TextEntry::make('created_at')
+                                ->label('Registro en el sistema')
                                 ->dateTime('d/m/Y H:i'),
                             TextEntry::make('status')->label('Estado')->badge()
-                                ->state(fn (Quotation $record) => Quotation::STATES[$record->commercialStatus()]),
+                                ->state(fn (Quotation $record) => $record->commercialStatus())
+                                ->formatStateUsing(fn (string $state) => Quotation::STATES[$state] ?? $state)
+                                ->color(fn (string $state): string => match ($state) {
+                                    'approved' => 'success',
+                                    'expired', 'rejected' => 'danger',
+                                    'negotiating' => 'warning',
+                                    'issued' => 'info',
+                                    'sent' => 'primary',
+                                    default => 'gray',
+                                }),
+                            TextEntry::make('valuation_id')
+                                ->label('Valorización')
+                                ->formatStateUsing(fn (int|string $state): string => 'V-'.str_pad((string) $state, 4, '0', STR_PAD_LEFT))
+                                ->url(fn (Quotation $record): string => ValuationResource::getUrl('view', ['record' => $record->valuation_id])),
                             TextEntry::make('version')->label('Versión'),
                             TextEntry::make('expires_on')->label('Vencimiento')->date('d/m/Y')->placeholder('—'),
                             TextEntry::make('currency')
@@ -85,9 +103,11 @@ class QuotationInfolist
                                         ->schema([
                                             TextEntry::make('product_code')->label('Código'),
                                             TextEntry::make('product_description')->label('Producto'),
-                                            TextEntry::make('quantity')->label('Cantidad'),
-                                            TextEntry::make('unit_price_pen')->label('Unitario PEN'),
-                                            TextEntry::make('line_total_pen')->label('Total PEN'),
+                                            TextEntry::make('quantity')
+                                                ->formatStateUsing(fn ($state): string => rtrim(rtrim(number_format((float) $state, 4, '.', ''), '0'), '.') ?: '0')
+                                                ->label('Cantidad'),
+                                            TextEntry::make('unit_price_pen')->formatStateUsing(Pen::format(...))->label('Unitario PEN'),
+                                            TextEntry::make('line_total_pen')->formatStateUsing(Pen::format(...))->label('Total PEN'),
                                             TextEntry::make('unit_price_usd')->label('Unitario USD'),
                                             TextEntry::make('line_total_usd')->label('Total USD'),
                                         ]),
@@ -126,17 +146,17 @@ class QuotationInfolist
                                 ->icon('heroicon-o-calculator')
                                 ->extraAttributes(['class' => 'cz-doc-totals'])
                                 ->schema([
-                                    TextEntry::make('valuation.total_pen')
+                                    TextEntry::make('valuation.total_pen')->formatStateUsing(Pen::format(...))
                                         ->label('Total PEN')
                                         ->prefix('S/ ')
                                         ->size(TextSize::Large)
                                         ->weight(FontWeight::SemiBold)
                                         ->extraEntryWrapperAttributes(['class' => 'cz-total-main']),
-                                    TextEntry::make('valuation.subtotal_pen')
+                                    TextEntry::make('valuation.subtotal_pen')->formatStateUsing(Pen::format(...))
                                         ->label('Subtotal PEN')
                                         ->prefix('S/ ')
                                         ->inlineLabel(),
-                                    TextEntry::make('valuation.tax_pen')
+                                    TextEntry::make('valuation.tax_pen')->formatStateUsing(Pen::format(...))
                                         ->label('IGV PEN')
                                         ->prefix('S/ ')
                                         ->inlineLabel(),

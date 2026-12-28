@@ -73,15 +73,13 @@ class Valuation extends Model
         return $this->hasMany(ProductUnlock::class);
     }
 
+    public function quotations(): HasMany
+    {
+        return $this->hasMany(Quotation::class)->latest('id');
+    }
+
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->hasRole('super_admin')) {
-            return $query;
-        }
-
-        return $query->whereIn(
-            'valuations.company_id',
-            $user->accessibleCompanies(['valuations.view'])->select('companies.id'),
-        );
+        return $user->applyCommercialVisibility($query, 'valuations.company_id', 'valuations.created_by');
     }
 }

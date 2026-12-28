@@ -3,6 +3,8 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Auth\Login;
+use App\Filament\Marketing\Pages\MarketingClientsPage;
+use App\Filament\Marketing\Pages\MarketingCompaniesPage;
 use App\Filament\Marketing\Pages\MarketingDashboard;
 use App\Http\Middleware\RememberWorkspace;
 use Filament\Actions\Action;
@@ -12,6 +14,8 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationBuilder;
+use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -51,16 +55,40 @@ class MarketingPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Violet,
             ])
+            ->navigation(fn (NavigationBuilder $navigation): NavigationBuilder => $navigation->groups([
+                NavigationGroup::make()->items([
+                    NavigationItem::make('Resumen')
+                        ->key(MarketingDashboard::class)
+                        ->icon(Heroicon::OutlinedHomeModern)
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.marketing.pages.marketing-dashboard'))
+                        ->url(fn (): string => MarketingDashboard::getUrl())
+                        ->sort(1),
+                    NavigationItem::make('Empresas')
+                        ->key(MarketingCompaniesPage::class)
+                        ->icon(Heroicon::OutlinedBuildingOffice2)
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.marketing.pages.empresas'))
+                        ->url(fn (): string => MarketingCompaniesPage::getUrl())
+                        ->sort(2),
+                    NavigationItem::make('Clientes')
+                        ->key(MarketingClientsPage::class)
+                        ->icon(Heroicon::OutlinedUserGroup)
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.marketing.pages.clientes'))
+                        ->url(fn (): string => MarketingClientsPage::getUrl())
+                        ->sort(3),
+                ]),
+                NavigationGroup::make()->items([
+                    NavigationItem::make('Volver a JUNOVA')
+                        ->label('Volver a JUNOVA')
+                        ->icon(Heroicon::OutlinedHome)
+                        ->extraAttributes(['class' => 'cz-nav-back'])
+                        ->url(fn (): string => route('home'))
+                        ->sort(1),
+                ]),
+            ]))
             ->pages([
                 MarketingDashboard::class,
-            ])
-            ->navigationItems([
-                NavigationItem::make('Volver a JUNOVA')
-                    ->label('Volver a JUNOVA')
-                    ->icon(Heroicon::OutlinedHome)
-                    ->extraAttributes(['class' => 'cz-nav-back'])
-                    ->url(fn (): string => route('home'))
-                    ->sort(1),
+                MarketingCompaniesPage::class,
+                MarketingClientsPage::class,
             ])
             ->userMenu(position: UserMenuPosition::Topbar)
             ->userMenuItems([

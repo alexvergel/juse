@@ -30,18 +30,10 @@ class ListValuations extends ListRecords
     {
         return [
             'todas' => Tab::make('Todas'),
-            'hoy' => Tab::make('Hoy')
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereDate('valuations.valued_at', today())),
-            'semana' => Tab::make('Esta semana')
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereBetween('valuations.valued_at', [
-                    now()->startOfWeek(),
-                    now()->endOfWeek(),
-                ])),
-            'mes' => Tab::make('Este mes')
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereBetween('valuations.valued_at', [
-                    now()->startOfMonth(),
-                    now()->endOfMonth(),
-                ])),
+            'sin_cotizar' => Tab::make('Sin cotizar')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereDoesntHave('quotations')),
+            'cotizadas' => Tab::make('Cotizadas')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereHas('quotations')),
         ];
     }
 }

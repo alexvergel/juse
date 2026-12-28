@@ -10,6 +10,7 @@ use App\Models\MasterClient;
 use App\Models\MasterProduct;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\Pen;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -20,6 +21,7 @@ use Maatwebsite\Excel\Concerns\WithDrawings;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
+use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Events\BeforeSheet;
@@ -29,7 +31,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Drawing;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use UnexpectedValueException;
 
-class SystemReportExport implements FromCollection, ShouldAutoSize, WithCustomStartCell, WithDrawings, WithEvents, WithHeadings, WithMapping, WithStyles, WithTitle
+class SystemReportExport implements FromCollection, ShouldAutoSize, WithCustomStartCell, WithDrawings, WithEvents, WithHeadings, WithMapping, WithStrictNullComparison, WithStyles, WithTitle
 {
     /**
      * @param  list<array{label: string, value: string}>  $filterSummary
@@ -328,7 +330,7 @@ class SystemReportExport implements FromCollection, ShouldAutoSize, WithCustomSt
     {
         return array_map(
             fn (mixed $value): string|float => $this->spreadsheetValue($value),
-            $this->displayValues($row),
+            $this->rawValues($row),
         );
     }
 
@@ -336,6 +338,28 @@ class SystemReportExport implements FromCollection, ShouldAutoSize, WithCustomSt
      * @return array<int, float|string>
      */
     public function displayValues(mixed $row): array
+    {
+        $values = $this->rawValues($row);
+        foreach ($this->priceColumns() as $index => $companyPrice) {
+            if (is_numeric($values[$index]) && (! $companyPrice || $row->currency === 'PEN')) {
+                $values[$index] = Pen::format($values[$index]);
+            }
+        }
+
+        return $values;
+    }
+
+    /** @return array<int, bool> Zero-based price columns, true when followed by a currency column. */
+    private function priceColumns(): array
+    {
+        return match ($this->reportType) {
+            'products' => $this->completeData ? [7 => false] : [],
+            'company_products' => $this->completeData ? [3 => true, 14 => false] : [4 => true],
+            default => [],
+        };
+    }
+
+    private function rawValues(mixed $row): array
     {
         if ($this->completeData) {
             return match ($this->reportType) {
@@ -501,7 +525,7 @@ class SystemReportExport implements FromCollection, ShouldAutoSize, WithCustomSt
             $this->completeValue($row->family),
             $this->completeValue($row->subfamily),
             $this->completeValue($row->product_category),
-            $this->completeValue($row->price_pen),
+            $row->price_pen === null ? '—' : (float) $row->price_pen,
             $this->completeValue($row->unit_of_measure),
             $this->completeValue($row->description),
             $this->completeValue($row->image_path),
@@ -527,7 +551,7 @@ class SystemReportExport implements FromCollection, ShouldAutoSize, WithCustomSt
             $this->completeValue($row->getKey()),
             $this->completeValue($row->company?->legal_name),
             $this->completeValue($row->company_code),
-            $this->completeValue($row->price),
+            $row->currency === 'PEN' && $row->price !== null ? (float) $row->price : $this->completeValue($row->price),
             $this->completeValue($row->currency),
             $row->is_active ? 'Activo' : 'Inactivo',
             $this->completeValue($row->created_at),
@@ -538,7 +562,7 @@ class SystemReportExport implements FromCollection, ShouldAutoSize, WithCustomSt
             $this->completeValue($product?->family),
             $this->completeValue($product?->subfamily),
             $this->completeValue($product?->product_category),
-            $this->completeValue($product?->price_pen),
+            $product?->price_pen === null ? '—' : (float) $product?->price_pen,
             $this->completeValue($product?->unit_of_measure),
             $this->completeValue($product?->description),
             $this->completeValue($product?->image_path),
@@ -660,6 +684,22 @@ class SystemReportExport implements FromCollection, ShouldAutoSize, WithCustomSt
         $lastColumn = Coordinate::stringFromColumnIndex(count(
             self::columnHeadings($this->reportType, $this->completeData),
         ));
+
+        foreach ($this->priceColumns() as $index => $companyPrice) {
+            $column = Coordinate::stringFromColumnIndex($index + 1);
+            $lastRow = $sheet->getHighestDataRow();
+            if (! $companyPrice && $lastRow >= 8) {
+                $sheet->getStyle("{$column}8:{$column}{$lastRow}")->getNumberFormat()->setFormatCode(Pen::EXCEL_FORMAT);
+
+                continue;
+            }
+
+            for ($row = 8; $row <= $lastRow; $row++) {
+                if ($sheet->getCell([$index + 2, $row])->getValue() === 'PEN') {
+                    $sheet->getStyle($column.$row)->getNumberFormat()->setFormatCode(Pen::EXCEL_FORMAT);
+                }
+            }
+        }
 
         $sheet->mergeCells("C1:{$lastColumn}1");
         $sheet->mergeCells("A2:{$lastColumn}2");

@@ -147,8 +147,8 @@ class CompanyResourceTest extends TestCase
             $createResponse->assertSeeText($sectionTitle);
         }
 
-        $editResponse->assertSeeText('Editar identidad visual');
-        $createResponse->assertSeeText('Registrar identidad visual');
+        $editResponse->assertDontSeeText('Editar identidad visual');
+        $createResponse->assertDontSeeText('Registrar identidad visual');
     }
 
     public function test_super_admin_can_open_company_registration_and_edit_existing_company(): void
@@ -167,18 +167,7 @@ class CompanyResourceTest extends TestCase
         Livewire::test(EditCompany::class, ['record' => $company->getKey()])
             ->assertActionExists('save')
             ->assertActionExists('cancel')
-            ->assertActionExists(
-                'visualIdentity',
-                fn (Action $action): bool => ! $action->isModalAutofocused()
-                    && $action->getModalIcon() === Heroicon::OutlinedSwatch,
-            )
-            ->assertFormFieldExists('logo_path')
-            ->callAction('visualIdentity', [
-                'primary_color' => '#abc123',
-                'secondary_color' => '#123abc',
-            ])
-            ->assertSet('data.primary_color', '#ABC123')
-            ->assertSet('data.secondary_color', '#123ABC')
+            ->assertActionDoesNotExist('visualIdentity')
             ->assertOk()
             ->fillForm([
                 'legal_name' => 'Empresa actualizada',
@@ -198,84 +187,18 @@ class CompanyResourceTest extends TestCase
             'fiscal_address' => 'AVENIDA CENTRAL',
             'email' => 'Contacto@empresa.test',
             'sales_contact' => 'PERSONA DE CONTACTO',
-            'primary_color' => '#ABC123',
-            'secondary_color' => '#123ABC',
         ]);
 
         Livewire::test(CreateCompany::class)
             ->assertActionExists('create')
             ->assertActionExists('cancel')
-            ->assertActionExists('visualIdentity')
-            ->callAction('visualIdentity', [
-                'primary_color' => '#a1b2c3',
-                'secondary_color' => '#c3b2a1',
-            ])
-            ->fillForm(['legal_name' => 'Empresa con identidad visual'])
+            ->assertActionDoesNotExist('visualIdentity')
+            ->fillForm(['legal_name' => 'Empresa sin identidad visual'])
             ->call('create')
             ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('companies', [
-            'legal_name' => 'EMPRESA CON IDENTIDAD VISUAL',
-            'primary_color' => '#A1B2C3',
-            'secondary_color' => '#C3B2A1',
-        ]);
-    }
-
-    public function test_super_admin_can_swap_visual_identity_colors_when_editing_and_registering_companies(): void
-    {
-        $this->seed(AccessControlSeeder::class);
-        $admin = User::factory()->create();
-        $admin->assignRole('super_admin');
-        $company = Company::query()->create([
-            'legal_name' => 'Empresa para intercambiar colores',
-            'primary_color' => '#112233',
-            'secondary_color' => '#AABBCC',
-        ]);
-        $this->actingAs($admin);
-        Filament::setCurrentPanel('administracion');
-
-        Livewire::test(EditCompany::class, ['record' => $company->getKey()])
-            ->mountAction('visualIdentity')
-            ->fillForm([
-                'primary_color' => '#112233',
-                'secondary_color' => '#AABBCC',
-            ])
-            ->assertActionExists(TestAction::make('swapColors')->schemaComponent('secondary_color'))
-            ->callAction(TestAction::make('swapColors')->schemaComponent('secondary_color'))
-            ->assertSchemaStateSet([
-                'primary_color' => '#AABBCC',
-                'secondary_color' => '#112233',
-            ])
-            ->callMountedAction()
-            ->assertSet('data.primary_color', '#AABBCC')
-            ->assertSet('data.secondary_color', '#112233')
-            ->call('save')
-            ->assertHasNoFormErrors();
-
-        $this->assertDatabaseHas('companies', [
-            'id' => $company->getKey(),
-            'primary_color' => '#AABBCC',
-            'secondary_color' => '#112233',
-        ]);
-
-        Livewire::test(CreateCompany::class)
-            ->fillForm(['legal_name' => 'Empresa registrada con colores intercambiados'])
-            ->mountAction('visualIdentity')
-            ->fillForm([
-                'primary_color' => '#ABCDEF',
-                'secondary_color' => '#123456',
-            ])
-            ->callAction(TestAction::make('swapColors')->schemaComponent('secondary_color'))
-            ->callMountedAction()
-            ->assertSet('data.primary_color', '#123456')
-            ->assertSet('data.secondary_color', '#ABCDEF')
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $this->assertDatabaseHas('companies', [
-            'legal_name' => 'EMPRESA REGISTRADA CON COLORES INTERCAMBIADOS',
-            'primary_color' => '#123456',
-            'secondary_color' => '#ABCDEF',
+            'legal_name' => 'EMPRESA SIN IDENTIDAD VISUAL',
         ]);
     }
 
@@ -538,30 +461,6 @@ class CompanyResourceTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertTrue($company->fresh()->is_active);
-    }
-
-    public function test_company_logo_preview_uses_a_same_origin_url(): void
-    {
-        Storage::fake('public', ['url' => 'http://localhost:8000/storage']);
-        $logoPath = 'company-logos/empresa-ejemplo.webp';
-        Storage::disk('public')->put($logoPath, 'logo de prueba');
-        $this->seed(AccessControlSeeder::class);
-        $admin = User::factory()->create();
-        $admin->assignRole('super_admin');
-        $company = Company::query()->create([
-            'legal_name' => 'Empresa con logotipo',
-            'logo_path' => $logoPath,
-        ]);
-        $this->actingAs($admin);
-        Filament::setCurrentPanel('administracion');
-
-        Livewire::test(EditCompany::class, ['record' => $company->getKey()])
-            ->mountAction('visualIdentity')
-            ->assertFormFieldExists(
-                'logo_path',
-                fn (FileUpload $field): bool => (array_values($field->getUploadedFiles() ?? [])[0]['url'] ?? null)
-                    === '/storage/company-logos/empresa-ejemplo.webp',
-            );
     }
 
     public function test_edit_form_restores_and_updates_the_company_legal_entity_type(): void

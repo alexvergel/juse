@@ -14,7 +14,7 @@ class ValuationPolicy
 
     public function view(User $user, Valuation $valuation): bool
     {
-        return $user->hasCompanyPermission($valuation->company, 'valuations.view');
+        return $user->canViewCommercialRecordFor($valuation->company, (int) $valuation->created_by);
     }
 
     public function create(User $user): bool

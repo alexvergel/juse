@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Actions\Quotations\ChangeQuotationStatus;
 use App\Actions\Quotations\CreateQuotation;
 use App\Actions\Valuations\SaveValuation;
+use App\Exports\QuotationExport;
+use App\Exports\ValuationExport;
 use App\Filament\Resources\Quotations\Pages\ListQuotations;
 use App\Filament\Resources\Quotations\Pages\ViewQuotation;
 use App\Filament\Resources\Valuations\Pages\CreateValuation;
@@ -25,6 +27,8 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -140,6 +144,42 @@ class QuotationWorkflowTest extends TestCase
         }
     }
 
+    public function test_pen_amounts_display_cents_without_rounding_stored_or_exported_values(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        [$company, $client, $product, $user] = $this->commercialSetup();
+        $product->update(['price' => '374.4970']);
+        $valuation = $this->saveValuation($user, $company, $client, [$product]);
+        $quotation = app(CreateQuotation::class)->handle($user, $valuation, [
+            'quotation_number' => 'COT-PEN',
+            'currency' => 'PEN',
+            'payment_method' => 'Transferencia',
+        ]);
+        $this->assertSame('374.4970', $valuation->items->first()->unit_price_pen);
+        $this->assertSame('748.9940', $valuation->total_pen);
+        $this->actingAs($user);
+        foreach (['valorizaciones/'.$valuation->id, 'cotizaciones/'.$quotation->id] as $path) {
+            $this->get('/cotizacion/'.$path)->assertOk()
+                ->assertSeeText('374.50')
+                ->assertSeeText('748.99')
+                ->assertDontSeeText('374.4970')
+                ->assertDontSeeText('748.9940');
+        }
+
+        $file = tempnam(sys_get_temp_dir(), 'junova-pen');
+        try {
+            foreach ([[new ValuationExport($valuation), 'D11', 'B14'], [new QuotationExport($quotation), 'D22', 'B25']] as [$export, $unit, $total]) {
+                file_put_contents($file, Excel::raw($export, 'Xlsx'));
+                $sheet = (new Xlsx)->load($file)->getActiveSheet();
+                $this->assertSame(374.497, $sheet->getCell($unit)->getValue());
+                $this->assertSame('374.50', $sheet->getCell($unit)->getFormattedValue());
+                $this->assertSame('748.99', $sheet->getCell($total)->getFormattedValue());
+            }
+        } finally {
+            unlink($file);
+        }
+    }
+
     public function test_authorized_users_can_download_documents_but_other_companies_receive_not_found(): void
     {
         $this->seed(AccessControlSeeder::class);
@@ -237,14 +277,93 @@ class QuotationWorkflowTest extends TestCase
         $this->assertSame('Q-51-V2', $second->quotation_number);
         $this->assertSame('Crédito', $second->payment_method);
         Livewire::test($page, ['record' => $second->id])->assertSeeText('Q-51')
-            ->callAction('duplicate', data: ['quotation_number' => 'Q-52'])->assertHasNoActionErrors();
-        $this->assertDatabaseHas('quotations', ['quotation_number' => 'Q-52', 'version' => 1, 'series_id' => null]);
+            ->assertActionHidden('duplicate');
         $this->assertCount(3, $quote->events);
         $this->travel(4)->days();
         $this->assertSame('expired', $second->commercialStatus());
         $this->assertSame([], $second->transitions());
         Livewire::test(ListQuotations::class)->call('loadTable')->filterTable('status', 'expired')
             ->assertCanSeeTableRecords([$second])->assertCanNotSeeTableRecords([$quote]);
+    }
+
+    public function test_backdated_documents_and_any_new_quotation_restart_the_block_at_registration(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        [$company, $client, $product, $user] = $this->commercialSetup();
+        $this->freezeTime();
+        $data = [
+            'company_id' => $company->id,
+            'company_client_id' => $client->id,
+            'exchange_rate' => '3.494',
+            'valued_at' => today()->subDays(30)->toDateString(),
+            'items' => [['company_product_id' => $product->id, 'quantity' => 1]],
+        ];
+        $save = app(SaveValuation::class);
+        $first = $save->handle($user, $data);
+        $this->assertSame($data['valued_at'], $first->valued_at->toDateString());
+        $this->assertTrue($first->created_at->isToday());
+        try {
+            $save->handle($user, $data);
+            $this->fail('Una fecha anterior no debe evitar el bloqueo.');
+        } catch (ValidationException $error) {
+            $this->assertArrayHasKey('items.0.company_product_id', $error->errors());
+        }
+        $this->travel(11)->days();
+        $second = $save->handle($user, $data);
+        $this->travel(9)->days();
+        $terms = [
+            'issued_at' => today()->subDays(5)->toDateString(),
+            'currency' => 'PEN', 'payment_method' => 'Contado', 'validity_days' => 15,
+        ];
+        $creator = app(CreateQuotation::class);
+        $quote = $creator->handle($user, $first, ['quotation_number' => 'COT-1'] + $terms);
+        $this->assertSame('draft', $quote->status);
+        $this->assertSame($terms['issued_at'], $quote->issued_at->toDateString());
+        $this->assertTrue($quote->expires_on->isSameDay(today()->addDays(10)));
+        $this->travel(8)->days();
+        $creator->handle($user, $first, ['quotation_number' => 'COT-2'] + $terms, $quote);
+        $this->travel(3)->days();
+        try {
+            $save->handle($user, $data);
+            $this->fail('La segunda cotización debe reiniciar el plazo.');
+        } catch (ValidationException $error) {
+            $this->assertArrayHasKey('items.0.company_product_id', $error->errors());
+        }
+        $data['items'][0] += ['force_unlock' => true, 'unlock_reason' => 'Nueva solicitud del cliente'];
+        $saved = $save->handle($user, $data);
+        $this->assertDatabaseHas('product_unlocks', [
+            'previous_valuation_id' => $first->id,
+            'valuation_id' => $saved->id,
+            'unlocked_at' => now()->toDateTimeString(),
+        ]);
+    }
+
+    public function test_future_commercial_dates_are_rejected_on_the_server(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        [$company, $client, $product, $user] = $this->commercialSetup();
+        $future = today()->addDay()->toDateString();
+        try {
+            app(SaveValuation::class)->handle($user, [
+                'company_id' => $company->id, 'company_client_id' => $client->id,
+                'exchange_rate' => '3.494', 'valued_at' => $future,
+                'items' => [['company_product_id' => $product->id, 'quantity' => 1]],
+            ]);
+            $this->fail('Se aceptó una valorización futura.');
+        } catch (ValidationException $error) {
+            $this->assertArrayHasKey('valued_at', $error->errors());
+        }
+        $valuation = $this->saveValuation($user, $company, $client, [$product]);
+        try {
+            app(CreateQuotation::class)->handle($user, $valuation, [
+                'quotation_number' => 'FUTURA', 'currency' => 'PEN',
+                'payment_method' => 'Contado', 'issued_at' => $future,
+            ]);
+            $this->fail('Se aceptó una cotización futura.');
+        } catch (ValidationException $error) {
+            $this->assertArrayHasKey('issued_at', $error->errors());
+        }
+        $this->assertDatabaseCount('quotations', 0);
     }
 
     public function test_drafts_are_private_recoverable_and_cleared_on_save(): void
@@ -258,6 +377,7 @@ class QuotationWorkflowTest extends TestCase
         $page = CreateValuation::class;
         $form = Livewire::test($page)
             ->set('data.company_id', $company->id)
+            ->set('data.valued_at', today()->subDay()->toDateString())
             ->set('data.company_client_id', $client->id)
             ->set('data.items', [[
                 'rubro' => 'ferreteria', 'product_category' => 'GENERAL',
@@ -274,12 +394,14 @@ class QuotationWorkflowTest extends TestCase
         $this->actingAs($user);
         Livewire::test(ListValuations::class)->assertActionVisible('drafts');
         $resumed = Livewire::withQueryParams(['borrador' => $draft->id])->test($page)
+            ->assertSet('data.valued_at', today()->subDay()->toDateString())
             ->assertSet('data.company_client_id', $client->id);
         $resumed->call('create')->assertHasNoFormErrors();
         $this->assertDatabaseCount('valuation_drafts', 0);
         $saved = Valuation::sole();
         $form->set('data.items.0.quantity', '5')->assertSet('conflict', true);
         Livewire::withQueryParams(['duplicar' => $saved->id])->test($page)
+            ->assertSet('data.valued_at', today()->toDateString())
             ->assertSet('data.company_id', $company->id)
             ->callAction('saveDraft')->assertHasNoActionErrors();
         $this->assertDatabaseCount('valuation_drafts', 1);
@@ -294,7 +416,7 @@ class QuotationWorkflowTest extends TestCase
         $quote = app(CreateQuotation::class)->handle($user, $valuation, $terms);
         $change = app(ChangeQuotationStatus::class);
         $role = Role::create(['name' => 'lector_comercial_prueba', 'guard_name' => 'web', 'area_id' => $user->roles()->first()->area_id]);
-        $role->givePermissionTo('valuations.view');
+        $role->givePermissionTo(['valuations.view', 'valuations.view_team']);
         $reader = User::factory()->create();
         $reader->assignRole($role);
         $this->assertTrue($reader->can('view', $quote));
@@ -316,6 +438,28 @@ class QuotationWorkflowTest extends TestCase
         $this->assertSame([], $quote->refresh()->transitions());
         $this->expectException(ValidationException::class);
         app(CreateQuotation::class)->handle($user, $valuation, ['quotation_number' => 'Q-91'] + $terms, $quote);
+    }
+
+    public function test_valuation_cannot_have_duplicate_independent_quotations(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        [$company, $client, $product, $user] = $this->commercialSetup();
+        $valuation = $this->saveValuation($user, $company, $client, [$product]);
+        $terms = ['currency' => 'PEN', 'payment_method' => 'Contado'];
+
+        app(CreateQuotation::class)->handle($user, $valuation, ['quotation_number' => 'Q-UNICA-1'] + $terms);
+
+        try {
+            app(CreateQuotation::class)->handle($user, $valuation, ['quotation_number' => 'Q-UNICA-2'] + $terms);
+            $this->fail('Se permitió crear una segunda cotización independiente para la misma valorización.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('valuation', $exception->errors());
+        }
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel('cotizacion');
+        Livewire::test(\App\Filament\Resources\Valuations\Pages\ViewValuation::class, ['record' => $valuation->id])
+            ->assertActionHidden('createQuotation');
     }
 
     private function commercialSetup(): array

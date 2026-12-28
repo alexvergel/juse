@@ -2,220 +2,209 @@
     <div
         x-data="{ loading: false }"
         :aria-busy="loading.toString()"
-        class="relative space-y-6"
+        class="cz-reports relative"
     >
-        <div class="flex flex-col justify-between gap-5 rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-slate-900 sm:flex-row sm:items-center sm:p-6">
-            <div class="flex items-center gap-3">
-                <span class="grid size-12 shrink-0 place-items-center">
-                    <x-juse-mark alt="" class="size-10" />
-                </span>
-                <div>
-                    <p class="font-semibold text-slate-950 dark:text-white">JUNOVA · JUSE</p>
-                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Empresas, clientes y gestión comercial.</p>
-                </div>
+        <div class="cz-panel cz-resumen-head">
+            <div>
+                <h2 class="cz-panel__title">
+                    @if ($selectedCompany)
+                        Hola, {{ $userFirstName }} · {{ $selectedCompany->legal_name }}
+                    @else
+                        Hola, {{ $userFirstName }}
+                    @endif
+                </h2>
+                <p class="cz-panel__sub">Resumen comercial del mes y pendientes de atención.</p>
             </div>
 
             <form
-                action="{{ route('filament.cotizacion.pages.dashboard') }}"
+                action="{{ route('filament.cotizacion.pages.resumen') }}"
                 method="GET"
-                class="flex w-full flex-col gap-2 sm:max-w-md sm:flex-row sm:items-end"
+                class="cz-resumen-company"
                 x-on:submit="loading = true"
             >
-                <div class="min-w-0 flex-1">
-                    <label for="company-select" class="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200">Empresa</label>
-                    <select
-                        id="company-select"
-                        name="empresa"
-                        required
-                        x-on:change="$el.form.requestSubmit()"
-                        @disabled($companies->isEmpty())
-                        class="block w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                    >
-                        <option value="" @selected(! $selectedCompany)>Selecciona una empresa</option>
-                        @foreach ($companies as $company)
-                            <option value="{{ $company->getKey() }}" @selected($selectedCompany?->is($company))>{{ $company->legal_name }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                <label for="company-select" class="sr-only">Empresa</label>
+                <select
+                    id="company-select"
+                    name="empresa"
+                    required
+                    x-on:change="$el.form.requestSubmit()"
+                    @disabled($companies->isEmpty())
+                    class="cz-input"
+                >
+                    <option value="" @selected(! $selectedCompany)>Selecciona una empresa</option>
+                    @foreach ($companies as $company)
+                        <option value="{{ $company->getKey() }}" @selected($selectedCompany?->is($company))>{{ $company->legal_name }}</option>
+                    @endforeach
+                </select>
                 <button
                     type="submit"
                     @disabled($companies->isEmpty())
-                    class="inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-500 dark:hover:bg-blue-400 dark:focus-visible:ring-offset-slate-900"
+                    class="cz-btn cz-btn--primary"
                 >
-                    Ver empresa
+                    Cambiar
                 </button>
             </form>
         </div>
 
         @if ($showUnavailableCompany)
-            <div role="alert" class="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-950 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-100">
+            <div role="alert" class="cz-totals__alert">
                 No encontramos una empresa disponible para esta selección. Elige otra empresa de la lista.
             </div>
         @elseif (! $selectedCompany)
-            <div class="rounded-2xl border border-slate-200 bg-white px-5 py-8 text-center dark:border-white/10 dark:bg-slate-900">
-                <h2 class="text-lg font-semibold text-slate-950 dark:text-white">Aún no tienes una empresa disponible</h2>
-                <p class="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600 dark:text-slate-300">
+            <div class="cz-panel cz-empty-panel">
+                <h2 class="cz-panel__title">Aún no tienes una empresa disponible</h2>
+                <p class="cz-panel__sub">
                     Solicita acceso a una empresa para ver sus clientes, productos y operaciones.
                 </p>
                 @if ($canViewMasterProducts)
-                    <a href="{{ $masterProductsUrl }}" x-on:click="loading = true" class="mt-5 inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 transition hover:border-blue-400 hover:text-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:text-slate-100 dark:hover:border-blue-400 dark:hover:text-blue-200">
+                    <a href="{{ $masterProductsUrl }}" x-on:click="loading = true" class="cz-btn cz-btn--ghost mt-4">
                         Abrir productos maestros
                     </a>
                 @endif
             </div>
         @else
-            @if ($sections !== [])
-                <nav aria-label="Secciones de Cotización" class="overflow-x-auto rounded-2xl border border-slate-200 bg-white px-2 dark:border-white/10 dark:bg-slate-900">
-                    <div class="flex min-w-max items-center gap-1">
-                        @foreach ($sections as $section)
-                            <a
-                                href="{{ $section['url'] }}"
-                                x-on:click="loading = true"
-                                class="inline-flex min-h-12 items-center rounded-xl px-4 text-sm font-semibold text-slate-600 transition hover:bg-blue-50 hover:text-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-300 dark:hover:bg-blue-400/10 dark:hover:text-blue-200"
-                            >
-                                {{ $section['label'] }}
-                            </a>
-                        @endforeach
-                    </div>
-                </nav>
-            @else
-                <div role="status" class="rounded-2xl border border-slate-200 bg-white px-5 py-4 text-sm text-slate-600 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300">
-                    No tienes permisos asignados para trabajar con esta empresa. Solicita acceso al administrador del sistema.
+            @if (! $canViewClients && ! $canViewProducts && ! $canViewValuations)
+                <div role="status" class="cz-panel cz-empty-panel">
+                    <p class="cz-panel__sub">No tienes permisos asignados para trabajar con esta empresa. Solicita acceso al administrador del sistema.</p>
                 </div>
             @endif
 
-            <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                <div>
-                    <h2 class="text-xl font-semibold tracking-tight text-slate-950 dark:text-white">{{ $selectedCompany->legal_name }}</h2>
-                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Resumen de clientes, catálogo y actividad comercial.</p>
+            @if ($canViewValuations)
+                <div class="cz-kpis">
+                    <article class="cz-kpi cz-kpi--accent">
+                        <span class="cz-kpi__icon" aria-hidden="true">
+                            <x-filament::icon icon="heroicon-o-calculator" class="size-5" />
+                        </span>
+                        <div class="cz-kpi__body">
+                            <p class="cz-kpi__label">Valorizado este mes</p>
+                            <p class="cz-kpi__value">S/ {{ number_format($monthlyValuedPen, 2) }}</p>
+                            <p class="cz-kpi__hint">{{ number_format($valuationCount) }} valorizaciones en total</p>
+                        </div>
+                    </article>
+                    <article class="cz-kpi">
+                        <span class="cz-kpi__icon" aria-hidden="true">
+                            <x-filament::icon icon="heroicon-o-document-text" class="size-5" />
+                        </span>
+                        <div class="cz-kpi__body">
+                            <p class="cz-kpi__label">Cotizado este mes</p>
+                            <p class="cz-kpi__value">S/ {{ number_format($monthlyQuotedPen, 2) }}</p>
+                            <p class="cz-kpi__hint">{{ number_format($quotationCount) }} cotizaciones en total</p>
+                        </div>
+                    </article>
+                    <article class="cz-kpi">
+                        <span class="cz-kpi__icon" aria-hidden="true">
+                            <x-filament::icon icon="heroicon-o-check-badge" class="size-5" />
+                        </span>
+                        <div class="cz-kpi__body">
+                            <p class="cz-kpi__label">Aprobado este mes</p>
+                            <p class="cz-kpi__value">S/ {{ number_format($monthlyApprovedPen, 2) }}</p>
+                            <p class="cz-kpi__hint">Cotizaciones aprobadas del periodo</p>
+                        </div>
+                    </article>
                 </div>
-                @if ($createValuationUrl)
-                    <a
-                        href="{{ $createValuationUrl }}"
-                        x-on:click="loading = true"
-                        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:bg-blue-500 dark:hover:bg-blue-400 dark:focus-visible:ring-offset-slate-950"
-                    >
-                        <x-filament::icon icon="heroicon-o-plus" class="size-4" />
-                        Nueva valorización
-                    </a>
-                @endif
-            </section>
 
-            <dl class="grid grid-cols-2 divide-x divide-y divide-slate-200 border-y border-slate-200 dark:divide-white/10 dark:border-white/10 md:grid-cols-4 md:divide-y-0">
-                @if ($canViewClients)
-                    <div class="px-4 py-4 first:pl-0">
-                        <dt class="text-sm text-slate-600 dark:text-slate-300">Clientes</dt>
-                        <dd class="mt-1 text-2xl font-semibold tabular-nums text-slate-950 dark:text-white">{{ number_format($clientCount) }}</dd>
-                    </div>
-                @endif
-                @if ($canViewProducts)
-                    <div class="px-4 py-4">
-                        <dt class="text-sm text-slate-600 dark:text-slate-300">Productos activos</dt>
-                        <dd class="mt-1 text-2xl font-semibold tabular-nums text-slate-950 dark:text-white">{{ number_format($productCount) }}</dd>
-                    </div>
-                @endif
-                @if ($canViewValuations)
-                    <div class="px-4 py-4">
-                        <dt class="text-sm text-slate-600 dark:text-slate-300">Valorizaciones</dt>
-                        <dd class="mt-1 text-2xl font-semibold tabular-nums text-slate-950 dark:text-white">{{ number_format($valuationCount) }}</dd>
-                    </div>
-                    <div class="px-4 py-4 last:pr-0">
-                        <dt class="text-sm text-slate-600 dark:text-slate-300">Cotizaciones</dt>
-                        <dd class="mt-1 text-2xl font-semibold tabular-nums text-slate-950 dark:text-white">{{ number_format($quotationCount) }}</dd>
-                    </div>
-                @endif
-            </dl>
-
-            <div class="grid gap-5 xl:grid-cols-2">
-                @if ($canViewClients)
-                    <section class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-slate-900">
-                        <div class="flex items-center justify-between gap-4">
-                            <h3 class="text-base font-semibold text-slate-950 dark:text-white">Clientes recientes</h3>
-                            <a href="{{ \App\Filament\Resources\CompanyClients\CompanyClientResource::getUrl('index', ['empresa' => $selectedCompany->getKey()]) }}" x-on:click="loading = true" class="text-sm font-semibold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300">Ver clientes</a>
-                        </div>
-                        <div class="mt-4 divide-y divide-slate-100 dark:divide-white/10">
-                            @forelse ($recentClients as $client)
-                                <div class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                                    <p class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{{ $client->masterClient?->legal_name ?? 'Cliente sin nombre' }}</p>
-                                    <span class="shrink-0 text-xs text-slate-500 dark:text-slate-400">{{ $client->masterClient?->tax_id ?? 'Sin documento' }}</span>
-                                </div>
-                            @empty
-                                <p class="py-4 text-sm text-slate-600 dark:text-slate-300">Esta empresa todavía no tiene clientes vinculados.</p>
-                            @endforelse
+                <div class="cz-panels">
+                    <section class="cz-panel">
+                        <header class="cz-panel__head">
+                            <div>
+                                <h3 class="cz-panel__title">Pendientes de atención</h3>
+                                <p class="cz-panel__sub">Operaciones que requieren seguimiento.</p>
+                            </div>
+                        </header>
+                        <div class="cz-list">
+                            <a href="{{ \App\Filament\Resources\Valuations\ValuationResource::getUrl('index', ['empresa' => $selectedCompany->getKey(), 'tab' => 'sin_cotizar']) }}" x-on:click="loading = true" class="cz-list__row">
+                                <span class="cz-list__title">Valorizaciones sin cotizar</span>
+                                <span class="cz-list__amount">{{ number_format($pendingUncotizedCount) }}</span>
+                            </a>
+                            <a href="{{ \App\Filament\Resources\Quotations\QuotationResource::getUrl('index', ['empresa' => $selectedCompany->getKey()]) }}" x-on:click="loading = true" class="cz-list__row">
+                                <span class="cz-list__title">Cotizaciones próximas a vencer (3 días)</span>
+                                <span class="cz-list__amount">{{ number_format($expiringSoonCount) }}</span>
+                            </a>
+                            <div class="cz-list__row">
+                                <span class="cz-list__title">Borradores sin terminar</span>
+                                <span class="cz-list__amount">{{ number_format($draftCount) }}</span>
+                            </div>
+                            <a href="{{ route('filament.cotizacion.pages.reportes', ['empresa' => $selectedCompany->getKey(), 'tab' => 'desbloqueos']) }}" x-on:click="loading = true" class="cz-list__row">
+                                <span class="cz-list__title">Solicitudes de desbloqueo pendientes</span>
+                                <span class="cz-list__amount">{{ number_format($pendingUnlockRequestsCount) }}</span>
+                            </a>
                         </div>
                     </section>
-                @endif
 
-                @if ($canViewProducts)
-                    <section class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-slate-900">
-                        <div class="flex items-center justify-between gap-4">
-                            <h3 class="text-base font-semibold text-slate-950 dark:text-white">Productos de la empresa</h3>
-                            <a href="{{ \App\Filament\Resources\CompanyProducts\CompanyProductResource::getUrl('index', ['empresa' => $selectedCompany->getKey()]) }}" x-on:click="loading = true" class="text-sm font-semibold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300">Ver catálogo</a>
-                        </div>
-                        <div class="mt-4 divide-y divide-slate-100 dark:divide-white/10">
-                            @forelse ($recentProducts as $product)
-                                <div class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                                    <div class="min-w-0">
-                                        <p class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{{ $product->masterProduct->description }}</p>
-                                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ $product->masterProduct->code }}</p>
+                    <section class="cz-panel">
+                        <header class="cz-panel__head">
+                            <div>
+                                <h3 class="cz-panel__title">Mis borradores</h3>
+                                <p class="cz-panel__sub">Retoma una valorización sin terminar.</p>
+                            </div>
+                            @if ($createValuationUrl)
+                                <a href="{{ $createValuationUrl }}" x-on:click="loading = true" class="cz-link">Nueva valorización</a>
+                            @endif
+                        </header>
+                        <div class="cz-list">
+                            @forelse ($myDrafts as $draft)
+                                <a href="{{ \App\Filament\Resources\Valuations\ValuationResource::getUrl('create', ['borrador' => $draft->id]) }}" x-on:click="loading = true" class="cz-list__row">
+                                    <div class="cz-list__main">
+                                        <p class="cz-list__title">Borrador #{{ $draft->revision }}</p>
+                                        <p class="cz-list__meta">Actualizado {{ $draft->updated_at->format('d/m/Y H:i') }}</p>
                                     </div>
-                                    @if ($product->masterProduct->spare_parts_count > 0)
-                                        <span class="shrink-0 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-medium text-sky-800 dark:bg-sky-400/10 dark:text-sky-200">
-                                            {{ number_format($product->masterProduct->spare_parts_count) }} repuestos
-                                        </span>
-                                    @endif
-                                </div>
+                                    <span class="cz-link">Retomar</span>
+                                </a>
                             @empty
-                                <p class="py-4 text-sm text-slate-600 dark:text-slate-300">Esta empresa todavía no tiene productos activos en su catálogo.</p>
+                                <p class="cz-list__empty">No tienes borradores pendientes en esta empresa.</p>
                             @endforelse
                         </div>
                     </section>
-                @endif
+                </div>
 
-                @if ($canViewValuations)
-                    <section class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-slate-900">
-                        <div class="flex items-center justify-between gap-4">
-                            <h3 class="text-base font-semibold text-slate-950 dark:text-white">Valorizaciones recientes</h3>
-                            <a href="{{ \App\Filament\Resources\Valuations\ValuationResource::getUrl('index', ['empresa' => $selectedCompany->getKey()]) }}" x-on:click="loading = true" class="text-sm font-semibold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300">Ver historial</a>
-                        </div>
-                        <div class="mt-4 divide-y divide-slate-100 dark:divide-white/10">
+                <div class="cz-panels">
+                    <section class="cz-panel">
+                        <header class="cz-panel__head">
+                            <div>
+                                <h3 class="cz-panel__title">Valorizaciones recientes</h3>
+                                <p class="cz-panel__sub">Últimos registros de la empresa.</p>
+                            </div>
+                            <a href="{{ \App\Filament\Resources\Valuations\ValuationResource::getUrl('index', ['empresa' => $selectedCompany->getKey()]) }}" x-on:click="loading = true" class="cz-link">Ver todas</a>
+                        </header>
+                        <div class="cz-list">
                             @forelse ($recentValuations as $valuation)
-                                <a href="{{ \App\Filament\Resources\Valuations\ValuationResource::getUrl('view', ['record' => $valuation, 'empresa' => $selectedCompany->getKey()]) }}" x-on:click="loading = true" class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                                    <span class="min-w-0">
-                                        <span class="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">{{ $valuation->client_name }}</span>
-                                        <span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">{{ $valuation->valued_at?->format('d/m/Y') }}</span>
-                                    </span>
-                                    <span class="shrink-0 text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">S/ {{ number_format((float) $valuation->total_pen, 2) }}</span>
+                                <a href="{{ \App\Filament\Resources\Valuations\ValuationResource::getUrl('view', ['record' => $valuation, 'empresa' => $selectedCompany->getKey()]) }}" x-on:click="loading = true" class="cz-list__row">
+                                    <div class="cz-list__main">
+                                        <p class="cz-list__title">{{ $valuation->client_name }}</p>
+                                        <p class="cz-list__meta">V-{{ str_pad((string) $valuation->id, 4, '0', STR_PAD_LEFT) }} · {{ $valuation->valued_at?->format('d/m/Y') }}</p>
+                                    </div>
+                                    <p class="cz-list__amount">S/ {{ number_format((float) $valuation->total_pen, 2) }}</p>
                                 </a>
                             @empty
-                                <p class="py-4 text-sm text-slate-600 dark:text-slate-300">Aún no hay valorizaciones registradas para esta empresa.</p>
+                                <p class="cz-list__empty">Aún no hay valorizaciones registradas para esta empresa.</p>
                             @endforelse
                         </div>
                     </section>
-                @endif
 
-                @if ($canViewValuations)
-                    <section class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-slate-900">
-                        <div class="flex items-center justify-between gap-4">
-                            <h3 class="text-base font-semibold text-slate-950 dark:text-white">Cotizaciones recientes</h3>
-                            <a href="{{ \App\Filament\Resources\Quotations\QuotationResource::getUrl('index', ['empresa' => $selectedCompany->getKey()]) }}" x-on:click="loading = true" class="text-sm font-semibold text-blue-700 underline-offset-4 hover:underline dark:text-blue-300">Ver cotizaciones</a>
-                        </div>
-                        <div class="mt-4 divide-y divide-slate-100 dark:divide-white/10">
+                    <section class="cz-panel">
+                        <header class="cz-panel__head">
+                            <div>
+                                <h3 class="cz-panel__title">Cotizaciones recientes</h3>
+                                <p class="cz-panel__sub">Últimos documentos emitidos.</p>
+                            </div>
+                            <a href="{{ \App\Filament\Resources\Quotations\QuotationResource::getUrl('index', ['empresa' => $selectedCompany->getKey()]) }}" x-on:click="loading = true" class="cz-link">Ver todas</a>
+                        </header>
+                        <div class="cz-list">
                             @forelse ($recentQuotations as $quotation)
-                                <a href="{{ \App\Filament\Resources\Quotations\QuotationResource::getUrl('view', ['record' => $quotation, 'empresa' => $selectedCompany->getKey()]) }}" x-on:click="loading = true" class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                                    <span class="min-w-0">
-                                        <span class="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">{{ $quotation->quotation_number }}</span>
-                                        <span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">{{ $quotation->valuation?->client_name }} · {{ $quotation->issued_at?->format('d/m/Y') }}</span>
-                                    </span>
-                                    <span class="shrink-0 text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $quotation->currency }}</span>
+                                <a href="{{ \App\Filament\Resources\Quotations\QuotationResource::getUrl('view', ['record' => $quotation, 'empresa' => $selectedCompany->getKey()]) }}" x-on:click="loading = true" class="cz-list__row">
+                                    <div class="cz-list__main">
+                                        <p class="cz-list__title">{{ $quotation->quotation_number }}</p>
+                                        <p class="cz-list__meta">{{ $quotation->valuation?->client_name }} · {{ $quotation->issued_at?->format('d/m/Y') }}</p>
+                                    </div>
+                                    <span class="cz-list__badge cz-list__badge--{{ strtolower($quotation->currency) }}">{{ $quotation->currency }}</span>
                                 </a>
                             @empty
-                                <p class="py-4 text-sm text-slate-600 dark:text-slate-300">Aún no hay cotizaciones emitidas para esta empresa.</p>
+                                <p class="cz-list__empty">Aún no hay cotizaciones emitidas para esta empresa.</p>
                             @endforelse
                         </div>
                     </section>
-                @endif
-            </div>
+                </div>
+            @endif
         @endif
 
         <div
@@ -228,10 +217,10 @@
             <span class="sr-only">Cargando la empresa seleccionada.</span>
             <div class="grid gap-5">
                 <div class="h-16 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"></div>
-                <div class="h-12 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"></div>
-                <div class="grid gap-5 md:grid-cols-2">
-                    <div class="h-40 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"></div>
-                    <div class="h-40 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"></div>
+                <div class="grid gap-5 md:grid-cols-3">
+                    <div class="h-28 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"></div>
+                    <div class="h-28 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"></div>
+                    <div class="h-28 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800"></div>
                 </div>
             </div>
         </div>

@@ -48,7 +48,9 @@ class QuotationsTable
                     ->color(fn (string $state) => match ($state) {
                         'approved' => 'success',
                         'expired', 'rejected' => 'danger',
-                        'sent', 'negotiating' => 'info',
+                        'negotiating' => 'warning',
+                        'issued' => 'info',
+                        'sent' => 'primary',
                         default => 'gray',
                     }),
                 TextColumn::make('expires_on')->label('Vence')->date('d/m/Y')->placeholder('—')->sortable(),

@@ -23,18 +23,20 @@ class ListQuotations extends ListRecords
     {
         return [
             'todas' => Tab::make('Todas'),
-            'hoy' => Tab::make('Hoy')
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereDate('quotations.issued_at', today())),
-            'semana' => Tab::make('Esta semana')
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereBetween('quotations.issued_at', [
-                    now()->startOfWeek(),
-                    now()->endOfWeek(),
-                ])),
-            'mes' => Tab::make('Este mes')
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereBetween('quotations.issued_at', [
-                    now()->startOfMonth(),
-                    now()->endOfMonth(),
-                ])),
+            'borradores' => Tab::make('Borradores')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->withStatus('draft')),
+            'emitidas' => Tab::make('Emitidas')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->withStatus('issued')),
+            'enviadas' => Tab::make('Enviadas')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->withStatus('sent')),
+            'negociacion' => Tab::make('En negociación')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->withStatus('negotiating')),
+            'aprobadas' => Tab::make('Aprobadas')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->withStatus('approved')),
+            'rechazadas' => Tab::make('Rechazadas')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->withStatus('rejected')),
+            'vencidas' => Tab::make('Vencidas')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->withStatus('expired')),
         ];
     }
 }

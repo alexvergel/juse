@@ -3,11 +3,32 @@
 namespace App\Exports;
 
 use App\Models\Valuation;
+use App\Support\Pen;
 use Maatwebsite\Excel\Concerns\FromArray;
+use Maatwebsite\Excel\Concerns\WithColumnFormatting;
+use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 
-class ValuationExport implements FromArray
+class ValuationExport implements FromArray, WithColumnFormatting, WithStrictNullComparison
 {
     public function __construct(private readonly Valuation $valuation) {}
+
+    public function columnFormats(): array
+    {
+        $firstItem = 11;
+        $lastItem = $firstItem + $this->valuation->items->count() - 1;
+        $subtotal = $lastItem + 1;
+        $total = $subtotal + 2;
+
+        $formats = [
+            'B8:B8' => '0.000',
+            "B{$subtotal}:B{$total}" => Pen::EXCEL_FORMAT,
+        ];
+        if ($lastItem >= $firstItem) {
+            $formats["D{$firstItem}:F{$lastItem}"] = Pen::EXCEL_FORMAT;
+        }
+
+        return $formats;
+    }
 
     public function array(): array
     {
@@ -21,7 +42,6 @@ class ValuationExport implements FromArray
             ['Lugar de entrega', $this->valuation->client_delivery_address],
             ['Tipo de cambio PEN/USD', (float) $this->valuation->exchange_rate],
             ['IGV (%)', (float) $this->valuation->tax_rate],
-            [],
             ['Código', 'Descripción', 'Cantidad', 'Precio unitario PEN', 'Unitario neto PEN', 'Importe PEN', 'Precio unitario USD', 'Importe USD', 'Peso total (kg)'],
             ...$this->valuation->items->map(fn ($item): array => [
                 $item->product_code,
@@ -34,7 +54,6 @@ class ValuationExport implements FromArray
                 (float) $item->line_total_usd,
                 (float) $item->total_weight,
             ])->all(),
-            [],
             ['Subtotal PEN', (float) $this->valuation->subtotal_pen],
             ['IGV PEN', (float) $this->valuation->tax_pen],
             ['Total PEN', (float) $this->valuation->total_pen],

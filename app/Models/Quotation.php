@@ -121,13 +121,6 @@ class Quotation extends Model
 
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        if ($user->hasRole('super_admin')) {
-            return $query;
-        }
-
-        return $query->whereIn(
-            'quotations.company_id',
-            $user->accessibleCompanies(['valuations.view'])->select('companies.id'),
-        );
+        return $user->applyCommercialVisibility($query, 'quotations.company_id', 'quotations.created_by');
     }
 }

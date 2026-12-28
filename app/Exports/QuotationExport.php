@@ -3,11 +3,35 @@
 namespace App\Exports;
 
 use App\Models\Quotation;
+use App\Support\Pen;
 use Maatwebsite\Excel\Concerns\FromArray;
+use Maatwebsite\Excel\Concerns\WithColumnFormatting;
+use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 
-class QuotationExport implements FromArray
+class QuotationExport implements FromArray, WithColumnFormatting, WithStrictNullComparison
 {
     public function __construct(private readonly Quotation $quotation) {}
+
+    public function columnFormats(): array
+    {
+        if ($this->quotation->currency !== 'PEN') {
+            return [];
+        }
+
+        $firstItem = 22;
+        $lastItem = $firstItem + $this->quotation->valuation->items->count() - 1;
+        $subtotal = $lastItem + 1;
+        $total = $subtotal + 2;
+
+        $formats = [
+            "B{$subtotal}:B{$total}" => Pen::EXCEL_FORMAT,
+        ];
+        if ($lastItem >= $firstItem) {
+            $formats["D{$firstItem}:E{$lastItem}"] = Pen::EXCEL_FORMAT;
+        }
+
+        return $formats;
+    }
 
     public function array(): array
     {
@@ -42,10 +66,8 @@ class QuotationExport implements FromArray
             ['Plazo de entrega', $this->quotation->delivery_term],
             ['N.º de solicitud', $this->quotation->request_number],
             ['Responsable de entrega', $this->quotation->delivery_responsible],
-            [],
             ['Código', 'Descripción', 'Cantidad', 'Precio unitario con IGV', 'Importe total'],
             ...$items,
-            [],
             ['Subtotal', (float) ($isPen ? $valuation->subtotal_pen : $valuation->subtotal_usd)],
             ['IGV', (float) ($isPen ? $valuation->tax_pen : $valuation->tax_usd)],
             ['Total', (float) ($isPen ? $valuation->total_pen : $valuation->total_usd)],

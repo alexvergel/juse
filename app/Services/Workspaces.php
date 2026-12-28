@@ -47,6 +47,7 @@ class Workspaces
 
         $route = match ($id) {
             'administracion' => 'filament.administracion.pages.administration-dashboard',
+            'marketing' => 'filament.marketing.pages.marketing-dashboard',
             'cotizacion' => self::quotationDestinationRoute($user),
             default => null,
         };

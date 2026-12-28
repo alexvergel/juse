@@ -81,8 +81,9 @@ class AccessControlSeeder extends Seeder
                 'clients.view',
                 'clients.manage',
                 'valuations.view',
+                'valuations.view_team',
+                'valuations.unlock_approve',
                 'valuations.create',
-                'valuations.unlock',
             ]);
             $companyAdmin->update(['panel_ids' => ['administracion', 'cotizacion']]);
         }

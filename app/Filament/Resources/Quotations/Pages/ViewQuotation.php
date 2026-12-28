@@ -13,6 +13,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 
 class ViewQuotation extends ViewRecord
@@ -26,8 +27,11 @@ class ViewQuotation extends ViewRecord
             ->modalDescription($revision
                 ? 'Se conservará la valorización. La nueva versión sustituirá a la anterior si sigue abierta.'
                 : 'Se creará una cotización independiente con la misma valorización. Asigna un número nuevo.')
-            ->visible(fn (Quotation $record) => auth()->user()->can('create', [Quotation::class, $record->company])
-                && (! $revision || ($record->status !== 'approved' && $record->series()->first()->is($record))))
+            ->visible(fn (Quotation $record) => $revision
+                && auth()->user()->can('create', [Quotation::class, $record->company])
+                && $record->status !== 'approved'
+                && $record->series()->first()->is($record))
+            ->modalWidth(Width::FourExtraLarge)
             ->schema(QuotationTerms::fields())
             ->fillForm(function (Quotation $record) use ($revision) {
                 $number = '';
@@ -36,7 +40,7 @@ class ViewQuotation extends ViewRecord
                     $number = mb_substr($base, 0, 40).'-V'.($record->version + 1);
                 }
 
-                return ['quotation_number' => $number, ...$record->only([
+                return ['issued_at' => today()->toDateString(), 'quotation_number' => $number, ...$record->only([
                     'currency', 'payment_method', 'validity_days', 'payment_due_days',
                     'delivery_term', 'delivery_address', 'request_number', 'delivery_responsible',
                 ])];

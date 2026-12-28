@@ -7,6 +7,7 @@ use App\Models\CompanyClient;
 use App\Models\CompanyProduct;
 use App\Models\MasterClient;
 use App\Models\ProductUnlock;
+use App\Models\ProductUnlockRequest;
 use App\Models\User;
 use App\Models\Valuation;
 use App\Services\Valuations\ProductBlocker;
@@ -33,6 +34,7 @@ class SaveValuation
         Gate::forUser($user)->authorize('create', Valuation::class);
 
         $validated = Validator::make($data, [
+            'valued_at' => ['sometimes', 'required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'company_id' => ['required', 'integer', 'exists:companies,id'],
             'company_client_id' => ['required', 'integer', 'exists:company_clients,id'],
             'exchange_rate' => ['required', 'numeric', 'decimal:0,6', 'gt:0'],
@@ -151,16 +153,23 @@ class SaveValuation
                     }
                 }
 
-                if ($forceUnlock && ! $user->hasCompanyPermission($company, 'valuations.unlock')) {
-                    throw new AuthorizationException;
-                }
-
                 $blockedUntil = $this->productBlocker->blockedUntil(
                     $latestUseDates->get($companyProductId),
                     $company->product_block_days,
                 );
 
-                if ($blockedUntil !== null && ! $forceUnlock) {
+                $approvedRequest = $blockedUntil !== null
+                    ? ProductUnlockRequest::query()
+                        ->approvedUnconsumed()
+                        ->where('company_id', $company->id)
+                        ->where('company_client_id', $client->id)
+                        ->where('company_product_id', $companyProductId)
+                        ->where('requested_by', $user->id)
+                        ->latest('responded_at')
+                        ->first()
+                    : null;
+
+                if ($blockedUntil !== null && ! $forceUnlock && ! $approvedRequest instanceof ProductUnlockRequest) {
                     throw ValidationException::withMessages([
                         "{$validationPath}.company_product_id" => sprintf(
                             'Este producto está bloqueado para este destinatario hasta %s.',
@@ -169,8 +178,10 @@ class SaveValuation
                     ]);
                 }
 
-                if ($blockedUntil !== null && $forceUnlock) {
-                    $reason = trim((string) ($item['unlock_reason'] ?? ''));
+                if ($blockedUntil !== null && ($forceUnlock || $approvedRequest instanceof ProductUnlockRequest)) {
+                    $reason = $forceUnlock
+                        ? trim((string) ($item['unlock_reason'] ?? ''))
+                        : trim((string) $approvedRequest->reason);
 
                     if (mb_strlen($reason) < 10) {
                         throw ValidationException::withMessages([
@@ -192,12 +203,13 @@ class SaveValuation
 
                     $forcedUnlocks->push([
                         'company_product_id' => $companyProductId,
-                        'previous_valuation_id' => $this->latestValuationId(
+                        'previous_valuation_id' => $this->productBlocker->latestValuationId(
                             $company->id,
                             $client->id,
                             $companyProductId,
                         ),
                         'reason' => $reason,
+                        'request_id' => $approvedRequest?->id,
                     ]);
                 }
 
@@ -221,7 +233,12 @@ class SaveValuation
             }
 
             $totals = $this->calculator->summarize($lines);
-            $valuedAt = now();
+            $registeredAt = now();
+            $valuedAt = $registeredAt->copy();
+            if (isset($validated['valued_at'])) {
+                $valuedAt->setDateFrom($validated['valued_at']);
+            }
+
             $valuation = Valuation::query()->create([
                 'company_id' => $company->id,
                 'company_client_id' => $client->id,
@@ -252,24 +269,17 @@ class SaveValuation
                     'valuation_id' => $valuation->id,
                     'user_id' => $user->id,
                     'reason' => $forcedUnlock['reason'],
-                    'unlocked_at' => $valuedAt,
+                    'unlocked_at' => $registeredAt,
                 ]);
+
+                if ($forcedUnlock['request_id'] !== null) {
+                    ProductUnlockRequest::query()
+                        ->whereKey($forcedUnlock['request_id'])
+                        ->update(['consumed_by_valuation_id' => $valuation->id]);
+                }
             }
 
             return $valuation;
         });
-    }
-
-    private function latestValuationId(int $companyId, int $companyClientId, int $companyProductId): int
-    {
-        return Valuation::query()
-            ->where('company_id', $companyId)
-            ->where('company_client_id', $companyClientId)
-            ->where('status', 'saved')
-            ->whereHas('items', fn ($query) => $query->where('company_product_id', $companyProductId))
-            ->latest('valued_at')
-            ->orderByDesc('id')
-            ->firstOrFail()
-            ->id;
     }
 }

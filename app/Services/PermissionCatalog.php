@@ -18,6 +18,22 @@ class PermissionCatalog
 
         return [
             ...$workspace,
+            'marketing.companies' => [
+                'label' => 'Gestionar enlaces de empresas',
+                'description' => 'Agregar y modificar enlaces y observaciones de las empresas del área.',
+            ],
+            'marketing.clients' => [
+                'label' => 'Gestionar enlaces de clientes',
+                'description' => 'Editar recursos del cliente maestro, compartidos entre sus empresas.',
+            ],
+            'marketing.history' => [
+                'label' => 'Ver historial de Marketing',
+                'description' => 'Consultar versiones de enlaces y notas. Para restaurar un enlace también debes poder editar la ficha.',
+            ],
+            'marketing.delete' => [
+                'label' => 'Eliminar enlaces',
+                'description' => 'Permite retirar enlaces donde este mismo rol pueda gestionarlos.',
+            ],
             'companies.view' => [
                 'label' => 'Ver empresas',
                 'description' => 'Consultar indicadores e información de las empresas asignadas.',
@@ -60,15 +76,19 @@ class PermissionCatalog
             ],
             'valuations.view' => [
                 'label' => 'Ver valorizaciones y cotizaciones',
-                'description' => 'Consultar valorizaciones y cotizaciones de las empresas permitidas.',
+                'description' => 'Consultar valorizaciones y cotizaciones propias de las empresas permitidas.',
+            ],
+            'valuations.view_team' => [
+                'label' => 'Supervisar valorizaciones y cotizaciones del área',
+                'description' => 'Consultar las valorizaciones, cotizaciones y desbloqueos de los compañeros asignados a la misma área.',
+            ],
+            'valuations.unlock_approve' => [
+                'label' => 'Recibir notificaciones y autorizar desbloqueo de productos',
+                'description' => 'Recibir notificaciones de aprobación de productos bloqueados y autorizar o rechazar solicitudes en un clic.',
             ],
             'valuations.create' => [
                 'label' => 'Crear valorizaciones',
-                'description' => 'Crear valorizaciones y generar cotizaciones.',
-            ],
-            'valuations.unlock' => [
-                'label' => 'Desbloquear productos',
-                'description' => 'Forzar el desbloqueo de productos y dejar el motivo auditado.',
+                'description' => 'Crear valorizaciones y cotizaciones y desbloquear productos con un motivo registrado.',
             ],
         ];
     }

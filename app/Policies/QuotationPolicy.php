@@ -15,7 +15,7 @@ class QuotationPolicy
 
     public function view(User $user, Quotation $quotation): bool
     {
-        return $user->hasCompanyPermission($quotation->company, 'valuations.view');
+        return $user->canViewCommercialRecordFor($quotation->company, (int) $quotation->created_by);
     }
 
     public function create(User $user, ?Company $company = null): bool

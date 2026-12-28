@@ -195,6 +195,105 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
     }
 
     /**
+     * @return list<int>
+     */
+    public function supervisedCommercialAreaIds(?Company $company = null): array
+    {
+        $query = $this->roles()
+            ->where('roles.guard_name', 'web')
+            ->whereNotNull('roles.area_id')
+            ->whereHas(
+                'permissions',
+                fn (Builder $permissionQuery) => $permissionQuery->whereIn('name', [
+                    'valuations.view_team',
+                    'valuations.unlock_approve',
+                    'valuations.unlock',
+                ]),
+            );
+
+        if ($company instanceof Company) {
+            $query->whereHas(
+                'area.companies',
+                fn (Builder $companyQuery) => $companyQuery->whereKey($company->getKey())->where('companies.is_active', true),
+            );
+        }
+
+        return $query->pluck('roles.area_id')
+            ->filter(fn ($id): bool => is_numeric($id))
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    public function canViewCommercialRecordFor(Company $company, int $ownerUserId): bool
+    {
+        if ($this->hasRole('super_admin')) {
+            return true;
+        }
+
+        if (! $this->hasCompanyPermission($company, 'valuations.view')) {
+            return false;
+        }
+
+        if ($ownerUserId === $this->getKey()) {
+            return true;
+        }
+
+        $supervisedAreaIds = $this->supervisedCommercialAreaIds($company);
+
+        if ($supervisedAreaIds === []) {
+            return false;
+        }
+
+        return self::query()
+            ->whereKey($ownerUserId)
+            ->whereHas('roles', fn (Builder $roleQuery) => $roleQuery
+                ->where('roles.guard_name', 'web')
+                ->whereIn('roles.area_id', $supervisedAreaIds))
+            ->exists();
+    }
+
+    public function applyCommercialVisibility(Builder $query, string $companyColumn, string $ownerColumn): Builder
+    {
+        if ($this->hasRole('super_admin')) {
+            return $query;
+        }
+
+        $query->whereIn(
+            $companyColumn,
+            $this->accessibleCompanies(['valuations.view'])->select('companies.id'),
+        );
+
+        $supervisedAreaIds = $this->supervisedCommercialAreaIds();
+
+        return $query->where(function (Builder $visibilityQuery) use ($companyColumn, $ownerColumn, $supervisedAreaIds): void {
+            $visibilityQuery->where($ownerColumn, $this->getKey());
+
+            if ($supervisedAreaIds !== []) {
+                $visibilityQuery->orWhere(function (Builder $teamQuery) use ($companyColumn, $ownerColumn, $supervisedAreaIds): void {
+                    $teamQuery
+                        ->whereIn(
+                            $companyColumn,
+                            Company::query()
+                                ->where('is_active', true)
+                                ->whereHas('areas', fn (Builder $areaQuery) => $areaQuery->whereIn('areas.id', $supervisedAreaIds))
+                                ->select('companies.id'),
+                        )
+                        ->whereIn(
+                            $ownerColumn,
+                            self::query()
+                                ->whereHas('roles', fn (Builder $roleQuery) => $roleQuery
+                                    ->where('roles.guard_name', 'web')
+                                    ->whereIn('roles.area_id', $supervisedAreaIds))
+                                ->select('users.id'),
+                        );
+                });
+            }
+        });
+    }
+
+    /**
      * @param  string|list<string>  $permissions
      */
     public function hasAnyCompanyPermission(string|array $permissions): bool
@@ -240,7 +339,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
             ->get()->contains(fn ($role) => $role->hasPanelAccess($panel));
     }
 
-    public function workspaceCompanies(string $panel): Builder
+    public function workspaceCompanies(string $panel, array $permissions = []): Builder
     {
         $companies = Company::query()->where('is_active', true);
         if (! $this->is_approved || $this->suspended_at) {
@@ -250,6 +349,8 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
             return $companies;
         }
         $areas = $this->panelAccessRoles()->filter(fn (Role $role) => $role->hasPanelAccess($panel))
+            ->when($permissions !== [], fn ($roles) => $roles->load('permissions')
+                ->filter(fn (Role $role) => ! array_diff($permissions, $role->permissions->pluck('name')->all())))
             ->pluck('area_id')->filter();
 
         return $companies->whereHas('areas', fn (Builder $q) => $q->whereIn('areas.id', $areas));

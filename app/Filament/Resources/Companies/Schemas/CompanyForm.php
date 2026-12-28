@@ -705,7 +705,7 @@ class CompanyForm
             ]);
     }
 
-    private static function visualIdentityFields(): array
+    public static function visualIdentityFields(): array
     {
         return [
             FileUpload::make('logo_path')

@@ -51,7 +51,8 @@ class RoleForm
                         'permissions',
                         'name',
                         modifyQueryUsing: fn (Builder $query): Builder => $query
-                            ->where('guard_name', 'web'),
+                            ->where('guard_name', 'web')
+                            ->where('name', '!=', 'valuations.unlock'),
                     )
                     ->getOptionLabelFromRecordUsing(
                         fn (Permission $record): string => PermissionCatalog::label($record->name),

@@ -365,7 +365,7 @@ class ValuationWorkflowTest extends TestCase
         $this->assertDatabaseCount('valuations', 4);
     }
 
-    public function test_only_users_with_unlock_permission_can_override_a_block_and_the_reason_is_audited(): void
+    public function test_any_valuator_can_override_a_block_with_a_mandatory_audited_reason(): void
     {
         $this->seed(AccessControlSeeder::class);
         $company = $this->createCompany('Empresa A');
@@ -379,23 +379,6 @@ class ValuationWorkflowTest extends TestCase
             'force_unlock' => true,
             'unlock_reason' => 'Atención urgente autorizada',
         ]);
-
-        try {
-            $action->handle($user, $forcedData);
-            $this->fail('A user without the unlock permission must not override a product block.');
-        } catch (AuthorizationException) {
-            $this->assertDatabaseCount('valuations', 1);
-            $this->assertDatabaseCount('product_unlocks', 0);
-        }
-
-        $adminRole = Role::query()
-            ->where('name', 'admin_empresa')
-            ->where('guard_name', 'web')
-            ->firstOrFail();
-        $adminArea = Area::query()->where('nombre', 'Administración')->firstOrFail();
-        $adminRole->update(['area_id' => $adminArea->getKey()]);
-        $user->assignRole($adminRole);
-        $adminArea->companies()->attach($company);
 
         try {
             $action->handle($user, $this->valuationData($company, $client, $product, [
@@ -418,6 +401,61 @@ class ValuationWorkflowTest extends TestCase
             'user_id' => $user->id,
             'reason' => 'Atención urgente autorizada',
         ]);
+    }
+
+    public function test_sales_form_requires_a_comment_only_for_blocked_products_and_spares(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        QuotationSetting::current()->update(['exchange_rate' => '3.494']);
+        $company = $this->createCompany('Empresa de prueba');
+        $area = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $area->companies()->syncWithoutDetaching([$company->getKey()]);
+        $supervisorRole = Role::create([
+            'name' => 'encargado_desbloqueos',
+            'guard_name' => 'web',
+            'area_id' => $area->getKey(),
+        ]);
+        $supervisorRole->syncPermissions(['valuations.view', 'valuations.view_team', 'valuations.create']);
+        $user = User::factory()->create();
+        $user->assignRole($supervisorRole);
+        $client = $this->createClient($company);
+        $product = $this->createProduct($company);
+        $master = MasterProduct::query()->create([
+            'type' => 'spare_part', 'code' => 'SP-12', 'description' => 'Repuesto',
+            'unit_of_measure' => 'UND', 'unit_weight' => '0.5000',
+        ]);
+        $product->masterProduct->spareParts()->attach($master);
+        $spare = CompanyProduct::query()->create([
+            'company_id' => $company->id, 'master_product_id' => $master->id,
+            'price' => '5.00', 'currency' => 'PEN',
+        ]);
+        $data = $this->valuationData($company, $client, $product);
+        $data['items'][0] = [
+            'rubro' => 'ferreteria', 'product_category' => 'GENERAL',
+            ...$data['items'][0],
+            'spare_parts' => [['company_product_id' => $spare->id, 'quantity' => 1]],
+        ];
+        $this->actingAs($user);
+        Filament::setCurrentPanel('cotizacion');
+        Livewire::test(CreateValuation::class)->fillForm($data)
+            ->assertFormFieldHidden('items.0.force_unlock')
+            ->assertFormFieldHidden('items.0.spare_parts.0.force_unlock');
+
+        app(SaveValuation::class)->handle($user, $data);
+        $form = Livewire::test(CreateValuation::class)->fillForm($data);
+        $form->assertFormFieldVisible('items.0.force_unlock')
+            ->assertFormFieldVisible('items.0.spare_parts.0.force_unlock')
+            ->call('create')
+            ->assertHasFormErrors(['items.0.company_product_id'])
+            ->set('data.items.0.force_unlock', true)
+            ->set('data.items.0.spare_parts.0.force_unlock', true)
+            ->call('create')
+            ->assertHasFormErrors(['items.0.unlock_reason' => 'required', 'items.0.spare_parts.0.unlock_reason' => 'required']);
+        $this->assertDatabaseCount('product_unlocks', 0);
+        $form->set('data.items.0.unlock_reason', 'Solicitud del cliente')
+            ->set('data.items.0.spare_parts.0.unlock_reason', 'Repuesto adicional solicitado')
+            ->call('create')->assertHasNoFormErrors();
+        $this->assertDatabaseCount('product_unlocks', 2);
     }
 
     public function test_a_user_cannot_create_a_valuation_for_an_unassigned_company(): void
@@ -567,9 +605,205 @@ class ValuationWorkflowTest extends TestCase
         $area = Area::query()->where('nombre', $areaName)->firstOrFail();
         $role->update(['area_id' => $area->getKey()]);
         $user->assignRole($role);
-        $area->companies()->attach($company);
+        $area->companies()->syncWithoutDetaching([$company->getKey()]);
 
         return $user;
+    }
+
+    public function test_employee_can_add_multiple_products_from_catalog_picker_and_save_valuation(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        QuotationSetting::current()->update(['exchange_rate' => '3.750000']);
+        $company = $this->createCompany('Empresa Catálogo S.A.C.');
+        $user = $this->userWithCompanyRole($company, 'ventas');
+        $client = $this->createClient($company);
+        $first = $this->createCategorizedProduct($company, 'CAT-001', 'Martillo de acero', 'ferreteria', 'HERRAMIENTAS');
+        $second = $this->createCategorizedProduct($company, 'CAT-002', 'Taladro percutor', 'ferreteria', 'ELECTRICOS');
+
+        $this->actingAs($user);
+        Filament::setCurrentPanel('cotizacion');
+
+        $component = Livewire::test(CreateValuation::class)
+            ->fillForm([
+                'company_id' => $company->getKey(),
+                'company_client_id' => $client->getKey(),
+            ])
+            ->callAction(
+                \Filament\Actions\Testing\TestAction::make('addProducts')->schemaComponent('items'),
+                data: [
+                    'company_product_ids' => [$first->getKey(), $second->getKey()],
+                ],
+            );
+
+        $items = array_values((array) $component->get('data.items'));
+        $this->assertCount(2, $items);
+        $this->assertSame($first->getKey(), $items[0]['company_product_id']);
+        $this->assertSame($second->getKey(), $items[1]['company_product_id']);
+
+        $component->call('create')->assertHasNoFormErrors();
+
+        $this->assertDatabaseCount('valuations', 1);
+        $this->assertDatabaseCount('valuation_items', 2);
+    }
+
+    public function test_commercial_user_can_open_resumen_dashboard_with_pending_items_and_drafts(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $company = $this->createCompany('Empresa Resumen S.A.C.');
+        $user = $this->userWithCompanyRole($company, 'ventas');
+        $client = $this->createClient($company);
+        $product = $this->createProduct($company, '118.0000', 'PEN', '1.0000');
+        app(SaveValuation::class)->handle($user, $this->valuationData($company, $client, $product));
+
+        $this->actingAs($user)
+            ->get('/cotizacion/resumen')
+            ->assertOk();
+
+        Filament::setCurrentPanel('cotizacion');
+        Livewire::test(\App\Filament\Pages\Dashboard::class)
+            ->assertSeeText('Valorizado este mes')
+            ->assertSeeText('Pendientes de atención')
+            ->assertSeeText('Mis borradores');
+    }
+
+    public function test_commercial_user_can_view_unlock_history_in_reports(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $company = $this->createCompany('Empresa Auditoría S.A.C.');
+        $user = $this->userWithCompanyRole($company, 'ventas');
+        $client = $this->createClient($company, 'Cliente Auditoría S.A.');
+        $product = $this->createProduct($company, '118.0000', 'PEN', '1.0000');
+
+        $data = $this->valuationData($company, $client, $product);
+        app(SaveValuation::class)->handle($user, $data);
+
+        $forcedData = $data;
+        $forcedData['items'][0]['force_unlock'] = true;
+        $forcedData['items'][0]['unlock_reason'] = 'Urgencia operativa solicitada por cliente';
+        app(SaveValuation::class)->handle($user, $forcedData);
+
+        $this->actingAs($user)
+            ->get('/cotizacion/reportes?tab=desbloqueos')
+            ->assertOk()
+            ->assertSeeText('Urgencia operativa solicitada por cliente')
+            ->assertSeeText('Cliente Auditoría S.A.')
+            ->assertSeeText($user->name);
+    }
+
+    public function test_employees_see_only_their_own_records_while_area_supervisors_see_their_team_and_locks_stay_shared(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $company = $this->createCompany('Empresa Equipo S.A.C.');
+        $employeeA = $this->userWithCompanyRole($company, 'ventas');
+        $employeeB = $this->userWithCompanyRole($company, 'ventas');
+        $client = $this->createClient($company, 'Cliente Compartido S.A.');
+        $product = $this->createProduct($company, '118.0000', 'PEN', '1.0000');
+
+        $valuationA = app(SaveValuation::class)->handle(
+            $employeeA,
+            $this->valuationData($company, $client, $product),
+        );
+        $quotationA = app(\App\Actions\Quotations\CreateQuotation::class)->handle($employeeA, $valuationA, [
+            'quotation_number' => 'COT-TEAM-001',
+            'currency' => 'PEN',
+            'payment_method' => 'Contado',
+        ]);
+
+        // Employee B cannot view Employee A's valuation or quotation
+        $this->assertFalse($employeeB->can('view', $valuationA));
+        $this->assertFalse($employeeB->can('view', $quotationA));
+        $this->assertSame(0, \App\Models\Valuation::query()->visibleTo($employeeB)->count());
+        $this->assertSame(0, \App\Models\Quotation::query()->visibleTo($employeeB)->count());
+
+        // Product lock remains shared between employees of the same company and client
+        try {
+            app(SaveValuation::class)->handle($employeeB, $this->valuationData($company, $client, $product));
+            $this->fail('Se esperaba que el producto siguiera bloqueado para otro empleado.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('items.0.company_product_id', $exception->errors());
+        }
+
+        // Area supervisor with valuations.view_team sees Employee A's records
+        $cotizacionArea = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $supervisorRole = Role::create([
+            'name' => 'encargado_cotizacion',
+            'guard_name' => 'web',
+            'area_id' => $cotizacionArea->getKey(),
+        ]);
+        $supervisorRole->syncPermissions(['valuations.view', 'valuations.view_team']);
+        $supervisor = User::factory()->create();
+        $supervisor->assignRole($supervisorRole);
+
+        $this->assertTrue($supervisor->can('view', $valuationA));
+        $this->assertTrue($supervisor->can('view', $quotationA));
+        $this->assertSame(1, \App\Models\Valuation::query()->visibleTo($supervisor)->count());
+        $this->assertSame(1, \App\Models\Quotation::query()->visibleTo($supervisor)->count());
+    }
+
+    public function test_multiple_employees_can_save_valuations_concurrently_for_different_clients_without_interference(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $company = $this->createCompany('Empresa Simultánea S.A.C.');
+        $employeeA = $this->userWithCompanyRole($company, 'ventas');
+        $employeeB = $this->userWithCompanyRole($company, 'ventas');
+        $clientA = $this->createClient($company, 'Cliente Alfa S.A.');
+        $clientB = $this->createClient($company, 'Cliente Beta S.A.');
+        $product = $this->createProduct($company, '118.0000', 'PEN', '1.0000');
+
+        $valuationA = app(SaveValuation::class)->handle($employeeA, $this->valuationData($company, $clientA, $product));
+        $valuationB = app(SaveValuation::class)->handle($employeeB, $this->valuationData($company, $clientB, $product));
+
+        $this->assertSame($employeeA->id, (int) $valuationA->created_by);
+        $this->assertSame($employeeB->id, (int) $valuationB->created_by);
+        $this->assertSame([$valuationA->id], \App\Models\Valuation::query()->visibleTo($employeeA)->pluck('id')->all());
+        $this->assertSame([$valuationB->id], \App\Models\Valuation::query()->visibleTo($employeeB)->pluck('id')->all());
+    }
+
+    public function test_employee_can_request_unlock_and_supervisor_authorizes_with_one_click(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $company = $this->createCompany('Empresa Autorización S.A.C.');
+        $employee = $this->userWithCompanyRole($company, 'ventas');
+        $client = $this->createClient($company, 'Cliente Bloqueado S.A.');
+        $product = $this->createProduct($company, '118.0000', 'PEN', '1.0000');
+
+        $cotizacionArea = Area::query()->where('nombre', 'Cotización')->firstOrFail();
+        $supervisorRole = Role::create([
+            'name' => 'encargado_notificaciones',
+            'guard_name' => 'web',
+            'area_id' => $cotizacionArea->getKey(),
+        ]);
+        $supervisorRole->syncPermissions(['valuations.view', 'valuations.view_team', 'valuations.create']);
+        $supervisor = User::factory()->create();
+        $supervisor->assignRole($supervisorRole);
+
+        $data = $this->valuationData($company, $client, $product);
+        app(SaveValuation::class)->handle($employee, $data);
+
+        $request = app(\App\Actions\Valuations\RequestProductUnlock::class)->handle(
+            $employee,
+            $company->id,
+            $client->id,
+            $product->id,
+            'El cliente solicitó un ajuste urgente de precio',
+        );
+
+        $this->assertSame('pending', $request->status);
+        $this->assertDatabaseCount('notifications', 1);
+        $notification = $supervisor->notifications()->firstOrFail();
+        $this->assertSame('Solicitud de desbloqueo', $notification->data['title']);
+
+        $this->actingAs($supervisor)
+            ->get(route('cotizacion.unlock-requests.approve', $request))
+            ->assertRedirect(route('filament.cotizacion.pages.reportes', ['tab' => 'desbloqueos']));
+
+        $this->assertSame('approved', $request->refresh()->status);
+        $this->assertSame($supervisor->id, (int) $request->approved_by);
+
+        $unlockedValuation = app(SaveValuation::class)->handle($employee, $data);
+        $this->assertNotNull($request->refresh()->consumed_by_valuation_id);
+        $this->assertSame($unlockedValuation->id, (int) $request->consumed_by_valuation_id);
+        $this->assertDatabaseCount('product_unlocks', 1);
     }
 
     /**

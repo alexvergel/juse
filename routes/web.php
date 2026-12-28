@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegistrationController;
 use App\Http\Controllers\EmployeeProfileController;
+use App\Http\Controllers\ProductUnlockRequestController;
 use App\Http\Controllers\QuotationExportController;
 use Illuminate\Support\Facades\Route;
 
@@ -45,4 +46,14 @@ Route::middleware(['auth', 'approved'])
             ->name('quotations.excel');
         Route::get('/valorizaciones/{valuation}/hoja-calculo', [QuotationExportController::class, 'valuationExcel'])
             ->name('valuations.excel');
+    });
+
+Route::middleware(['auth', 'approved'])
+    ->prefix('cotizacion/desbloqueos')
+    ->name('cotizacion.unlock-requests.')
+    ->group(function (): void {
+        Route::get('/{unlockRequest}/autorizar', [ProductUnlockRequestController::class, 'approve'])
+            ->name('approve');
+        Route::post('/{unlockRequest}/rechazar', [ProductUnlockRequestController::class, 'reject'])
+            ->name('reject');
     });

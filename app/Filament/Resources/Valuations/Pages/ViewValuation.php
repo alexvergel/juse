@@ -12,6 +12,7 @@ use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 
 class ViewValuation extends ViewRecord
@@ -21,16 +22,15 @@ class ViewValuation extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            Action::make('duplicateValuation')
-                ->label('Duplicar valorización')->color('gray')
-                ->visible(fn (Valuation $record) => auth()->user()->hasCompanyPermission($record->company, 'valuations.create'))
-                ->url(fn (Valuation $record) => ValuationResource::getUrl('create', ['duplicar' => $record->id])),
             Action::make('createQuotation')
-                ->visible(fn (Valuation $record) => auth()->user()->hasCompanyPermission($record->company, 'valuations.create'))
+                ->visible(fn (Valuation $record): bool => auth()->user()->hasCompanyPermission($record->company, 'valuations.create')
+                    && ! $record->quotations()->exists())
                 ->label('Crear cotización')
                 ->icon(Heroicon::DocumentPlus)
                 ->color('primary')
+                ->modalWidth(Width::FourExtraLarge)
                 ->fillForm(fn (Valuation $record): array => [
+                    'issued_at' => today()->toDateString(),
                     'delivery_address' => $record->client_delivery_address,
                 ])
                 ->schema(QuotationTerms::fields())
@@ -51,10 +51,16 @@ class ViewValuation extends ViewRecord
                     $this->redirect(QuotationResource::getUrl('view', ['record' => $quotation]));
                 }),
             Action::make('downloadExcel')
-                ->label('Exportar valorización')
+                ->label('Exportar Excel')
+                ->color('gray')
                 ->icon(Heroicon::ArrowDownTray)
                 ->url(fn (Valuation $record): string => route('cotizacion.exports.valuations.excel', $record))
                 ->openUrlInNewTab(),
+            Action::make('duplicateValuation')
+                ->label('Duplicar valorización')
+                ->color('gray')
+                ->visible(fn (Valuation $record) => auth()->user()->hasCompanyPermission($record->company, 'valuations.create'))
+                ->url(fn (Valuation $record) => ValuationResource::getUrl('create', ['duplicar' => $record->id])),
         ];
     }
 }

@@ -6,6 +6,9 @@
         <p>{{ $totals['message'] ?? 'Completa los datos para ver el cálculo.' }}</p>
     </div>
 @else
+    @if ($totals['line_count'] > 20)
+        <p class="cz-totals__alert" role="alert">Hay {{ $totals['line_count'] }} líneas. Puedes guardar la valorización, pero una cotización admite hasta 20 líneas, incluidos los repuestos.</p>
+    @endif
     <div class="cz-totals" x-data="{ expanded: false }" :class="{ 'cz-totals--expanded': expanded }">
         <button type="button" class="cz-totals__toggle" x-on:click="expanded = !expanded" :aria-expanded="expanded">
             <span aria-live="polite">S/ {{ $totals['total_pen'] }} · $ {{ $totals['total_usd'] }}</span>

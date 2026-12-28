@@ -2,12 +2,18 @@
 
 namespace App\Filament\Resources\Valuations\Schemas;
 
+use App\Filament\Resources\Quotations\QuotationResource;
+use App\Models\Quotation;
+use App\Models\Valuation;
+use App\Support\Pen;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\FontWeight;
@@ -23,7 +29,16 @@ class ValuationInfolist
                     ->extraAttributes(['class' => 'cz-doc-head'])
                     ->columnSpanFull()
                     ->schema([
-                        Grid::make(['default' => 2, 'md' => 4])->schema([
+                        Grid::make(['default' => 2, 'md' => 3, 'xl' => 6])->schema([
+                            TextEntry::make('id')
+                                ->label('N.º valorización')
+                                ->formatStateUsing(fn (int|string $state): string => 'V-'.str_pad((string) $state, 4, '0', STR_PAD_LEFT))
+                                ->weight(FontWeight::SemiBold),
+                            TextEntry::make('commercial_status')
+                                ->label('Estado')
+                                ->badge()
+                                ->state(fn (Valuation $record): string => $record->quotations()->exists() ? 'Cotizada' : 'Sin cotizar')
+                                ->color(fn (string $state): string => $state === 'Cotizada' ? 'success' : 'warning'),
                             TextEntry::make('client_name')
                                 ->label('Cliente')
                                 ->size(TextSize::Large)
@@ -31,8 +46,8 @@ class ValuationInfolist
                             TextEntry::make('company.legal_name')
                                 ->label('Empresa'),
                             TextEntry::make('valued_at')
-                                ->label('Fecha')
-                                ->dateTime('d/m/Y H:i'),
+                                ->label('Fecha de valorización')
+                                ->date('d/m/Y'),
                             TextEntry::make('creator.name')
                                 ->label('Registrado por'),
                         ]),
@@ -42,39 +57,120 @@ class ValuationInfolist
                     ->extraAttributes(['class' => 'cz-doc'])
                     ->schema([
                         Group::make([
-                            Section::make('Detalle de productos')
-                                ->icon('heroicon-o-cube')
-                                ->schema([
-                                    RepeatableEntry::make('items')
-                                        ->hiddenLabel()
-                                        ->label('Detalle de productos')
-                                        ->table([
-                                            TableColumn::make('Código'),
-                                            TableColumn::make('Producto'),
-                                            TableColumn::make('Cantidad')->alignment(Alignment::End),
-                                            TableColumn::make('Precio unitario PEN')->alignment(Alignment::End),
-                                            TableColumn::make('Unitario sin IGV')->alignment(Alignment::End),
-                                            TableColumn::make('Total PEN')->alignment(Alignment::End),
-                                            TableColumn::make('Total USD')->alignment(Alignment::End),
-                                            TableColumn::make('Peso (kg)')->alignment(Alignment::End),
-                                        ])
+                            Tabs::make('valuation_tabs')
+                                ->tabs([
+                                    Tab::make('Detalle')
+                                        ->icon('heroicon-o-cube')
                                         ->schema([
-                                            TextEntry::make('product_code')
-                                                ->label('Código'),
-                                            TextEntry::make('product_description')
-                                                ->label('Producto'),
-                                            TextEntry::make('quantity')
-                                                ->label('Cantidad'),
-                                            TextEntry::make('unit_price_pen')
-                                                ->label('Precio unitario PEN'),
-                                            TextEntry::make('unit_net_pen')
-                                                ->label('Unitario sin IGV'),
-                                            TextEntry::make('line_total_pen')
-                                                ->label('Total PEN'),
-                                            TextEntry::make('line_total_usd')
-                                                ->label('Total USD'),
-                                            TextEntry::make('total_weight')
-                                                ->label('Peso (kg)'),
+                                            RepeatableEntry::make('items')
+                                                ->hiddenLabel()
+                                                ->label('Detalle de productos')
+                                                ->table([
+                                                    TableColumn::make('Código'),
+                                                    TableColumn::make('Producto'),
+                                                    TableColumn::make('Cantidad')->alignment(Alignment::End),
+                                                    TableColumn::make('Precio unitario PEN')->alignment(Alignment::End),
+                                                    TableColumn::make('Unitario sin IGV')->alignment(Alignment::End),
+                                                    TableColumn::make('Total PEN')->alignment(Alignment::End),
+                                                    TableColumn::make('Total USD')->alignment(Alignment::End),
+                                                    TableColumn::make('Peso (kg)')->alignment(Alignment::End),
+                                                ])
+                                                ->schema([
+                                                    TextEntry::make('product_code')
+                                                        ->label('Código'),
+                                                    TextEntry::make('product_description')
+                                                        ->label('Producto'),
+                                                    TextEntry::make('quantity')
+                                                        ->formatStateUsing(fn ($state): string => rtrim(rtrim(number_format((float) $state, 4, '.', ''), '0'), '.') ?: '0')
+                                                        ->label('Cantidad'),
+                                                    TextEntry::make('unit_price_pen')->formatStateUsing(Pen::format(...))
+                                                        ->label('Precio unitario PEN'),
+                                                    TextEntry::make('unit_net_pen')->formatStateUsing(Pen::format(...))
+                                                        ->label('Unitario sin IGV'),
+                                                    TextEntry::make('line_total_pen')->formatStateUsing(Pen::format(...))
+                                                        ->label('Total PEN'),
+                                                    TextEntry::make('line_total_usd')
+                                                        ->formatStateUsing(fn ($state): string => number_format((float) $state, 2, '.', ','))
+                                                        ->label('Total USD'),
+                                                    TextEntry::make('total_weight')
+                                                        ->formatStateUsing(fn ($state): string => number_format((float) $state, 2, '.', ','))
+                                                        ->label('Peso (kg)'),
+                                                ]),
+                                        ]),
+                                    Tab::make('Cotizaciones relacionadas')
+                                        ->icon('heroicon-o-document-text')
+                                        ->badge(fn (Valuation $record): ?int => ($count = $record->quotations()->count()) > 0 ? $count : null)
+                                        ->schema([
+                                            TextEntry::make('no_quotations')
+                                                ->hiddenLabel()
+                                                ->state('Esta valorización aún no tiene cotizaciones asociadas.')
+                                                ->visible(fn (Valuation $record): bool => ! $record->quotations()->exists()),
+                                            RepeatableEntry::make('quotations')
+                                                ->hiddenLabel()
+                                                ->visible(fn (Valuation $record): bool => $record->quotations()->exists())
+                                                ->table([
+                                                    TableColumn::make('N.º cotización'),
+                                                    TableColumn::make('Versión')->alignment(Alignment::End),
+                                                    TableColumn::make('Emisión'),
+                                                    TableColumn::make('Estado'),
+                                                    TableColumn::make('Moneda'),
+                                                ])
+                                                ->schema([
+                                                    TextEntry::make('quotation_number')
+                                                        ->label('N.º cotización')
+                                                        ->weight(FontWeight::SemiBold)
+                                                        ->url(fn (Quotation $record): string => QuotationResource::getUrl('view', ['record' => $record])),
+                                                    TextEntry::make('version')
+                                                        ->label('Versión'),
+                                                    TextEntry::make('issued_at')
+                                                        ->label('Emisión')
+                                                        ->date('d/m/Y'),
+                                                    TextEntry::make('status')
+                                                        ->label('Estado')
+                                                        ->badge()
+                                                        ->state(fn (Quotation $record): string => $record->commercialStatus())
+                                                        ->formatStateUsing(fn (string $state): string => Quotation::STATES[$state] ?? $state)
+                                                        ->color(fn (string $state): string => match ($state) {
+                                                            'approved' => 'success',
+                                                            'expired', 'rejected' => 'danger',
+                                                            'negotiating' => 'warning',
+                                                            'issued' => 'info',
+                                                            'sent' => 'primary',
+                                                            default => 'gray',
+                                                        }),
+                                                    TextEntry::make('currency')
+                                                        ->label('Moneda')
+                                                        ->badge(),
+                                                ]),
+                                        ]),
+                                    Tab::make('Desbloqueos')
+                                        ->icon('heroicon-o-lock-open')
+                                        ->badge(fn (Valuation $record): ?int => ($count = $record->productUnlocks()->count()) > 0 ? $count : null)
+                                        ->schema([
+                                            TextEntry::make('no_unlocks')
+                                                ->hiddenLabel()
+                                                ->state('No se realizaron desbloqueos forzados en esta valorización.')
+                                                ->visible(fn (Valuation $record): bool => ! $record->productUnlocks()->exists()),
+                                            RepeatableEntry::make('productUnlocks')
+                                                ->hiddenLabel()
+                                                ->visible(fn (Valuation $record): bool => $record->productUnlocks()->exists())
+                                                ->table([
+                                                    TableColumn::make('Producto'),
+                                                    TableColumn::make('Responsable'),
+                                                    TableColumn::make('Motivo'),
+                                                    TableColumn::make('Fecha y hora'),
+                                                ])
+                                                ->schema([
+                                                    TextEntry::make('companyProduct.masterProduct.description')
+                                                        ->label('Producto'),
+                                                    TextEntry::make('user.name')
+                                                        ->label('Responsable'),
+                                                    TextEntry::make('reason')
+                                                        ->label('Motivo'),
+                                                    TextEntry::make('unlocked_at')
+                                                        ->label('Fecha y hora')
+                                                        ->dateTime('d/m/Y H:i'),
+                                                ]),
                                         ]),
                                 ]),
                         ])
@@ -84,17 +180,17 @@ class ValuationInfolist
                                 ->icon('heroicon-o-calculator')
                                 ->extraAttributes(['class' => 'cz-doc-totals'])
                                 ->schema([
-                                    TextEntry::make('total_pen')
+                                    TextEntry::make('total_pen')->formatStateUsing(Pen::format(...))
                                         ->label('Total PEN')
                                         ->prefix('S/ ')
                                         ->size(TextSize::Large)
                                         ->weight(FontWeight::SemiBold)
                                         ->extraEntryWrapperAttributes(['class' => 'cz-total-main']),
-                                    TextEntry::make('subtotal_pen')
+                                    TextEntry::make('subtotal_pen')->formatStateUsing(Pen::format(...))
                                         ->label('Subtotal PEN')
                                         ->prefix('S/ ')
                                         ->inlineLabel(),
-                                    TextEntry::make('tax_pen')
+                                    TextEntry::make('tax_pen')->formatStateUsing(Pen::format(...))
                                         ->label('IGV PEN')
                                         ->prefix('S/ ')
                                         ->inlineLabel(),
@@ -139,7 +235,12 @@ class ValuationInfolist
                                 ->icon('heroicon-o-adjustments-horizontal')
                                 ->collapsible()
                                 ->schema([
+                                    TextEntry::make('created_at')
+                                        ->label('Registro en el sistema')
+                                        ->dateTime('d/m/Y H:i')
+                                        ->inlineLabel(),
                                     TextEntry::make('exchange_rate')
+                                        ->formatStateUsing(fn ($state): string => number_format((float) $state, 3, '.', ''))
                                         ->label('Tipo de cambio PEN/USD')
                                         ->inlineLabel(),
                                     TextEntry::make('tax_rate')

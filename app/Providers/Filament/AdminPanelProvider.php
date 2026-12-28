@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Login;
 use App\Filament\Pages\CommercialReports;
+use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\CompanyClients\CompanyClientReadOnlyResource;
 use App\Filament\Resources\CompanyProducts\CompanyProductResource;
 use App\Filament\Resources\Quotations\QuotationResource;
@@ -48,6 +49,8 @@ class AdminPanelProvider extends PanelProvider
             ->spaUrlExceptions(fn (): array => [route('home')])
             ->topbar()
             ->topNavigation()
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('15s')
             ->themeSwitcher(false)
             ->collapsibleNavigationGroups(false)
             ->resourceCreatePageRedirect('index')
@@ -68,6 +71,7 @@ class AdminPanelProvider extends PanelProvider
                 QuotationResource::class,
             ])
             ->pages([
+                Dashboard::class,
                 CommercialReports::class,
             ])
             ->userMenu(position: UserMenuPosition::Topbar)
@@ -143,6 +147,12 @@ class AdminPanelProvider extends PanelProvider
                     ->url(fn (): string => route('filament.cotizacion.resources.cotizaciones.index'))
                     ->sort(2)
                     ->visible(fn (): bool => QuotationResource::canAccess()),
+                NavigationItem::make('Resumen')
+                    ->key(Dashboard::class)
+                    ->icon(Heroicon::OutlinedHomeModern)
+                    ->activeWhen(fn (): bool => request()->routeIs('filament.cotizacion.pages.resumen'))
+                    ->url(fn (): string => Dashboard::getUrl())
+                    ->sort(3),
             ]),
             NavigationGroup::make()->items([
                 NavigationItem::make(CompanyClientReadOnlyResource::getNavigationLabel())

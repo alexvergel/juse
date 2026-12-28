@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -133,5 +134,10 @@ class Company extends Model
         return $this->belongsToMany(MasterProduct::class, 'company_products')
             ->withPivot(['company_code', 'price', 'currency', 'is_active'])
             ->withTimestamps();
+    }
+
+    public function marketingAssetLinks(): MorphOne
+    {
+        return $this->morphOne(MarketingAssetLink::class, 'linkable');
     }
 }

@@ -494,6 +494,36 @@ class SystemReportsTest extends TestCase
         );
     }
 
+    public function test_product_reports_only_round_soles_for_display(): void
+    {
+        $company = Company::query()->create(['legal_name' => 'Empresa de prueba']);
+        $assignment = $this->createProductAssignment($company, 'PEN-01', 'Producto', '2026-03-04');
+        $assignment->update(['price' => '374.4970']);
+        $assignment->masterProduct->update(['price_pen' => '1250.5000', 'unit_weight' => '0.1234']);
+
+        $summary = new SystemReportExport('company_products', CompanyProduct::query(), []);
+        $this->assertSame('374.50', $summary->displayValues($assignment)[4]);
+        $this->assertSame('374.50', $summary->pdfValues($assignment)[2]);
+        $this->assertSame(374.497, $summary->map($assignment)[4]);
+
+        $full = new SystemReportExport('company_products', CompanyProduct::query(), [], true);
+        $this->assertSame('374.50', $full->pdfValues($assignment)[3]);
+        $this->assertSame('1,250.50', $full->displayValues($assignment)[14]);
+        $this->assertSame('0.1234', $full->displayValues($assignment)[18]);
+        $this->assertSame(1250.5, $full->map($assignment)[14]);
+
+        $assignment->update(['price' => 0]);
+        $file = tempnam(sys_get_temp_dir(), 'junova-report-');
+        try {
+            file_put_contents($file, Excel::raw($full, 'Xlsx'));
+            $sheet = IOFactory::load($file)->getActiveSheet();
+            $this->assertSame('0.00', $sheet->getCell('D8')->getFormattedValue());
+            $this->assertSame('1,250.50', $sheet->getCell('O8')->getFormattedValue());
+        } finally {
+            unlink($file);
+        }
+    }
+
     private function signInAsSuperAdmin(): User
     {
         $this->seed(AccessControlSeeder::class);
