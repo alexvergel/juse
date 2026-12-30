@@ -73,7 +73,7 @@ class AdministrationPanelProvider extends PanelProvider
             ->brandLogoHeight('2.75rem')
             ->brandName('JUNOVA · Administración')
             ->colors([
-                'primary' => Color::Cyan,
+                'primary' => Color::Amber,
             ])
             ->navigation(function (NavigationBuilder $navigation): NavigationBuilder {
                 if (request()->segment(1) === 'cotizacion') {

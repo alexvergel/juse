@@ -37,6 +37,7 @@
                         <label>
                             <span>Ordenar por</span>
                             <select wire:model.live="sortBy">
+                                <option value="alta">Más recientes primero</option>
                                 <option value="nombre">Nombre A–Z</option>
                                 <option value="inverso">Nombre Z–A</option>
                                 <option value="reciente">Última edición</option>
@@ -53,7 +54,7 @@
                     </div>
                     <div class="mk-info">
                         <label><input type="checkbox" wire:model.live="recentOnly"> Últimos 7 días</label>
-                        @if ($filtered || $sortBy !== 'nombre')
+                        @if ($filtered || $sortBy !== 'alta')
                             <button type="button" class="jn-link" wire:click="clearOverviewFilter">Limpiar filtros</button>
                             <a class="jn-link" wire:navigate href="{{ \App\Filament\Marketing\Pages\MarketingDashboard::getUrl() }}">← Resumen</a>
                         @endif
@@ -77,6 +78,8 @@
                         }
                         $code = $mode === 'empresas' ? $record->company_code : null;
                         $id = $targetType.'-'.$record->id;
+                        $canComment = in_array($record->id, $editableIds, true);
+                        $pending = $openComments->get($record->id, collect())->pluck('pending', 'field');
                     @endphp
                     <article class="mk-entry" wire:key="marketing-{{ $id }}" x-data="{
                         expanded: false, copied: '', manual: '', timer: null,
@@ -117,16 +120,29 @@
                                 </div>
                                 <div class="mk-chips" id="links-{{ $id }}">
                                     @foreach ($links as $field => $item)
-                                        <div wire:key="asset-{{ $id }}-{{ $field }}-{{ $loop->index }}" class="mk-chip" @if ($loop->index >= 4) x-show="expanded" x-cloak @endif>
-                                            <a href="{{ $item['url'] }}" target="_blank" rel="noopener noreferrer" title="Abrir {{ $item['label'] }}">
-                                                {{ $item['label'] }}
-                                                <x-filament::icon icon="heroicon-m-arrow-top-right-on-square" />
-                                            </a>
-                                            <button type="button" data-field="{{ $field }}" x-on:click="copy($el)"
-                                                aria-label="Copiar enlace de {{ $item['label'] }} · {{ $record->legal_name }}" title="Copiar enlace">
-                                                <span x-show="copied !== '{{ $field }}'"><x-filament::icon icon="heroicon-o-square-2-stack" /></span>
-                                                <span x-cloak x-show="copied === '{{ $field }}'"><x-filament::icon icon="heroicon-m-check" /><span class="mk-copied">Copiado</span></span>
-                                            </button>
+                                        <div wire:key="asset-{{ $id }}-{{ $field }}-{{ $loop->index }}" class="mk-chip-wrap" @if ($loop->index >= 4) x-show="expanded" x-cloak @endif>
+                                            <div class="mk-chip">
+                                                <a href="{{ $item['url'] }}" target="_blank" rel="noopener noreferrer" title="Abrir {{ $item['label'] }}">
+                                                    {{ $item['label'] }}
+                                                    <x-filament::icon icon="heroicon-m-arrow-top-right-on-square" />
+                                                </a>
+                                                <button type="button" data-field="{{ $field }}" x-on:click="copy($el)"
+                                                    aria-label="Copiar enlace de {{ $item['label'] }} · {{ $record->legal_name }}" title="Copiar enlace">
+                                                    <span x-show="copied !== '{{ $field }}'"><x-filament::icon icon="heroicon-o-square-2-stack" /></span>
+                                                    <span x-cloak x-show="copied === '{{ $field }}'"><x-filament::icon icon="heroicon-m-check" /><span class="mk-copied">Copiado</span></span>
+                                                </button>
+                                                @if ($canComment)
+                                                    <button type="button" class="mk-chip-comment-btn"
+                                                        wire:click="mountAction('addComment', { type: '{{ $targetType }}', id: {{ $record->id }}, prefill_field: '{{ $field }}' })"
+                                                        title="Comentarios de {{ $item['label'] }}"
+                                                        aria-label="Comentarios de {{ $item['label'] }}">
+                                                        <x-filament::icon icon="heroicon-o-chat-bubble-left-ellipsis" />
+                                                        @if (isset($pending[$field]))
+                                                            <span class="mk-chip-comment-count" aria-label="{{ $pending[$field] }} pendientes">{{ $pending[$field] }}</span>
+                                                        @endif
+                                                    </button>
+                                                @endif
+                                            </div>
                                         </div>
                                     @endforeach
                                     @if (count($links) > 4)
@@ -175,9 +191,12 @@
                             @else
                                 <small>Solo lectura</small>
                             @endif
-                            @if (in_array($record->id, $historyIds, true))
-                                <button type="button" class="mk-history-btn" wire:click="mountAction('linkHistory', { type: '{{ $targetType }}', id: {{ $record->id }} })">
-                                    <x-filament::icon icon="heroicon-o-clock" class="size-4" /> Historial
+                            @if ($canComment)
+                                <button type="button" class="mk-history-btn" wire:click="mountAction('addComment', { type: '{{ $targetType }}', id: {{ $record->id }} })">
+                                    <x-filament::icon icon="heroicon-o-chat-bubble-left-ellipsis" class="size-4" /> Comentarios
+                                    @if ($pending->sum())
+                                        <span class="mk-thread-total" aria-label="{{ $pending->sum() }} pendientes">{{ $pending->sum() }}</span>
+                                    @endif
                                 </button>
                             @endif
                         </div>

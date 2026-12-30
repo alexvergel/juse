@@ -84,7 +84,7 @@ class UsersTable
                         default => $query,
                     }),
                 SelectFilter::make('company')->label('Empresa')->searchable()
-                    ->options(fn () => Company::orderBy('legal_name')->pluck('legal_name', 'id'))
+                    ->options(fn () => Company::newestRegistrations()->pluck('legal_name', 'id'))
                     ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null,
                         fn ($q, $id) => $q->whereHas('roles.area.companies', fn ($c) => $c->whereKey($id)))),
                 SelectFilter::make('area')

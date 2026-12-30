@@ -20,6 +20,8 @@ class CompaniesTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->defaultSort(fn ($query) => $query->newestRegistrations())
+            ->defaultSortOptionLabel('Más recientes primero')
             ->columns([
                 Stack::make([
                     ImageColumn::make('logo_path')

@@ -21,7 +21,8 @@ class MasterClientsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->defaultSort('legal_name')
+            ->defaultSort(fn ($query) => $query->newestRegistrations())
+            ->defaultSortOptionLabel('Más recientes primero')
             ->columns([
                 Stack::make([
                     ImageColumn::make('logo_path')

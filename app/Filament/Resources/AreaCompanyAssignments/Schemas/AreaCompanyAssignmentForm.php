@@ -19,7 +19,7 @@ class AreaCompanyAssignmentForm
                     ->schema([
                         CheckboxList::make('companies')
                             ->label('Empresas')
-                            ->relationship(titleAttribute: 'legal_name')
+                            ->relationship(titleAttribute: 'legal_name', modifyQueryUsing: fn ($query) => $query->newestRegistrations())
                             ->searchable()
                             ->bulkToggleable()
                             ->columns(2),

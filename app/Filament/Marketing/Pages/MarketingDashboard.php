@@ -94,7 +94,7 @@ class MarketingDashboard extends Page
         $pending = max(0, $total - $covered);
         $preview = $pending ? (clone $records)
             ->whereDoesntHave('marketingAssetLinks', fn (Builder $q) => $q->withResources($fields))
-            ->orderBy('legal_name')->orderBy('id')->limit(3)->get(['id', 'legal_name', 'tax_id']) : collect();
+            ->newestRegistrations()->limit(3)->get(['id', 'legal_name', 'tax_id']) : collect();
 
         return [
             'label' => $label,

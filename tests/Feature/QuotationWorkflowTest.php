@@ -11,12 +11,14 @@ use App\Filament\Resources\Quotations\Pages\ListQuotations;
 use App\Filament\Resources\Quotations\Pages\ViewQuotation;
 use App\Filament\Resources\Valuations\Pages\CreateValuation;
 use App\Filament\Resources\Valuations\Pages\ListValuations;
+use App\Filament\Resources\Valuations\Pages\ViewValuation;
 use App\Models\Area;
 use App\Models\Company;
 use App\Models\CompanyClient;
 use App\Models\CompanyProduct;
 use App\Models\MasterClient;
 use App\Models\MasterProduct;
+use App\Models\Quotation;
 use App\Models\QuotationSetting;
 use App\Models\User;
 use App\Models\Valuation;
@@ -25,10 +27,12 @@ use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -144,6 +148,23 @@ class QuotationWorkflowTest extends TestCase
         }
     }
 
+    public function test_valuation_detail_distinguishes_unit_prices_and_totals_with_and_without_igv(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        [$company, $client, $product, $user] = $this->commercialSetup();
+        $valuation = $this->saveValuation($user, $company, $client, [$product]);
+
+        $this->actingAs($user)->get('/cotizacion/valorizaciones/'.$valuation->id)
+            ->assertOk()
+            ->assertSeeTextInOrder([
+                'P. unitario con IGV (S/)',
+                'P. unitario sin IGV (S/)',
+                'Total con IGV (S/)',
+                'Total con IGV (USD)',
+                '118.00', '100.00', '236.00', '62.93',
+            ]);
+    }
+
     public function test_pen_amounts_display_cents_without_rounding_stored_or_exported_values(): void
     {
         $this->seed(AccessControlSeeder::class);
@@ -177,6 +198,55 @@ class QuotationWorkflowTest extends TestCase
             }
         } finally {
             unlink($file);
+        }
+    }
+
+    public function test_company_template_exports_saved_quotation_and_expands_product_rows(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $this->seed(AccessControlSeeder::class);
+        [$company, $client, $product, $user] = $this->commercialSetup();
+        $master = $product->masterProduct->replicate();
+        $master->code = '0002';
+        $master->description = 'Segundo producto';
+        $master->save();
+        $second = $product->replicate();
+        $second->master_product_id = $master->id;
+        $second->save();
+        $valuation = $this->saveValuation($user, $company, $client, [$product, $second]);
+        $quotation = app(CreateQuotation::class)->handle($user, $valuation, [
+            'quotation_number' => 'COT-FORMATO', 'currency' => 'PEN', 'payment_method' => 'Contado',
+        ]);
+        $company->update(['legal_name' => 'Nombre posterior']);
+        $line = $valuation->items()->first();
+        $line->update(['product_description' => '=1+2']);
+        $book = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
+        $book->getActiveSheet()->fromArray([
+            ['{{numero}}', '{{fecha}}', '{{empresa}}', '{{ruc_empresa}}'],
+            ['{{cliente}}', '{{ruc_cliente}}', '{{moneda}}'],
+            ['{{item}}', '{{codigo}}', '{{descripcion}}', '{{unidad}}', '{{cantidad}}', '{{precio}}', '{{importe}}'],
+            ['{{subtotal}}', '{{igv}}', '{{total}}'],
+        ]);
+        $file = tempnam(sys_get_temp_dir(), 'template');
+        try {
+            (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save($file);
+            app(\App\Services\Formats\StoreCompanyFormat::class)->save($company, 'quotation', $file, 'formato.xlsx', null);
+            $response = $this->actingAs($user)->get(route('cotizacion.exports.quotations.excel', $quotation))
+                ->assertDownload('cotizacion-COT-FORMATO.xlsx');
+            $output = $response->baseResponse->getFile()->getPathname();
+            $sheet = (new Xlsx)->load($output)->getActiveSheet();
+            $this->assertSame('COT-FORMATO', $sheet->getCell('A1')->getValue());
+            $this->assertSame('Empresa de prueba', $sheet->getCell('C1')->getValue());
+            $this->assertSame('Destinatario de prueba', $sheet->getCell('A2')->getValue());
+            $this->assertSame('s', $sheet->getCell('C3')->getDataType());
+            $this->assertSame('0002', $sheet->getCell('B4')->getValue());
+            $this->assertEquals((float) $line->unit_net_pen, $sheet->getCell('F3')->getValue());
+            $this->assertEquals((float) $valuation->total_pen, $sheet->getCell('C5')->getValue());
+        } finally {
+            unlink($file);
+            if (isset($output)) {
+                @unlink($output);
+            }
         }
     }
 
@@ -338,11 +408,96 @@ class QuotationWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_future_commercial_dates_are_rejected_on_the_server(): void
+    public static function commercialMidnights(): array
     {
+        return [
+            'Lima antes del cambio de año' => ['America/Lima', '2027-01-01 04:59:59', '2026-12-31 23:59:59'],
+            'UTC en el mismo instante' => ['UTC', '2027-01-01 04:59:59', '2027-01-01 04:59:59'],
+            'medianoche en Lima' => ['America/Lima', '2027-01-01 05:00:00', '2027-01-01 00:00:00'],
+        ];
+    }
+
+    #[DataProvider('commercialMidnights')]
+    public function test_documents_default_to_the_local_registration_time(string $zone, string $utc, string $local): void
+    {
+        $this->useCommercialTimezone($zone);
+        $this->travelTo(Carbon::parse($utc, 'UTC'));
         $this->seed(AccessControlSeeder::class);
         [$company, $client, $product, $user] = $this->commercialSetup();
-        $future = today()->addDay()->toDateString();
+        $valuation = $this->saveValuation($user, $company, $client, [$product]);
+        $quote = app(CreateQuotation::class)->handle($user, $valuation, [
+            'quotation_number' => 'COT-TZ', 'currency' => 'PEN', 'payment_method' => 'Contado',
+        ]);
+
+        $valuation->refresh();
+        $quote->refresh();
+        foreach ([$valuation->created_at, $valuation->valued_at, $quote->created_at, $quote->issued_at] as $timestamp) {
+            $this->assertSame($local, $timestamp->toDateTimeString());
+            $this->assertSame($utc, $timestamp->copy()->utc()->toDateTimeString());
+        }
+    }
+
+    public function test_quotation_and_status_filters_expire_together_after_leap_day_in_lima(): void
+    {
+        $this->useCommercialTimezone('America/Lima');
+        $this->travelTo(Carbon::parse('2028-02-28 12:30:00', 'America/Lima'));
+        $this->seed(AccessControlSeeder::class);
+        [$company, $client, $product, $user] = $this->commercialSetup();
+        $valuation = $this->saveValuation($user, $company, $client, [$product]);
+        $quote = app(CreateQuotation::class)->handle($user, $valuation, [
+            'quotation_number' => 'COT-LEAP', 'currency' => 'PEN', 'payment_method' => 'Contado', 'validity_days' => 1,
+        ]);
+        $this->assertSame('2028-02-29', $quote->refresh()->expires_on->toDateString());
+
+        $this->travelTo(Carbon::parse('2028-03-01 04:59:59', 'UTC'));
+        $this->assertSame('draft', $quote->commercialStatus());
+        $this->assertTrue(Quotation::withStatus('draft')->whereKey($quote)->exists());
+        $this->assertFalse(Quotation::withStatus('expired')->whereKey($quote)->exists());
+
+        $this->travel(1)->second();
+        $this->assertSame('expired', $quote->commercialStatus());
+        $this->assertFalse(Quotation::withStatus('draft')->whereKey($quote)->exists());
+        $this->assertTrue(Quotation::withStatus('expired')->whereKey($quote)->exists());
+    }
+
+    public function test_backdated_draft_blocks_until_the_exact_local_registration_time_across_new_year(): void
+    {
+        $this->useCommercialTimezone('America/Lima');
+        $this->travelTo(Carbon::parse('2026-12-30 09:00:00', 'America/Lima'));
+        $this->seed(AccessControlSeeder::class);
+        [$company, $client, $product, $user] = $this->commercialSetup();
+        $company->update(['product_block_days' => 2]);
+        $valuation = $this->saveValuation($user, $company, $client, [$product]);
+
+        $this->travelTo(Carbon::parse('2027-01-01 03:15:20', 'UTC'));
+        $quote = app(CreateQuotation::class)->handle($user, $valuation, [
+            'quotation_number' => 'COT-BLOCK', 'currency' => 'PEN', 'payment_method' => 'Contado',
+            'issued_at' => '2026-12-20',
+        ]);
+        $this->assertSame('2026-12-20', $quote->issued_at->toDateString());
+        $this->assertSame('2026-12-31 22:15:20', $quote->created_at->toDateTimeString());
+
+        $this->travelTo(Carbon::parse('2027-01-03 03:15:19', 'UTC'));
+        try {
+            $this->saveValuation($user, $company, $client, [$product]);
+            $this->fail('El producto debe seguir bloqueado un segundo antes del vencimiento.');
+        } catch (ValidationException $error) {
+            $this->assertArrayHasKey('items.0.company_product_id', $error->errors());
+        }
+
+        $this->travel(1)->second();
+        $next = $this->saveValuation($user, $company, $client, [$product]);
+        $this->assertSame('2027-01-02 22:15:20', $next->created_at->toDateTimeString());
+        $this->assertDatabaseCount('product_unlocks', 0);
+    }
+
+    public function test_future_commercial_dates_are_rejected_on_the_server(): void
+    {
+        $this->useCommercialTimezone('America/Lima');
+        $this->travelTo(Carbon::parse('2027-01-01 04:59:59', 'UTC'));
+        $this->seed(AccessControlSeeder::class);
+        [$company, $client, $product, $user] = $this->commercialSetup();
+        $future = '2027-01-01';
         try {
             app(SaveValuation::class)->handle($user, [
                 'company_id' => $company->id, 'company_client_id' => $client->id,
@@ -364,6 +519,21 @@ class QuotationWorkflowTest extends TestCase
             $this->assertArrayHasKey('issued_at', $error->errors());
         }
         $this->assertDatabaseCount('quotations', 0);
+
+        $this->travel(1)->second();
+        $quote = app(CreateQuotation::class)->handle($user, $valuation, [
+            'quotation_number' => 'FUTURA', 'currency' => 'PEN',
+            'payment_method' => 'Contado', 'issued_at' => $future,
+        ]);
+        $this->assertSame('2027-01-01 00:00:00', $quote->issued_at->toDateTimeString());
+    }
+
+    private function useCommercialTimezone(string $zone): void
+    {
+        $original = date_default_timezone_get();
+        $this->beforeApplicationDestroyed(static fn () => date_default_timezone_set($original));
+        config(['app.timezone' => $zone]);
+        date_default_timezone_set($zone);
     }
 
     public function test_drafts_are_private_recoverable_and_cleared_on_save(): void
@@ -458,7 +628,7 @@ class QuotationWorkflowTest extends TestCase
 
         $this->actingAs($user);
         Filament::setCurrentPanel('cotizacion');
-        Livewire::test(\App\Filament\Resources\Valuations\Pages\ViewValuation::class, ['record' => $valuation->id])
+        Livewire::test(ViewValuation::class, ['record' => $valuation->id])
             ->assertActionHidden('createQuotation');
     }
 

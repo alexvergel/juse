@@ -75,7 +75,7 @@ class ListCompanyProducts extends ListRecords
                 'catalogProducts as active_catalog_products_count' => fn (Builder $query) => $query
                     ->where('company_products.is_active', true),
             ])
-            ->orderBy('legal_name')
+            ->newestRegistrations()
             ->paginate(12)
             ->withQueryString();
 

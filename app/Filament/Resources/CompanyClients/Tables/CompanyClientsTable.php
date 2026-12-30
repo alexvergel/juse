@@ -26,6 +26,8 @@ class CompanyClientsTable
     public static function configure(Table $table, bool $readOnly = false): Table
     {
         $table
+            ->defaultSort(fn ($query) => $query->newestRegistrations())
+            ->defaultSortOptionLabel('Más recientes primero')
             ->columns([
                 Stack::make([
                     Stack::make([

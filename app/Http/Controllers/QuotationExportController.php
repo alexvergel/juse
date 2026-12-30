@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Exports\QuotationExport;
 use App\Exports\ValuationExport;
+use App\Models\CompanyFormat;
 use App\Models\Quotation;
 use App\Models\User;
 use App\Models\Valuation;
+use App\Services\Formats\QuotationTemplate;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -37,6 +39,24 @@ class QuotationExportController extends Controller
     public function quotationExcel(Quotation $quotation): BinaryFileResponse
     {
         $quotation = $this->findQuotation($quotation);
+
+        $format = CompanyFormat::where('company_id', $quotation->company_id)->where('type', 'quotation')->first();
+        if ($format) {
+            $source = Storage::disk('local')->path($format->path.'.xlsx');
+            abort_unless(is_file($source), 409, 'No se encuentra el formato de la empresa. Solicita a Marketing que lo vuelva a subir.');
+            $output = tempnam(sys_get_temp_dir(), 'junova-quotation-');
+            try {
+                app(QuotationTemplate::class)->write($quotation, $source, $format->layout, $output, $format->field_map);
+
+                return response()->download($output, $this->filename('cotizacion', $quotation->quotation_number, 'xlsx'), [
+                    'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ])->deleteFileAfterSend();
+            } catch (\Throwable $error) {
+                @unlink($output);
+                report($error);
+                abort(409, 'No se pudo completar el formato. Solicita a Marketing que revise la plantilla de cotización.');
+            }
+        }
 
         return Excel::download(
             new QuotationExport($quotation),

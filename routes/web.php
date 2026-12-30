@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegistrationController;
+use App\Http\Controllers\CompanyFormatPreviewController;
 use App\Http\Controllers\EmployeeProfileController;
 use App\Http\Controllers\ProductUnlockRequestController;
 use App\Http\Controllers\QuotationExportController;
@@ -35,6 +36,9 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/perfil', [EmployeeProfileController::class, 'update'])
         ->name('profile.update');
 });
+
+Route::get('/marketing/formatos/{format}/vista-previa', CompanyFormatPreviewController::class)
+    ->middleware(['auth', 'approved'])->name('marketing.formats.preview');
 
 Route::middleware(['auth', 'approved'])
     ->prefix('cotizacion/exportaciones')

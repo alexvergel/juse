@@ -13,6 +13,7 @@ use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
@@ -210,46 +211,61 @@ class FilamentPanelAccessTest extends TestCase
             ->assertSee('screen === \'detail\'', false);
     }
 
-    public function test_both_panels_keep_their_navigation_and_separate_theme_shells(): void
+    public static function panelNavigationPaths(): array
+    {
+        return [
+            'cotizacion' => ['/cotizacion/clientes', 'cotizacion', true],
+            'administracion' => ['/administracion/areas', 'administracion', false],
+        ];
+    }
+
+    #[DataProvider('panelNavigationPaths')]
+    public function test_both_panels_keep_their_navigation_and_separate_theme_shells(string $path, string $prefix, bool $topbar): void
     {
         $this->seed(AccessControlSeeder::class);
         $user = User::factory()->create();
         $user->assignRole('super_admin');
         $this->actingAs($user);
 
-        foreach ([
-            '/cotizacion/clientes' => ['prefix' => 'cotizacion', 'topbar' => true],
-            '/administracion/areas' => ['prefix' => 'administracion', 'topbar' => false],
-        ] as $path => $panel) {
-            $response = $this->get($path)
-                ->assertOk()
-                ->assertSee('fi-width-full', false)
-                ->assertSee('wire:navigate', false)
-                ->assertSee('data-filament-navigation-skeleton', false)
-                ->assertSee('data-panel-prefix="'.$panel['prefix'].'"', false)
-                ->assertDontSee('fi-theme-switcher', false)
-                ->assertDontSee('fi-sidebar-group-collapse-btn', false)
-                ->assertDontSee('CONSULTORÍA INTEGRAL')
-                ->assertDontSee('hidden w-[15rem] shrink-0 border-r', false)
-                ->assertDontSee('h-16 shrink-0 items-center justify-between', false);
+        $response = $this->get($path)
+            ->assertOk()
+            ->assertSee('fi-width-full', false)
+            ->assertSee('wire:navigate', false)
+            ->assertSee('data-filament-navigation-skeleton', false)
+            ->assertSee('data-panel-prefix="'.$prefix.'"', false)
+            ->assertDontSee('fi-theme-switcher', false)
+            ->assertDontSee('CONSULTORÍA INTEGRAL')
+            ->assertDontSee('hidden w-[15rem] shrink-0 border-r', false)
+            ->assertDontSee('h-16 shrink-0 items-center justify-between', false);
 
-            if ($panel['topbar']) {
-                $response
-                    ->assertSee('fi-body-has-topbar', false)
-                    ->assertSee('cz-topbar-controls', false)
-                    ->assertSee('cz-location', false)
-                    ->assertSee('cz-collapse-btn', false)
-                    ->assertSee('juse-brand-logo--full', false)
-                    ->assertSee('juse-brand-logo--compact', false);
-            } else {
-                $response
-                    ->assertDontSee('fi-body-has-topbar', false)
-                    ->assertDontSee('cz-topbar-controls', false)
-                    ->assertSee(asset('images/junova-mark-light.svg'), false)
-                    ->assertSee(asset('images/junova-mark-dark.svg'), false)
-                    ->assertDontSee('juse-brand-logo--compact', false);
-            }
+        if ($topbar) {
+            $response
+                ->assertSee('fi-body-has-topbar', false)
+                ->assertDontSee('fi-sidebar-group-collapse-btn', false)
+                ->assertSee('cz-topbar-controls', false)
+                ->assertSee('cz-nav-back', false)
+                ->assertSeeText('Volver a JUNOVA')
+                ->assertSee('href="'.route('filament.cotizacion.resources.valorizaciones.create').'"', false)
+                ->assertSee('aria-label="Nueva valorización"', false)
+                ->assertSee('juse-brand-logo--full', false)
+                ->assertSee('juse-brand-logo--compact', false);
+        } else {
+            $response
+                ->assertDontSee('fi-body-has-topbar', false)
+                ->assertSee('fi-sidebar-group-collapse-btn', false)
+                ->assertDontSee('cz-topbar-controls', false)
+                ->assertSee(asset('images/junova-mark-light.svg'), false)
+                ->assertSee(asset('images/junova-mark-dark.svg'), false)
+                ->assertDontSee('juse-brand-logo--compact', false);
         }
+    }
+
+    public function test_administration_settings_keep_quotation_options_separate_from_theme_controls(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $user = User::factory()->create();
+        $user->assignRole('super_admin');
+        $this->actingAs($user);
 
         $this->get('/administracion/configuracion')
             ->assertOk()

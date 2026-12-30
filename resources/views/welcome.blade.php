@@ -23,7 +23,7 @@
         $greeting = \App\Services\Greeting::for($user ? $user->name : null, $now);
         $cards = [
             'cotizacion' => ['quotation', '#00aeda', 'Valorizaciones y cotizaciones'],
-            'administracion' => ['administration', '#4a80b8', 'Empresas, personas y catálogos'],
+            'administracion' => ['administration', '#d97706', 'Empresas, personas y catálogos'],
             'marketing' => ['marketing', '#8b7cf6', 'Oportunidades y campañas'],
             'sistemas' => ['systems', '#1fae83', 'Soporte, equipos y servicios'],
         ];

@@ -239,7 +239,7 @@ class AssignCompanyClients extends Page
     protected function getViewData(): array
     {
         $companies = $this->manageableCompanies()
-            ->orderBy('legal_name')
+            ->newestRegistrations()
             ->get(['companies.id', 'companies.legal_name']);
         $company = $companies->firstWhere('id', (int) $this->companyId);
         $canViewAssignments = $company && Filament::auth()->user()->hasCompanyPermission($company, 'clients.view');
@@ -256,8 +256,7 @@ class AssignCompanyClients extends Page
         $lastClientPage = max(1, (int) ceil($matchingClientCount / 50));
         $this->clientPage = min(max(1, $this->clientPage), $lastClientPage);
         $clients = $query
-            ->orderBy('legal_name')
-            ->orderBy('id')
+            ->newestRegistrations()
             ->forPage($this->clientPage, 50)
             ->get(['id', 'legal_name', 'tax_id']);
 

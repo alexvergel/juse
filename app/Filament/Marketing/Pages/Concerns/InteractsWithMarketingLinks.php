@@ -7,6 +7,7 @@ use App\Filament\Resources\Companies\Schemas\CompanyForm;
 use App\Filament\Resources\MasterClients\Schemas\MasterClientForm;
 use App\Models\Company;
 use App\Models\MarketingAssetLink;
+use App\Models\MarketingLinkChange;
 use App\Models\MasterClient;
 use App\Models\User;
 use Filament\Actions\Action;
@@ -26,7 +27,7 @@ use Livewire\WithPagination;
 
 trait InteractsWithMarketingLinks
 {
-    use HasMarketingHistory;
+    use HasMarketingComments;
     use WithPagination;
 
     #[Locked]
@@ -56,7 +57,7 @@ trait InteractsWithMarketingLinks
     public string $resourceType = '';
 
     #[Url(as: 'orden')]
-    public string $sortBy = 'nombre';
+    public string $sortBy = 'alta';
 
     #[Url(as: 'recientes')]
     public bool $recentOnly = false;
@@ -97,7 +98,7 @@ trait InteractsWithMarketingLinks
         return Action::make('editLinks')
             ->label('Editar enlaces')
             ->icon(Heroicon::OutlinedLink)
-            ->modalWidth(Width::FiveExtraLarge)
+            ->modalWidth(Width::SixExtraLarge)
             ->modalHeading(fn (array $arguments): string => ($arguments['type'] ?? '') === 'client'
                 ? 'Enlaces de diseño · Cliente'
                 : 'Enlaces de diseño · Empresa')
@@ -124,37 +125,78 @@ trait InteractsWithMarketingLinks
             })
             ->schema(function (): array {
                 $fields = $this->linkFields();
-                $groups = [
-                    'Identidad corporativa' => ['logo_url', 'letterhead_url', 'business_card_url'],
-                    'Documentos comerciales' => ['quotation_format_url', 'quotation_list_url', 'cover_letter_url'],
-                    'Publicidad y difusión' => ['banner_url', 'brochure_url', 'flyer_url', 'promo_video_url'],
-                    'Presencia digital' => ['website_url'],
-                    'Otros materiales' => ['bank_card_url', 'binder_spine_url'],
+                $components = [];
+
+                // Campos sueltos sin card, en orden específico de izquierda a derecha
+                // Los envolvemos en un Group con columnas para mantener el layout responsivo
+                $directFields = [
+                    'logo_url',
+                    'letterhead_url',
+                    'seals_url',
+                    'business_card_url',
+                    'cover_letter_url',
+                    'bank_card_url',
+                    'brochure_url',
+                    'flyer_url',
+                    'binder_spine_url',
                 ];
-                $sections = [];
-                foreach ($groups as $heading => $attributes) {
-                    $inputs = [];
-                    foreach (array_intersect($attributes, array_keys($fields)) as $attribute) {
-                        $inputs[] = TextInput::make($attribute)
-                            ->label($fields[$attribute])
+
+                $directInputs = [];
+                foreach (array_intersect($directFields, array_keys($fields)) as $attribute) {
+                    $directInputs[] = TextInput::make($attribute)
+                        ->label($fields[$attribute])
+                        ->maxLength(500)
+                        ->view('filament.marketing.pages.link-input', ['attribute' => $attribute]);
+                }
+
+                if ($directInputs) {
+                    $components[] = Group::make($directInputs)
+                        ->columns(['default' => 1, 'sm' => 2, 'lg' => 3]);
+                }
+
+                // Section: Formatos (3 campos con etiquetas combinadas)
+                $formatInputs = [];
+                foreach ([
+                    'format_quotation_url'   => 'Cotización',
+                    'format_requisition_url' => 'Requerimiento y Orden de Compra',
+                    'format_warehouse_exit_url' => 'Salida e Ingreso de almacén',
+                ] as $attribute => $label) {
+                    if (array_key_exists($attribute, $fields)) {
+                        $formatInputs[] = TextInput::make($attribute)
+                            ->label($label)
                             ->maxLength(500)
                             ->view('filament.marketing.pages.link-input', ['attribute' => $attribute]);
                     }
-                    if (count($inputs) === 3) {
-                        $inputs[2]->columnSpanFull();
-                    }
-                    if ($inputs) {
-                        $sections[] = Section::make($heading)->compact()
-                            ->extraAttributes(['class' => 'mk-form-group'])
-                            ->columns(['default' => 1, 'md' => min(2, count($inputs))])
-                            ->schema($inputs);
-                    }
                 }
-                $sections[] = Textarea::make('notes')->label('Observaciones')
+                if ($formatInputs) {
+                    $components[] = Section::make('Formatos')->compact()
+                        ->extraAttributes(['class' => 'mk-form-group'])
+                        ->columns(['default' => 1, 'sm' => 3])
+                        ->schema($formatInputs);
+                }
+
+                // Section: Presencia digital (incluye video publicitario)
+                $digitalFields = ['website_url', 'fanpage_url', 'promo_video_url'];
+                $digitalInputs = [];
+                foreach (array_intersect($digitalFields, array_keys($fields)) as $attribute) {
+                    $digitalInputs[] = TextInput::make($attribute)
+                        ->label($fields[$attribute])
+                        ->maxLength(500)
+                        ->view('filament.marketing.pages.link-input', ['attribute' => $attribute]);
+                }
+                if ($digitalInputs) {
+                    $components[] = Section::make('Presencia digital')->compact()
+                        ->extraAttributes(['class' => 'mk-form-group'])
+                        ->columns(['default' => 1, 'sm' => 2, 'lg' => min(3, count($digitalInputs))])
+                        ->schema($digitalInputs);
+                }
+
+                // Campo de observaciones al final
+                $components[] = Textarea::make('notes')->label('Observaciones')
                     ->placeholder('Indicaciones para el equipo de Marketing')
                     ->rows(2)->maxLength(1000);
 
-                return $sections;
+                return $components;
             })
             ->action(function (array $arguments, array $data, SaveMarketingLinks $save): void {
                 $record = $this->resolveTarget($arguments);
@@ -285,12 +327,21 @@ trait InteractsWithMarketingLinks
         if ($this->sortBy === 'reciente') {
             $query->withMax('marketingAssetLinks as last_edit', 'updated_at')->orderByDesc('last_edit');
         }
-        $query->orderBy('legal_name', $this->sortBy === 'inverso' ? 'desc' : 'asc')->orderBy('id');
+        if (in_array($this->sortBy, ['nombre', 'inverso', 'reciente'], true)) {
+            $query->orderBy('legal_name', $this->sortBy === 'inverso' ? 'desc' : 'asc')->orderBy('id');
+        } else {
+            $query->newestRegistrations();
+        }
         $records = $query->paginate(in_array($this->perPage, [15, 30, 50], true) ? $this->perPage : 15);
         $editableIds = $this->editableQuery()->whereKey($records->getCollection()->modelKeys())->pluck('id')->all();
 
-        $historyIds = $this->permittedQuery(['marketing.history'])->whereKey($records->getCollection()->modelKeys())->pluck('id')->all();
+        $openComments = MarketingLinkChange::openComments()
+            ->where('linkable_type', $query->getModel()->getMorphClass())
+            ->whereIn('linkable_id', $editableIds)
+            ->selectRaw('linkable_id, field, COUNT(*) as pending')
+            ->groupBy('linkable_id', 'field')
+            ->get()->groupBy('linkable_id');
 
-        return compact('records', 'editableIds', 'historyIds', 'filtered', 'resource');
+        return compact('records', 'editableIds', 'filtered', 'resource', 'openComments');
     }
 }

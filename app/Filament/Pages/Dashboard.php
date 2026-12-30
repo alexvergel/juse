@@ -49,7 +49,7 @@ class Dashboard extends Page
             'valuations.view',
             'valuations.create',
         ])
-            ->orderBy('legal_name')
+            ->newestRegistrations()
             ->get(['id', 'legal_name', 'is_active']);
 
         $requestedCompanyId = request()->integer('empresa');
@@ -122,7 +122,7 @@ class Dashboard extends Page
                 $clientCount = $selectedCompany->clients()->count();
                 $recentClients = $selectedCompany->clients()
                     ->with('masterClient')
-                    ->latest()
+                    ->newestRegistrations()
                     ->limit(4)
                     ->get();
             }

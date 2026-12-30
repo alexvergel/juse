@@ -19,7 +19,8 @@
     --panel-button: #006c84;
     --panel-button-text: #fff;
     --panel-button-hover: #00576f;
-    --panel-surface-shadow: 0 2px 5px rgb(20 47 76 / 6%);
+    --panel-surface-shadow: 0 6px 18px -6px rgb(0 101 125 / 14%), 0 2px 6px -2px rgb(20 47 76 / 6%);
+    --panel-accent-gradient: linear-gradient(135deg, color-mix(in srgb, var(--panel-soft) 55%, var(--panel-surface)), var(--panel-surface) 68%);
     --panel-overlay: rgb(11 26 45 / 48%);
 
     --panel-sidebar-background: var(--panel-surface);
@@ -58,27 +59,72 @@
     --panel-button: #38c9e7;
     --panel-button-text: #062436;
     --panel-button-hover: #70e1f6;
-    --panel-surface-shadow: 0 3px 8px rgb(2 8 18 / 22%);
+    --panel-surface-shadow: 0 8px 22px -6px rgb(56 201 231 / 16%), 0 3px 8px rgb(2 8 18 / 26%);
+    --panel-accent-gradient: linear-gradient(135deg, color-mix(in srgb, var(--panel-soft) 60%, var(--panel-surface)), var(--panel-surface) 68%);
     --panel-overlay: rgb(2 8 18 / 70%);
 }
 
+.fi-body.fi-panel-administracion {
+    --panel-accent: #b45309;
+    --panel-soft: #fef3c7;
+    --panel-focus: #d97706;
+    --panel-button: #b45309;
+    --panel-button-hover: #92400e;
+    --panel-button-text: #fff;
+    --panel-surface-border: #e2d5c1;
+    --panel-surface-shadow: 0 6px 18px -6px rgb(180 83 9 / 15%), 0 2px 6px -2px rgb(30 20 10 / 6%);
+}
+.dark .fi-body.fi-panel-administracion {
+    --panel-accent: #fbbf24;
+    --panel-soft: #3a2a10;
+    --panel-focus: #f59e0b;
+    --panel-button: #f59e0b;
+    --panel-button-hover: #fbbf24;
+    --panel-button-text: #271704;
+    --panel-surface-border: #4d3e28;
+    --panel-surface-shadow: 0 8px 22px -6px rgb(245 158 11 / 16%), 0 3px 8px rgb(2 8 18 / 28%);
+}
+
 .fi-body.fi-panel-marketing {
+    --panel-accent: #6841bc;
+    --panel-soft: #ede9fe;
+    --panel-focus: #7c3aed;
     --panel-button: #6841bc;
     --panel-button-hover: #5732a6;
+    --panel-button-text: #fff;
+    --panel-surface-border: #d8cff0;
+    --panel-surface-shadow: 0 6px 18px -6px rgb(104 65 188 / 16%), 0 2px 6px -2px rgb(25 15 55 / 6%);
 }
 .dark .fi-body.fi-panel-marketing {
+    --panel-accent: #c2acff;
+    --panel-soft: #2a1f4d;
+    --panel-focus: #a78bfa;
     --panel-button: #c2acff;
     --panel-button-hover: #d4c5ff;
     --panel-button-text: #251842;
+    --panel-surface-border: #41336b;
+    --panel-surface-shadow: 0 8px 22px -6px rgb(167 139 250 / 18%), 0 3px 8px rgb(2 8 18 / 28%);
 }
+
 .fi-body.fi-panel-sistemas {
+    --panel-accent: #007257;
+    --panel-soft: #d1fae5;
+    --panel-focus: #059669;
     --panel-button: #007257;
     --panel-button-hover: #005841;
+    --panel-button-text: #fff;
+    --panel-surface-border: #c2dfd5;
+    --panel-surface-shadow: 0 6px 18px -6px rgb(0 114 87 / 15%), 0 2px 6px -2px rgb(10 40 30 / 6%);
 }
 .dark .fi-body.fi-panel-sistemas {
+    --panel-accent: #65dfba;
+    --panel-soft: #12382f;
+    --panel-focus: #34d399;
     --panel-button: #65dfba;
     --panel-button-hover: #8aebce;
     --panel-button-text: #07352d;
+    --panel-surface-border: #254d42;
+    --panel-surface-shadow: 0 8px 22px -6px rgb(101 223 186 / 16%), 0 3px 8px rgb(2 8 18 / 28%);
 }
 
 .fi-body :is(.fi-modal-window, .fi-dropdown-panel, .fi-select-input-options-ctn, .fi-select-input-search-ctn,
@@ -180,9 +226,10 @@
 .fi-body :is(.fi-section, .fi-ta-ctn, .fi-fo-repeater-item, .fi-tabs.fi-contained, .fi-tabs:not(.fi-contained *)) {
     background-color: var(--panel-surface);
     --tw-ring-color: var(--panel-surface-border);
+    box-shadow: var(--panel-surface-shadow);
 }
 .fi-body :is(.fi-ta-header-cell, .fi-ta-header, .fi-fo-repeater-item-header, .fi-section-header:where(.fi-collapsible *)) {
-    background-color: var(--panel-inset);
+    background: var(--panel-accent-gradient);
 }
 .fi-body .fi-ta-content-grid .fi-ta-record:not(.fi-selected, .company-card) {
     background-color: var(--panel-raised);
@@ -254,11 +301,19 @@
     box-shadow: inset 0 0 0 1000px var(--panel-field);
 }
 .fi-body :is(.fi-btn.fi-color-primary, .fi-btn.fi-btn-color-primary, button.ja-primary):not(.fi-outlined) {
+    /* La base permanece opaca mientras se desvanece el brillo superior. */
     background-color: var(--panel-button);
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 12%), transparent 50%);
+    background-size: 100% 200%;
+    background-repeat: no-repeat;
+    transition-property: background-color, background-position, box-shadow, color, opacity;
     color: var(--panel-button-text);
+    box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--panel-button) 45%, transparent);
 }
 .fi-body :is(.fi-btn.fi-color-primary, .fi-btn.fi-btn-color-primary, button.ja-primary):not(.fi-outlined, :disabled):hover {
     background-color: var(--panel-button-hover);
+    background-position: 0 100%;
+    box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--panel-button) 55%, transparent);
 }
 .fi-body :is(.fi-btn.fi-color-primary, .fi-btn.fi-btn-color-primary, button.ja-primary):not(.fi-outlined) .fi-icon { color: currentColor; }
 .fi-body .fi-btn:not(.fi-color, .fi-btn-color-primary, .fi-outlined) {

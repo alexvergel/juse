@@ -43,6 +43,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 #[Hidden(['email_password'])]
 class MasterClient extends Model
 {
+    use Concerns\OrdersRegistrations;
     use LogsActivity;
 
     public const STATUS_ACTIVE = 'ACTIVO';

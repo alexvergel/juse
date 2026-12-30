@@ -6,7 +6,7 @@
  */
 
 .fi-body:is(.fi-panel-cotizacion, .fi-panel-marketing, .fi-panel-sistemas) {
-    --cz-accent: var(--orbit-cyan);
+    --cz-accent: var(--panel-accent);
     --cz-accent-strong: var(--panel-accent);
     --cz-accent-soft: var(--panel-soft);
     --cz-accent-border: color-mix(in srgb, var(--panel-accent) 30%, var(--panel-surface));
@@ -1017,8 +1017,8 @@
 }
 
 .cz-topbar-cta:hover {
-    background: #3fd3f0;
-    box-shadow: 0 6px 14px -8px rgb(8 127 153 / 55%);
+    background: var(--panel-button-hover);
+    box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--panel-accent) 55%, transparent);
 }
 
 .cz-topbar-cta:focus-visible {
@@ -1092,7 +1092,7 @@
         bottom: calc(-0.625rem - 1px);
         height: 3px;
         border-radius: 3px 3px 0 0;
-        background: var(--orbit-cyan, #19c5e8);
+        background: var(--panel-accent);
         content: '';
     }
 

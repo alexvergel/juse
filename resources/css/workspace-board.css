@@ -98,10 +98,9 @@
 
 /* Resumen de Marketing */
 .mk-overview {
-    --mk-accent: #086481;
-    --mk-tint: color-mix(in srgb, var(--mk-accent) 9%, var(--panel-surface));
+    --mk-accent: var(--panel-accent);
+    --mk-tint: color-mix(in srgb, var(--mk-accent) 10%, var(--panel-surface));
 }
-.dark .mk-overview { --mk-accent: #65e5fc; }
 .mk-stats, .mk-columns { display: grid; gap: 1rem; }
 .mk-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mk-columns { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; }
@@ -167,8 +166,7 @@
 }
 
 /* Marketing · directorio de recursos */
-.mk-directory { --ink-link: #086481; --wash: color-mix(in srgb, var(--ink-link) 7%, var(--panel-surface)); }
-.dark .mk-directory { --ink-link: #76e6f8; }
+.mk-directory { --ink-link: var(--panel-accent); --wash: color-mix(in srgb, var(--ink-link) 8%, var(--panel-surface)); }
 .mk-directory .jn-link { color: var(--ink-link); }
 .mk-tools { padding: 1.1rem 1.25rem .8rem; }
 .mk-controls, .mk-entry, .mk-loader > div {
@@ -249,10 +247,9 @@
 
 /* Marketing · formulario e historial */
 .mk-editor, .mk-history, .mk-entry-actions, .mk-form-group {
-    --mk-tool: #086481;
-    --mk-fill: color-mix(in srgb, var(--mk-tool) 7%, var(--panel-surface));
+    --mk-tool: var(--panel-accent);
+    --mk-fill: color-mix(in srgb, var(--mk-tool) 8%, var(--panel-surface));
 }
-.dark :is(.mk-editor,.mk-history,.mk-entry-actions,.mk-form-group) { --mk-tool: #78e6fa; }
 .mk-entry .mk-entry-actions { flex-direction: column; gap: .4rem; align-items: end; }
 .mk-history-btn, .mk-recover, .mk-history nav button, .mk-field-hint button {
     display: inline-flex; align-items: center; justify-content: center; gap: .4rem; cursor: pointer;
@@ -299,6 +296,106 @@
 .mk-recover { margin-top: .35rem; }
 :is(.mk-history-btn,.mk-recover,.mk-history nav button:enabled,.mk-field-hint button):hover { text-decoration: underline; }
 :is(.mk-history,.mk-editor) :is(button,a):focus-visible { outline: 2px solid var(--mk-tool); outline-offset: 1px; }
+.mk-event__tag--comment { background: color-mix(in srgb, var(--mk-tool) 12%, transparent); border-radius: .4rem; padding: .1rem .5rem; }
+.mk-comment {
+    margin-top: .5rem;
+    padding: .65rem .875rem;
+    border-radius: .75rem;
+    background: color-mix(in srgb, var(--mk-tool) 8%, var(--panel-surface));
+    border-left: 3px solid var(--mk-tool);
+    font-size: .875rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    color: var(--panel-heading);
+}
+.mk-comment-resolved {
+    display: inline-flex; align-items: center; gap: .3rem; margin-top: .3rem;
+    color: var(--panel-subheading); font-size: .75rem;
+}
+/* Conversaciones por recurso */
+.mk-chip-wrap { min-width: 0; max-width: 100%; }
+.mk-chip .mk-chip-comment-btn { gap: .3rem; }
+.mk-chip .mk-chip-comment-count, .mk-thread-total {
+    display: inline-grid; place-items: center; padding: 0 .3rem; min-width: 1.2rem;
+    border-radius: .45rem; background: var(--panel-button); color: var(--panel-button-text);
+    font-size: .72rem; font-weight: 700; line-height: 1.2rem;
+}
+.mk-talk {
+    --discussion-tint: color-mix(in srgb, var(--panel-accent) 9%, var(--panel-surface));
+    --discussion-green: #057758;
+    display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem;
+    font-size: .875rem; line-height: 1.5; color: var(--panel-heading);
+    overflow-wrap: anywhere;
+}
+.dark .mk-talk { --discussion-green: #76e6be; }
+.mk-talk :is(button,.mk-topic,.mk-switch,.mk-send,.mk-thread-top,.mk-message header,.mk-done,.mk-pages) {
+    display: flex; align-items: center; gap: .4rem;
+}
+.mk-talk button {
+    cursor: pointer; min-height: 2.25rem; justify-content: center;
+    font-size: .8rem; font-weight: 650; border-radius: .6rem; color: var(--panel-accent);
+}
+.mk-talk button:disabled { cursor: default; opacity: .55; }
+.mk-talk button:enabled:hover { background-color: var(--discussion-tint); }
+.mk-talk :is(button,select,textarea):focus-visible { outline: 2px solid var(--panel-focus); outline-offset: 2px; }
+.mk-talk svg { width: 1.05rem; height: 1.05rem; flex: none; }
+.mk-talk .mk-topic { gap: 1rem; font-size: .81rem; font-weight: 600; }
+.mk-topic select {
+    flex: 1; min-width: 0; padding: .55rem .65rem; border-radius: .65rem;
+    background-color: var(--panel-field); color: var(--panel-heading); border: 1px solid var(--panel-field-border);
+}
+.mk-switch { border-bottom: 1px solid var(--panel-surface-border); }
+.mk-switch button { color: var(--panel-subheading); padding: .45rem; }
+.mk-switch button:not(:last-child) { padding-bottom: .65rem; border-radius: .45rem .45rem 0 0; border-bottom: 2px solid transparent; }
+.mk-switch button:last-child { margin-left: auto; }
+.mk-switch button[aria-pressed=true] { color: var(--panel-accent); border-bottom-color: currentColor; }
+.mk-switch span, .mk-thread-top > span {
+    font-size: .74rem; font-weight: 650; border-radius: .4rem; background: var(--discussion-tint);
+    padding: .08rem .43rem; color: var(--panel-accent); font-variant-numeric: tabular-nums;
+}
+.mk-write { padding: .7rem .8rem; border: 1px solid var(--panel-field-border); background: var(--panel-field); border-radius: .85rem; }
+.mk-write:focus-within { border-color: var(--panel-focus); }
+.mk-write textarea {
+    display: block; width: 100%; font: inherit; padding: .15rem; color: var(--panel-heading);
+    background: transparent; border: 0; resize: vertical; min-height: 3.1rem; max-height: 12rem;
+}
+.mk-write textarea::placeholder { color: var(--panel-subheading); }
+.mk-talk .mk-write textarea:focus { outline: none; box-shadow: none; }
+.mk-talk .mk-send { justify-content: space-between; margin-top: .45rem; }
+.mk-send small, .mk-message time, .mk-quiet p { color: var(--panel-subheading); font-size: .765rem; }
+.mk-send button, .mk-thread-top button, .mk-pages button { padding-inline: .65rem; }
+.mk-talk .mk-send button:last-child { padding-inline: 1rem; background-color: var(--panel-button); color: var(--panel-button-text); }
+.mk-talk .mk-send button:last-child:enabled:hover { background-color: var(--panel-button-hover); }
+.mk-talk-error { font-size: .8rem; color: #bd2b2b; }
+.dark .mk-talk-error { color: #ffa6a6; }
+.mk-thread { background: var(--panel-surface); padding: .75rem 1rem; border: 1px solid var(--panel-surface-border); border-radius: .95rem; }
+.mk-talk .mk-thread-top, .mk-talk .mk-pages { justify-content: space-between; }
+.mk-thread-top > span { padding: .2rem .55rem; }
+.mk-thread-top .mk-check, .mk-done { color: var(--discussion-green); }
+.mk-talk .mk-check:hover { background: color-mix(in srgb, var(--discussion-green) 10%, transparent); }
+.mk-message { display: grid; grid-template-columns: 2rem minmax(0,1fr); gap: .65rem; padding-block: .6rem; }
+.mk-face {
+    position: relative; display: grid; place-items: center; height: 2rem; width: 2rem;
+    border-radius: 50%; overflow: hidden; background: var(--discussion-tint);
+    color: var(--panel-accent); font-weight: 700;
+}
+.mk-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mk-message header { flex-wrap: wrap; }
+.mk-message strong { font-size: .84rem; }
+.mk-message p { white-space: pre-wrap; margin-top: .28rem; }
+.mk-reply { margin-left: 1rem; padding-left: .9rem; border-left: 2px solid var(--panel-surface-border); }
+.mk-answer { margin-left: 1.95rem; padding: 0 .7rem; }
+.mk-done { font-size: .76rem; border-top: 1px solid var(--panel-surface-border); padding-block: .6rem .15rem; }
+.mk-quiet { display: grid; justify-items: center; gap: .45rem; text-align: center; padding: 2.5rem 1rem; }
+.mk-quiet svg { width: 2rem; height: 2rem; color: var(--panel-accent); }
+@media (max-width: 32rem) {
+    .mk-talk button { min-height: 2.75rem; }
+    .mk-talk .mk-switch { gap: .1rem; flex-wrap: wrap; }
+    .mk-switch button { padding-inline: .3rem; }
+    .mk-thread { padding-inline: .7rem; }
+    .mk-reply { margin-left: .4rem; padding-left: .55rem; }
+    .mk-message header { flex-direction: column; align-items: start; gap: 0; }
+}
 @media (max-width: 46rem) {
     .mk-history dl { grid-template-columns: minmax(0,1fr); }
     .mk-url { flex-wrap: wrap; justify-content: flex-end; padding: .15rem; }

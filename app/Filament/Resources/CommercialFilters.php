@@ -21,7 +21,7 @@ class CommercialFilters
                 ->searchable()
                 ->options(fn () => Company::query()
                     ->whereIn('id', $model::query()->visibleTo(Filament::auth()->user())->select('company_id'))
-                    ->orderBy('legal_name')->pluck('legal_name', 'id')),
+                    ->newestRegistrations()->pluck('legal_name', 'id')),
             SelectFilter::make('created_by')
                 ->label('Registrado por')
                 ->searchable()

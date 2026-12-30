@@ -46,7 +46,7 @@ class WorkspaceForm
         if ($kind === 'lead') {
             $fields[] = TextInput::make('contact')->label('Contacto, correo o teléfono')->maxLength(255);
             if (auth()->user()->hasCompanyPermission($company, 'clients.view')) {
-                $clients = $company->clients()->with('masterClient:id,legal_name')->get()
+                $clients = $company->clients()->newestRegistrations()->with('masterClient:id,legal_name')->get()
                     ->pluck('masterClient.legal_name', 'id')->filter()->all();
                 $fields[] = Select::make('company_client_id')->label('Cliente de cartera')->options($clients)
                     ->in(array_keys($clients))->searchable();

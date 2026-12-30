@@ -63,6 +63,7 @@ class PageHeaderMetadata
     private static function resolveSubheading(string $pageClass, ?string $resourceClass): ?string
     {
         return match ($pageClass) {
+            \App\Filament\Marketing\Pages\MarketingFormatsPage::class => 'Gestiona los archivos de Excel que usa cada empresa para generar sus documentos.',
             \App\Filament\Marketing\Pages\MarketingDashboard::class => 'Resumen de enlaces de diseño, formatos y recursos de empresas y clientes.',
             \App\Filament\Marketing\Pages\MarketingCompaniesPage::class => 'Gestiona y abre directamente los enlaces de diseño, formatos y recursos de cada empresa.',
             \App\Filament\Marketing\Pages\MarketingClientsPage::class => 'Gestiona y abre directamente los enlaces de diseño, formatos y recursos de cada cliente.',

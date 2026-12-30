@@ -6,6 +6,7 @@ use App\Filament\Auth\Login;
 use App\Filament\Marketing\Pages\MarketingClientsPage;
 use App\Filament\Marketing\Pages\MarketingCompaniesPage;
 use App\Filament\Marketing\Pages\MarketingDashboard;
+use App\Filament\Marketing\Pages\MarketingFormatsPage;
 use App\Http\Middleware\RememberWorkspace;
 use Filament\Actions\Action;
 use Filament\Enums\UserMenuPosition;
@@ -75,6 +76,12 @@ class MarketingPanelProvider extends PanelProvider
                         ->activeWhen(fn (): bool => request()->routeIs('filament.marketing.pages.clientes'))
                         ->url(fn (): string => MarketingClientsPage::getUrl())
                         ->sort(3),
+                    NavigationItem::make('Formatos')
+                        ->key(MarketingFormatsPage::class)
+                        ->icon(Heroicon::OutlinedTableCells)
+                        ->activeWhen(fn (): bool => request()->routeIs('filament.marketing.pages.formatos'))
+                        ->url(fn (): string => MarketingFormatsPage::getUrl())
+                        ->sort(4),
                 ]),
                 NavigationGroup::make()->items([
                     NavigationItem::make('Volver a JUNOVA')
@@ -89,6 +96,7 @@ class MarketingPanelProvider extends PanelProvider
                 MarketingDashboard::class,
                 MarketingCompaniesPage::class,
                 MarketingClientsPage::class,
+                MarketingFormatsPage::class,
             ])
             ->userMenu(position: UserMenuPosition::Topbar)
             ->userMenuItems([

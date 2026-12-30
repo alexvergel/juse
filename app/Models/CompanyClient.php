@@ -23,6 +23,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 ])]
 class CompanyClient extends Model
 {
+    use Concerns\OrdersRegistrations;
     use LogsActivity;
 
     public const STATUS_ACTIVE = MasterClient::STATUS_ACTIVE;

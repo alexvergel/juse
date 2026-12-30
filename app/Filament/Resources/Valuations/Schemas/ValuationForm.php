@@ -384,7 +384,7 @@ class ValuationForm
         }
 
         return $user->accessibleCompanies(['valuations.create'])
-            ->orderBy('legal_name')
+            ->newestRegistrations()
             ->pluck('legal_name', 'id')
             ->all();
     }
@@ -403,7 +403,7 @@ class ValuationForm
         return $company->clients()
             ->with('masterClient')
             ->whereHas('masterClient')
-            ->orderBy('id')
+            ->newestRegistrations()
             ->get()
             ->mapWithKeys(fn ($client): array => [
                 $client->id => self::clientLabel($client->masterClient),

@@ -210,8 +210,7 @@ class AssignAreaCompanies extends Page
         $lastCompanyPage = max(1, (int) ceil($matchingCompanyCount / 50));
         $this->companyPage = min(max(1, $this->companyPage), $lastCompanyPage);
         $companies = $query
-            ->orderBy('legal_name')
-            ->orderBy('id')
+            ->newestRegistrations()
             ->forPage($this->companyPage, 50)
             ->get(['id', 'company_code', 'legal_name', 'tax_id', 'fiscal_address']);
 

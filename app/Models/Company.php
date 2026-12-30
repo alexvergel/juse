@@ -57,6 +57,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 #[Hidden(['email_password'])]
 class Company extends Model
 {
+    use Concerns\OrdersRegistrations;
     use LogsActivity;
 
     protected static function booted(): void

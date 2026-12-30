@@ -2,13 +2,20 @@
 
 namespace App\Filament\Resources\Valuations\Schemas;
 
+use App\Actions\Quotations\CreateQuotation;
 use App\Filament\Resources\Quotations\QuotationResource;
+use App\Filament\Resources\Quotations\Schemas\QuotationTerms;
 use App\Models\Quotation;
+use App\Models\User;
 use App\Models\Valuation;
 use App\Support\Pen;
+use Filament\Actions\Action;
+use Filament\Facades\Filament;
 use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Schemas\Components\Actions as SchemaActions;
 use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
@@ -18,6 +25,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\TextSize;
+use Filament\Support\Enums\Width;
 
 class ValuationInfolist
 {
@@ -69,10 +77,10 @@ class ValuationInfolist
                                                     TableColumn::make('Código'),
                                                     TableColumn::make('Producto'),
                                                     TableColumn::make('Cantidad')->alignment(Alignment::End),
-                                                    TableColumn::make('Precio unitario PEN')->alignment(Alignment::End),
-                                                    TableColumn::make('Unitario sin IGV')->alignment(Alignment::End),
-                                                    TableColumn::make('Total PEN')->alignment(Alignment::End),
-                                                    TableColumn::make('Total USD')->alignment(Alignment::End),
+                                                    TableColumn::make('P. unitario con IGV (S/)')->alignment(Alignment::End),
+                                                    TableColumn::make('P. unitario sin IGV (S/)')->alignment(Alignment::End),
+                                                    TableColumn::make('Total con IGV (S/)')->alignment(Alignment::End),
+                                                    TableColumn::make('Total con IGV (USD)')->alignment(Alignment::End),
                                                     TableColumn::make('Peso (kg)')->alignment(Alignment::End),
                                                 ])
                                                 ->schema([
@@ -84,14 +92,14 @@ class ValuationInfolist
                                                         ->formatStateUsing(fn ($state): string => rtrim(rtrim(number_format((float) $state, 4, '.', ''), '0'), '.') ?: '0')
                                                         ->label('Cantidad'),
                                                     TextEntry::make('unit_price_pen')->formatStateUsing(Pen::format(...))
-                                                        ->label('Precio unitario PEN'),
+                                                        ->label('P. unitario con IGV (S/)'),
                                                     TextEntry::make('unit_net_pen')->formatStateUsing(Pen::format(...))
-                                                        ->label('Unitario sin IGV'),
+                                                        ->label('P. unitario sin IGV (S/)'),
                                                     TextEntry::make('line_total_pen')->formatStateUsing(Pen::format(...))
-                                                        ->label('Total PEN'),
+                                                        ->label('Total con IGV (S/)'),
                                                     TextEntry::make('line_total_usd')
                                                         ->formatStateUsing(fn ($state): string => number_format((float) $state, 2, '.', ','))
-                                                        ->label('Total USD'),
+                                                        ->label('Total con IGV (USD)'),
                                                     TextEntry::make('total_weight')
                                                         ->formatStateUsing(fn ($state): string => number_format((float) $state, 2, '.', ','))
                                                         ->label('Peso (kg)'),
@@ -101,10 +109,45 @@ class ValuationInfolist
                                         ->icon('heroicon-o-document-text')
                                         ->badge(fn (Valuation $record): ?int => ($count = $record->quotations()->count()) > 0 ? $count : null)
                                         ->schema([
+                                            // Estado vacío: texto + botón de acción directo
                                             TextEntry::make('no_quotations')
                                                 ->hiddenLabel()
                                                 ->state('Esta valorización aún no tiene cotizaciones asociadas.')
                                                 ->visible(fn (Valuation $record): bool => ! $record->quotations()->exists()),
+                                            SchemaActions::make([
+                                                Action::make('createQuotationInline')
+                                                    ->label('Crear cotización')
+                                                    ->icon('heroicon-o-document-plus')
+                                                    ->color('primary')
+                                                    ->modalWidth(Width::FourExtraLarge)
+                                                    ->fillForm(fn (Valuation $record): array => [
+                                                        'issued_at' => today()->toDateString(),
+                                                        'delivery_address' => $record->client_delivery_address,
+                                                    ])
+                                                    ->schema(QuotationTerms::fields())
+                                                    ->action(function (array $data, Valuation $record, CreateQuotation $createQuotation): void {
+                                                        $user = Filament::auth()->user();
+
+                                                        if (! $user instanceof User) {
+                                                            abort(403);
+                                                        }
+
+                                                        $quotation = $createQuotation->handle($user, $record, $data);
+
+                                                        Notification::make()
+                                                            ->title('Cotización creada')
+                                                            ->success()
+                                                            ->send();
+
+                                                        redirect(QuotationResource::getUrl('view', ['record' => $quotation]));
+                                                    }),
+                                            ])
+                                                ->visible(fn (Valuation $record): bool => ! $record->quotations()->exists()
+                                                    && $record->items()->count() <= 20
+                                                    && (($user = Filament::auth()->user()) instanceof User)
+                                                    && $user->hasCompanyPermission($record->company, 'valuations.create')),
+
+                                            // Lista de cotizaciones existentes
                                             RepeatableEntry::make('quotations')
                                                 ->hiddenLabel()
                                                 ->visible(fn (Valuation $record): bool => $record->quotations()->exists())

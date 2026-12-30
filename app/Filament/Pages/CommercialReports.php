@@ -105,7 +105,7 @@ class CommercialReports extends Page
             ->latest('unlocked_at');
 
         $accessibleCompanies = $user->accessibleCompanies(['valuations.view'])
-            ->orderBy('legal_name')
+            ->newestRegistrations()
             ->get(['id', 'legal_name']);
 
         $unlockEmployees = User::query()

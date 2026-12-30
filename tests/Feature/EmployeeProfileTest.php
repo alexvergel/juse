@@ -7,6 +7,7 @@ use Database\Seeders\AccessControlSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class EmployeeProfileTest extends TestCase
@@ -290,24 +291,39 @@ class EmployeeProfileTest extends TestCase
             ->assertDontSee('<script>alert(1)</script>', false);
     }
 
-    public function test_all_workspace_profile_menu_links_open_the_standalone_profile(): void
+    public static function workspaceProfilePaths(): array
+    {
+        return [
+            'administracion' => ['/administracion/areas'],
+            'cotizacion' => ['/cotizacion/clientes'],
+            'marketing' => ['/marketing', 'filament.marketing.pages.marketing-dashboard'],
+            'sistemas' => ['/sistemas'],
+        ];
+    }
+
+    #[DataProvider('workspaceProfilePaths')]
+    public function test_all_workspace_profile_menu_links_open_the_standalone_profile(string $path, ?string $destination = null): void
     {
         $user = $this->signInAsSuperAdmin();
         $user->update(['avatar_path' => 'images/avatars/aesthetic/zuzu-alien/pistacho.svg']);
 
-        foreach ([
-            '/administracion/areas',
-            '/cotizacion/clientes',
-            '/marketing',
-            '/sistemas',
-        ] as $path) {
-            $this->get($path)
-                ->assertOk()
-                ->assertSee('#75CF57', false)
-                ->assertSee('#D8FABF', false)
-                ->assertDontSee('--user-avatar-color', false)
-                ->assertSee('href="'.route('profile.show').'"', false);
+        if ($destination !== null) {
+            $this->get($path)->assertRedirectToRoute($destination);
+            $path = route($destination);
         }
+
+        $this->get($path)
+            ->assertOk()
+            ->assertSee('#75CF57', false)
+            ->assertSee('#D8FABF', false)
+            ->assertDontSee('--user-avatar-color', false)
+            ->assertSee('href="'.route('profile.show').'"', false);
+    }
+
+    public function test_home_and_standalone_profile_show_the_personalized_avatar(): void
+    {
+        $user = $this->signInAsSuperAdmin();
+        $user->update(['avatar_path' => 'images/avatars/aesthetic/zuzu-alien/pistacho.svg']);
 
         $this->get(route('home'))
             ->assertOk()

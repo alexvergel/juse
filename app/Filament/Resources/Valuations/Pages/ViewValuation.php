@@ -23,8 +23,9 @@ class ViewValuation extends ViewRecord
     {
         return [
             Action::make('createQuotation')
-                ->visible(fn (Valuation $record): bool => auth()->user()->hasCompanyPermission($record->company, 'valuations.create')
-                    && ! $record->quotations()->exists())
+                ->visible(fn (Valuation $record): bool => ! $record->quotations()->exists()
+                    && $record->items()->count() <= 20
+                    && auth()->user()->hasCompanyPermission($record->company, 'valuations.create'))
                 ->label('Crear cotización')
                 ->icon(Heroicon::DocumentPlus)
                 ->color('primary')

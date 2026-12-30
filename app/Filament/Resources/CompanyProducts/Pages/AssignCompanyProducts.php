@@ -147,7 +147,7 @@ class AssignCompanyProducts extends Page
     protected function getViewData(): array
     {
         $companies = $this->manageableCompanies()
-            ->orderBy('legal_name')
+            ->newestRegistrations()
             ->get(['companies.id', 'companies.legal_name']);
         $company = $companies->firstWhere('id', (int) $this->companyId);
         $assignmentService = app(CompanyProductAssignmentService::class);

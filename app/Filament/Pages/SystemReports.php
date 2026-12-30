@@ -96,7 +96,7 @@ class SystemReports extends Page
             'reportTypes' => SystemReportExport::reportTypes(),
             'reportTitle' => SystemReportExport::reportTypes()[$reportType],
             'statusOptions' => self::statusOptions($reportType),
-            'companies' => Company::query()->orderBy('legal_name')->get(['id', 'legal_name']),
+            'companies' => Company::query()->newestRegistrations()->get(['id', 'legal_name']),
             'columns' => SystemReportExport::columnHeadings($reportType, $this->completeData),
             'rows' => $rows,
             'records' => $records,
@@ -417,7 +417,7 @@ class SystemReports extends Page
             && $filters['completeData']
             && $filters['companyIds'] !== []
         )
-            ? Company::query()->whereIn('id', $filters['companyIds'])->orderBy('legal_name')
+            ? Company::query()->whereIn('id', $filters['companyIds'])
             : $this->baseReportQuery($reportType);
 
         if ($reportType === 'company_products') {
@@ -498,6 +498,10 @@ class SystemReports extends Page
 
         if ($search !== '') {
             $this->applySearch($query, $reportType, $search);
+        }
+
+        if (in_array($reportType, ['companies', 'clients', 'company_clients'], true)) {
+            return $query->newestRegistrations();
         }
 
         return $query->orderByDesc('created_at')->orderByDesc('id');
@@ -604,7 +608,7 @@ class SystemReports extends Page
                 'label' => 'Empresas',
                 'value' => Company::query()
                     ->whereIn('id', $filters['companyIds'])
-                    ->orderBy('legal_name')
+                    ->newestRegistrations()
                     ->pluck('legal_name')
                     ->implode(', '),
             ];

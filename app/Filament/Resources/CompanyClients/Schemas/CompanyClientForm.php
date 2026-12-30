@@ -190,7 +190,7 @@ class CompanyClientForm
                     ->orWhere('tax_id', 'like', "%{$search}%")
                     ->orWhere('dni', 'like', "%{$search}%");
             })
-            ->orderBy('legal_name')
+            ->newestRegistrations()
             ->limit(50)
             ->get()
             ->mapWithKeys(fn (MasterClient $client): array => [

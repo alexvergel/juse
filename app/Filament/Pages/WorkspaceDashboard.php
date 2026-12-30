@@ -56,7 +56,7 @@ abstract class WorkspaceDashboard extends Dashboard
     {
         abort_unless(static::canAccess(), 403);
 
-        return auth()->user()->workspaceCompanies(static::PANEL)->orderBy('legal_name');
+        return auth()->user()->workspaceCompanies(static::PANEL)->newestRegistrations();
     }
 
     private function company(): Company
