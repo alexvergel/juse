@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Area;
+use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -13,6 +15,53 @@ use Tests\TestCase;
 class EmployeeProfileTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_employee_links_expose_only_professional_details_to_colleagues(): void
+    {
+        $viewer = User::factory()->create(['username' => 'alexverr']);
+        $employee = User::factory()->create([
+            'username' => 'empleada', 'first_names' => 'Luz', 'paternal_surname' => 'Quispe',
+            'nickname' => 'Luci', 'avatar_path' => 'images/avatars/aesthetic/zuzu-alien/pistacho.svg',
+        ]);
+        $area = Area::create(['nombre' => 'Diseño']);
+        $employee->assignRole(Role::create(['name' => 'designer', 'guard_name' => 'web', 'display_name' => 'Diseñadora', 'area_id' => $area->id]));
+
+        $this->get('/@empleada')->assertRedirectToRoute('login');
+        $this->actingAs($viewer)->get('/@empleada')->assertOk()
+            ->assertSeeText('Luci')->assertSeeText('@empleada')->assertSeeText('Luz Quispe')
+            ->assertSeeText('Diseño')->assertSeeText('Diseñadora')->assertSeeText('Girar carnet')
+            ->assertSee('data-avatar="'.asset($employee->avatar_path).'"', false)
+            ->assertSee('href="'.url('/@alexverr').'"', false)
+            ->assertDontSee($employee->email)->assertDontSeeText('Datos de la cuenta')
+            ->assertDontSee('name="nickname"', false)->assertDontSee('data-avatar-picker', false);
+        $this->put('/@empleada', ['nickname' => 'Cambio'])->assertStatus(405);
+        $this->put('/perfil', ['nickname' => 'Nuevo apodo', 'id' => $employee->id])->assertRedirect('/@alexverr');
+        $this->assertSame('Luci', $employee->fresh()->nickname);
+        $this->assertSame('Nuevo apodo', $viewer->fresh()->nickname);
+    }
+
+    public function test_inactive_and_unknown_profiles_are_unavailable(): void
+    {
+        $viewer = User::factory()->create(['username' => 'alexverr']);
+        $pending = User::factory()->create(['username' => 'esperaaa', 'is_approved' => false]);
+        $suspended = User::factory()->create(['username' => 'bloqueoo', 'suspended_at' => now()]);
+        $this->actingAs($viewer)->get('/@esperaaa')->assertNotFound();
+        $this->get('/@bloqueoo')->assertNotFound();
+        $this->get('/@ausente')->assertNotFound();
+        $this->actingAs($pending)->get('/@alexverr')->assertRedirectToRoute('registration.pending');
+        $this->actingAs($suspended)->get('/@alexverr')->assertForbidden();
+    }
+
+    public function test_login_returns_to_the_requested_profile(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $user = User::factory()->create(['username' => 'alexverr', 'password' => 'secret-test']);
+        $user->assignRole('super_admin');
+        User::factory()->create(['username' => 'empleada']);
+        $this->get('/@empleada')->assertRedirectToRoute('login');
+        $this->post(route('login.store'), ['identity' => 'alexverr', 'password' => 'secret-test'])
+            ->assertRedirect('/@empleada');
+    }
 
     public function test_guest_is_redirected_to_login_from_the_standalone_profile(): void
     {
@@ -30,13 +79,17 @@ class EmployeeProfileTest extends TestCase
             'email' => 'maria@example.test',
         ]);
 
-        $profile = $this->actingAs($user)
-            ->get(route('profile.show'))
+        $this->actingAs($user)->get('/perfil')->assertRedirect('/@empleada');
+        $profile = $this->get('/@empleada')
             ->assertOk();
 
         $profile
             ->assertViewIs('profile.show')
             ->assertSeeText('Mi perfil')
+            ->assertSeeText('@empleada')
+            ->assertSee('data-copy-handle', false)
+            ->assertSee('data-glow-cursor', false)
+            ->assertSee('data-glow-cursor-canvas', false)
             ->assertSeeText('Personalización')
             ->assertSeeText('Datos de la cuenta')
             ->assertSee('data-profile-pass', false)
@@ -77,7 +130,7 @@ class EmployeeProfileTest extends TestCase
                 'avatar' => 'zuzu-alien',
                 'avatar_palette' => 'pistacho',
             ])
-            ->assertRedirectToRoute('profile.show')
+            ->assertRedirect('/@empleada')
             ->assertSessionHas('status', 'Perfil actualizado.');
 
         $user->refresh();
@@ -98,7 +151,7 @@ class EmployeeProfileTest extends TestCase
         $this->assertSame('#75CF57', $user->getAvatarPaletteColor());
         $this->assertSame('pistacho', $user->getAvatarOption()['palette_id']);
         $this->assertFileExists(public_path('images/avatars/aesthetic/zuzu-alien/pistacho.svg'));
-        $this->get(route('profile.show'))
+        $this->get('/@empleada')
             ->assertOk()
             ->assertSee('data-profile-toast', false)
             ->assertSee('role="status"', false)
@@ -317,7 +370,44 @@ class EmployeeProfileTest extends TestCase
             ->assertSee('#75CF57', false)
             ->assertSee('#D8FABF', false)
             ->assertDontSee('--user-avatar-color', false)
-            ->assertSee('href="'.route('profile.show').'"', false);
+            ->assertSee('href="'.url('/@alexverr').'"', false);
+    }
+
+    #[DataProvider('workspaceProfilePaths')]
+    public function test_profile_returns_to_the_panel_with_its_filters(string $path, ?string $destination = null): void
+    {
+        $user = $this->signInAsSuperAdmin();
+        $previous = ($destination ? route($destination) : url($path)).'?empresa=12&page=3';
+
+        $this->from($previous)->get($user->profileUrl())
+            ->assertOk()
+            ->assertViewHas('returnUrl', $previous)
+            ->assertSee('class="junova-profile-back" href="'.e($previous).'"', false);
+    }
+
+    public function test_profile_keeps_the_return_link_after_saving_or_validation_errors(): void
+    {
+        $user = $this->signInAsSuperAdmin();
+        $previous = url('/administracion/empleados').'?page=2';
+        $this->from($previous)->get('/perfil')->assertRedirect($user->profileUrl());
+        $this->get($user->profileUrl())->assertViewHas('returnUrl', $previous);
+
+        $this->from($user->profileUrl())->put('/perfil', ['nickname' => str_repeat('x', 41), 'profile_return' => $previous])
+            ->assertSessionHasErrors('nickname');
+        $this->get($user->profileUrl())->assertViewHas('returnUrl', $previous);
+
+        $this->put('/perfil', ['nickname' => 'Alex', 'profile_return' => $previous])->assertRedirect($user->profileUrl());
+        $this->get($user->profileUrl())->assertViewHas('returnUrl', $previous);
+    }
+
+    public function test_profile_defaults_to_home_for_direct_visits_and_untrusted_links(): void
+    {
+        $user = $this->signInAsSuperAdmin();
+        $this->get($user->profileUrl())->assertSeeText('Volver a Inicio')->assertViewHas('returnUrl', route('home'));
+        $this->from(route('home'))->get($user->profileUrl())->assertViewHas('returnUrl', route('home'));
+        $this->from('https://example.com/administracion')->get($user->profileUrl())->assertViewHas('returnUrl', route('home'));
+        $this->put('/perfil', ['profile_return' => '//example.com/marketing'])->assertRedirect($user->profileUrl());
+        $this->get($user->profileUrl())->assertViewHas('returnUrl', route('home'));
     }
 
     public function test_home_and_standalone_profile_show_the_personalized_avatar(): void
@@ -332,7 +422,7 @@ class EmployeeProfileTest extends TestCase
             ->assertSee('data-avatar-personalized', false)
             ->assertDontSee('--user-avatar-color', false);
 
-        $this->get(route('profile.show'))
+        $this->get('/@alexverr')
             ->assertOk()
             ->assertSee('#75CF57', false)
             ->assertSee('#D8FABF', false)
@@ -343,7 +433,7 @@ class EmployeeProfileTest extends TestCase
     {
         $this->seed(AccessControlSeeder::class);
 
-        $user = User::factory()->create();
+        $user = User::factory()->create(['username' => 'alexverr']);
         $user->assignRole('super_admin');
         $this->actingAs($user);
 

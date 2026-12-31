@@ -166,6 +166,7 @@ class SaveValuation
                         ->where('company_product_id', $companyProductId)
                         ->where('requested_by', $user->id)
                         ->latest('responded_at')
+                        ->lockForUpdate()
                         ->first()
                     : null;
 

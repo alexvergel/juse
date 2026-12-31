@@ -65,7 +65,7 @@
         </button>
         @if ($user)
             <a
-                href="{{ route('profile.show') }}"
+                href="{{ $user->profileUrl() }}"
                 aria-label="Mi perfil"
                 title="Mi perfil"
                 class="junova-profile-link"

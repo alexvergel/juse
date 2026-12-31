@@ -3,6 +3,7 @@
 namespace Tests\Feature\Filament;
 
 use App\Filament\Pages\BackupManager;
+use App\Jobs\RunBackupJob;
 use App\Models\User;
 use App\Services\BackupRunner;
 use Database\Seeders\AccessControlSeeder;
@@ -10,6 +11,7 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use RuntimeException;
@@ -94,9 +96,18 @@ class BackupManagerTest extends TestCase
             return Process::result();
         });
 
+        $this->freezeTime();
+        app(BackupRunner::class)->run();
         app(BackupRunner::class)->run();
 
-        $this->assertCount(1, Storage::disk('local')->allFiles());
+        $files = Storage::disk('local')->allFiles();
+        $this->assertCount(2, $files);
+        foreach ($files as $file) {
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open(Storage::disk('local')->path($file)));
+            $this->assertSame('SELECT 1;', $zip->getFromIndex(0));
+            $zip->close();
+        }
     }
 
     public function test_super_admin_can_list_and_download_a_backup_from_the_configured_disk(): void
@@ -219,5 +230,60 @@ class BackupManagerTest extends TestCase
             ->assertSeeText('No hay copias de seguridad disponibles.')
             ->assertDontSee('aria-label="Tabla de copias de seguridad"', false)
             ->assertDontSee('Desliza la tabla horizontalmente', false);
+    }
+
+    public function test_backup_worker_processes_one_request_and_notifies_only_the_requester(): void
+    {
+        config(['queue.default' => 'database']);
+        $requester = User::factory()->create();
+        $this->mock(BackupRunner::class)->shouldReceive('run')->once();
+        RunBackupJob::dispatch($requester->id);
+        $this->assertDatabaseHas('jobs', ['queue' => 'backups']);
+        $this->assertGreaterThan((new RunBackupJob)->timeout, config('queue.connections.backups.retry_after'));
+
+        $this->artisan('queue:work', [
+            'connection' => 'backups',
+            '--queue' => 'backups',
+            '--once' => true,
+        ])->assertSuccessful();
+
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseCount('failed_jobs', 0);
+        $this->assertDatabaseCount('notifications', 1);
+        $this->assertSame('Copia de base de datos creada', $requester->notifications()->sole()->data['title']);
+    }
+
+    public function test_failed_backup_notifies_the_requester_without_exposing_the_exception(): void
+    {
+        $requester = User::factory()->create();
+        (new RunBackupJob($requester->id))->failed(new RuntimeException('Error interno de mysqldump'));
+
+        $data = $requester->notifications()->sole()->data;
+        $this->assertSame('No se pudo crear la copia de seguridad', $data['title']);
+        $this->assertStringNotContainsString('mysqldump', $data['body']);
+    }
+
+    public function test_super_admin_queues_backup_when_queue_is_async(): void
+    {
+        Queue::fake();
+        config()->set('queue.default', 'redis');
+
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create();
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        Livewire::test(BackupManager::class)
+            ->call('createBackup')
+            ->assertNotified('Copia de seguridad en cola');
+
+        Queue::assertPushedOn(
+            'backups',
+            RunBackupJob::class,
+            static fn (RunBackupJob $job): bool => $job->requestedByUserId === $admin->getKey()
+                && $job->connection === 'backups'
+                && $job->notifyOnCompletion === true,
+        );
     }
 }

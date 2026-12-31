@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 #[Fillable([
     'quotation_layout',
@@ -19,9 +20,31 @@ class QuotationSetting extends Model
         'product_block_days' => 10,
     ];
 
+    public const CURRENT_CACHE_KEY = 'quotation_setting:current';
+
+    protected static function booted(): void
+    {
+        $flushCache = static function (): void {
+            Cache::forget(self::CURRENT_CACHE_KEY);
+        };
+
+        static::saved($flushCache);
+        static::deleted($flushCache);
+    }
+
     public static function current(): static
     {
-        return static::query()->findOrFail(1);
+        $attributes = Cache::get(self::CURRENT_CACHE_KEY);
+
+        // Las versiones anteriores guardaban el modelo completo en caché.
+        if (! is_array($attributes) || (int) ($attributes['id'] ?? 0) !== 1) {
+            $settings = static::query()->findOrFail(1);
+            Cache::forever(self::CURRENT_CACHE_KEY, $settings->getRawOriginal());
+
+            return $settings;
+        }
+
+        return (new static)->newFromBuilder($attributes);
     }
 
     /**

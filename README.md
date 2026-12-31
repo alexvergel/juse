@@ -107,10 +107,11 @@ En otra terminal, inicia Vite para compilar los cambios del frontend mientras de
 npm run dev
 ```
 
-Para procesar las copias de seguridad que se soliciten desde administración, abre una tercera terminal y ejecuta:
+Con `composer dev` se inician el servidor, Vite, el planificador y los procesos de las colas general y de respaldos. Si usas `php artisan serve` por separado, mantén abierto un proceso por cola en terminales distintas.
 
 ```powershell
-php artisan queue:work backups --queue=backups --timeout=3600 --tries=1
+php artisan queue:listen --tries=1 --timeout=0
+php artisan queue:listen backups --queue=backups --timeout=3700 --tries=1
 ```
 
 Deja las terminales abiertas y visita [http://127.0.0.1:8000/cotizacion](http://127.0.0.1:8000/cotizacion).

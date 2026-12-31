@@ -17,4 +17,8 @@ Artisan::command('junova:seguimiento', function (WorkspaceAutomation $automation
 
 DevCommands::artisan('schedule:work', 'scheduler');
 
+if (in_array(config('queue.default'), ['database', 'redis'], true)) {
+    DevCommands::artisan('queue:listen backups --queue=backups --tries=1 --timeout=3700', 'backups');
+}
+
 Schedule::command('junova:seguimiento')->hourly()->withoutOverlapping();

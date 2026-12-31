@@ -11,7 +11,6 @@ use App\Services\ApiPeruException;
 use App\Services\AuditLogFormatter;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -38,7 +37,7 @@ class GlobalQuotationSettings extends Page
 {
     use WithPagination;
 
-    private const AVAILABLE_SECTIONS = ['cotizacion', 'api-peru', 'backups', 'auditoria'];
+    private const AVAILABLE_SECTIONS = ['cotizacion', 'apis', 'backups', 'auditoria'];
 
     protected static ?string $slug = 'configuracion';
 
@@ -88,15 +87,16 @@ class GlobalQuotationSettings extends Page
     public array $originalSettings = [];
 
     #[Locked]
-    public ?string $restoredLayout = null;
-
-    #[Locked]
     public array $review = [];
 
-    private const FIELDS = ['quotation_layout' => 'Distribución', 'exchange_rate' => 'Tipo de cambio', 'tax_rate' => 'IGV (%)', 'product_block_days' => 'Días de bloqueo'];
+    private const FIELDS = ['exchange_rate' => 'Tipo de cambio', 'tax_rate' => 'IGV (%)', 'product_block_days' => 'Días de bloqueo'];
 
     public function mount(): void
     {
+        if ($this->activeSection === 'api-peru') {
+            $this->activeSection = 'apis';
+        }
+
         if (! in_array($this->activeSection, self::AVAILABLE_SECTIONS, true)) {
             $this->activeSection = 'cotizacion';
         }
@@ -196,11 +196,167 @@ class GlobalQuotationSettings extends Page
 
         return [
             'settingHistory' => $this->history()->with('causer')->latest('id')->limit(10)->get(),
+            'exchangeRateHistory' => $this->exchangeRateHistoryData(),
+            'apiIntegrations' => $this->apiIntegrationsData(),
             'companyCount' => Company::count(),
             'fieldNames' => self::FIELDS,
             'activities' => $activities,
             'subjectTypes' => $subjectTypes,
             'events' => $events,
+        ];
+    }
+
+    /**
+     * @return list<array{
+     *     key: string,
+     *     name: string,
+     *     accountTitle: string,
+     *     description: string,
+     *     configured: bool,
+     *     capabilities: list<string>,
+     *     usedIn: string,
+     *     portalUrl: string,
+     *     portalLabel: string
+     * }>
+     */
+    private function apiIntegrationsData(): array
+    {
+        return [
+            [
+                'key' => 'apiperu',
+                'name' => 'API Perú',
+                'accountTitle' => 'Cuenta de API Perú',
+                'description' => 'Servicio principal para consultar el tipo de cambio oficial SUNAT y validar documentos.',
+                'configured' => filled(config('services.apiperu.key')),
+                'capabilities' => ['Tipo de cambio SUNAT', 'Consulta RUC', 'Consulta DNI'],
+                'usedIn' => 'Configuración de cotización, Empresas y Clientes',
+                'portalUrl' => 'https://apiperu.pe/login',
+                'portalLabel' => 'Abrir panel API Perú',
+            ],
+            [
+                'key' => 'migo',
+                'name' => 'MIGO',
+                'accountTitle' => 'Cuenta de MIGO',
+                'description' => 'Servicio integrado para consulta y validación de contribuyentes y personas.',
+                'configured' => filled(config('services.migo.key')),
+                'capabilities' => ['Consulta RUC', 'Consulta DNI', 'Datos de contribuyente'],
+                'usedIn' => 'Empresas, Clientes y registro de entidades',
+                'portalUrl' => 'https://migo.pe',
+                'portalLabel' => 'Abrir portal MIGO',
+            ],
+        ];
+    }
+
+    /**
+     * @return array{
+     *     current: float,
+     *     points: list<array{
+     *         id: int|string,
+     *         timestamp: int,
+     *         dateLabel: string,
+     *         fullDate: string,
+     *         rate: float,
+     *         previousRate: float|null,
+     *         delta: float|null,
+     *         causer: string
+     *     }>,
+     *     tableRows: list<array{
+     *         id: int,
+     *         date: string,
+     *         previousRate: float|null,
+     *         rate: float,
+     *         delta: float|null,
+     *         causer: string
+     *     }>
+     * }
+     */
+    private function exchangeRateHistoryData(): array
+    {
+        $currentRate = (float) QuotationSetting::current()->exchange_rate;
+
+        $records = $this->history()
+            ->with('causer')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
+
+        $points = [];
+        $tableRows = [];
+
+        foreach ($records as $record) {
+            $before = $record->properties['before'] ?? [];
+            $after = $record->properties['after'] ?? [];
+
+            if (! array_key_exists('exchange_rate', $after)) {
+                continue;
+            }
+
+            $newRate = (float) $after['exchange_rate'];
+            $oldRate = array_key_exists('exchange_rate', $before) && $before['exchange_rate'] !== null
+                ? (float) $before['exchange_rate']
+                : null;
+
+            if ($oldRate !== null && abs($newRate - $oldRate) < 0.000001) {
+                continue;
+            }
+
+            if ($points === [] && $oldRate !== null) {
+                $seedTime = $record->created_at?->copy()->subMinute() ?? now()->subMinute();
+                $points[] = [
+                    'id' => 'seed-'.$record->id,
+                    'timestamp' => $seedTime->getTimestampMs(),
+                    'dateLabel' => $seedTime->translatedFormat('j M'),
+                    'fullDate' => $seedTime->format('d/m/Y H:i'),
+                    'rate' => $oldRate,
+                    'previousRate' => null,
+                    'delta' => null,
+                    'causer' => 'Valor inicial',
+                ];
+            }
+
+            $delta = $oldRate !== null ? round($newRate - $oldRate, 6) : null;
+            $causer = $record->causer?->name ?? 'Sistema';
+            $createdAt = $record->created_at ?? now();
+
+            $points[] = [
+                'id' => $record->id,
+                'timestamp' => $createdAt->getTimestampMs(),
+                'dateLabel' => $createdAt->translatedFormat('j M'),
+                'fullDate' => $createdAt->format('d/m/Y H:i'),
+                'rate' => $newRate,
+                'previousRate' => $oldRate,
+                'delta' => $delta,
+                'causer' => $causer,
+            ];
+
+            $tableRows[] = [
+                'id' => $record->id,
+                'date' => $createdAt->format('d/m/Y H:i'),
+                'previousRate' => $oldRate,
+                'rate' => $newRate,
+                'delta' => $delta,
+                'causer' => $causer,
+            ];
+        }
+
+        if ($points === []) {
+            $now = now();
+            $points[] = [
+                'id' => 'current',
+                'timestamp' => $now->getTimestampMs(),
+                'dateLabel' => $now->translatedFormat('j M'),
+                'fullDate' => $now->format('d/m/Y H:i'),
+                'rate' => $currentRate,
+                'previousRate' => null,
+                'delta' => null,
+                'causer' => 'Vigente',
+            ];
+        }
+
+        return [
+            'current' => $currentRate,
+            'points' => $points,
+            'tableRows' => array_reverse($tableRows),
         ];
     }
 
@@ -234,6 +390,10 @@ class GlobalQuotationSettings extends Page
     public function updated(string $property): void
     {
         if ($property === 'activeSection') {
+            if ($this->activeSection === 'api-peru') {
+                $this->activeSection = 'apis';
+            }
+
             if (! in_array($this->activeSection, self::AVAILABLE_SECTIONS, true)) {
                 $this->activeSection = 'cotizacion';
             }
@@ -356,18 +516,14 @@ class GlobalQuotationSettings extends Page
         return $schema
             ->components([
                 Form::make([
-                    Select::make('quotation_layout')
-                        ->label('Distribución de cotización')
-                        ->options(fn () => collect(['Estándar', 'Compacta', $this->originalSettings['quotation_layout'] ?? null, $this->restoredLayout])->filter()->mapWithKeys(fn ($value) => [$value => $value])->all())
-                        ->placeholder('Estándar')->live()
-                        ->nullable(),
                     TextInput::make('exchange_rate')
                         ->label('Tipo de cambio (S/ por USD)')
                         ->numeric()
                         ->step('0.000001')
                         ->minValue(0.000001)
                         ->rules(['decimal:0,6'])
-                        ->helperText('Soles por cada dólar estadounidense. Se muestra como solo lectura al crear una valorización.')
+                        ->helperText('Soles por cada dólar estadounidense.')
+                        ->columnSpanFull()
                         ->required(),
                     TextInput::make('tax_rate')
                         ->label('IGV (%)')
@@ -376,12 +532,14 @@ class GlobalQuotationSettings extends Page
                         ->maxValue(100)
                         ->required(),
                     TextInput::make('product_block_days')
-                        ->label('Días de bloqueo por cliente y producto')
+                        ->label('Días de bloqueo')
+                        ->helperText('Por cliente y producto.')
                         ->integer()
                         ->minValue(1)
                         ->maxValue(65535)
                         ->required(),
                 ])
+                    ->columns(['default' => 1, 'sm' => 2])
                     ->livewireSubmitHandler('reviewChanges')
                     ->footer([
                         Actions::make([
@@ -404,7 +562,6 @@ class GlobalQuotationSettings extends Page
     {
         abort_unless(static::canAccess(), 403);
         $prior = $this->history()->findOrFail($id)->properties['before'];
-        $this->restoredLayout = $prior['quotation_layout'] ?? null;
         $this->data = $prior;
         $this->form->fill($prior);
         $this->review = [];

@@ -12,6 +12,7 @@ use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class RequestProductUnlock
@@ -48,18 +49,22 @@ class RequestProductUnlock
             ->with('masterProduct')
             ->findOrFail($companyProductId);
 
-        $request = ProductUnlockRequest::query()->updateOrCreate(
-            [
-                'company_id' => $company->id,
-                'company_client_id' => $client->id,
-                'company_product_id' => $product->id,
-                'requested_by' => $requester->id,
-                'status' => 'pending',
-            ],
-            [
-                'reason' => $validated['reason'],
-            ],
-        );
+        $request = DB::transaction(function () use ($company, $client, $product, $requester, $validated): ProductUnlockRequest {
+            CompanyProduct::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+
+            return ProductUnlockRequest::query()->updateOrCreate(
+                [
+                    'company_id' => $company->id,
+                    'company_client_id' => $client->id,
+                    'company_product_id' => $product->id,
+                    'requested_by' => $requester->id,
+                    'status' => 'pending',
+                ],
+                [
+                    'reason' => $validated['reason'],
+                ],
+            );
+        });
 
         $supervisors = $this->supervisorsFor($company, $requester);
 

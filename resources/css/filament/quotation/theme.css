@@ -121,18 +121,6 @@
     color: var(--panel-accent);
 }
 
-.fi-sidebar-item.fi-active > .fi-sidebar-item-btn::after {
-    position: absolute;
-    top: 50%;
-    inset-inline-end: 0;
-    width: 3px;
-    height: 1.75rem;
-    transform: translateY(-50%);
-    border-radius: 999px;
-    background: var(--orbit-cyan);
-    content: "";
-}
-
 .fi-sidebar-footer {
     border-top-color: var(--panel-sidebar-border);
 }

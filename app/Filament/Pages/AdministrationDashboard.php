@@ -82,12 +82,14 @@ class AdministrationDashboard extends BaseDashboard
         }
 
         if (EmployeeResource::canAccess()) {
-            $employees = EmployeeResource::getEloquentQuery();
-            $addMetric('Organización y accesos', 'Empleados', (clone $employees)->count(), 'Cuentas del equipo');
+            $employees = EmployeeResource::getEloquentQuery()->toBase()
+                ->selectRaw('COUNT(*) AS quantity, COUNT(CASE WHEN is_approved = ? THEN 1 END) AS pending', [false])
+                ->first();
+            $addMetric('Organización y accesos', 'Empleados', (int) $employees->quantity, 'Cuentas del equipo');
             $addMetric(
                 'Organización y accesos',
                 'Solicitudes pendientes',
-                $employees->where('is_approved', false)->count(),
+                (int) $employees->pending,
                 'Esperan aprobación',
             );
         }
@@ -97,16 +99,21 @@ class AdministrationDashboard extends BaseDashboard
         }
 
         if (MasterProductResource::canAccess()) {
+            $catalog = MasterProduct::query()->toBase()
+                ->selectRaw('type, COUNT(*) AS quantity')
+                ->groupBy('type')
+                ->pluck('quantity', 'type');
+
             $addMetric(
                 'Catálogo',
                 'Productos',
-                MasterProduct::query()->where('type', 'product')->count(),
+                (int) $catalog->get('product', 0),
                 'En el catálogo maestro',
             );
             $addMetric(
                 'Catálogo',
                 'Repuestos',
-                MasterProduct::query()->where('type', 'spare_part')->count(),
+                (int) $catalog->get('spare_part', 0),
                 'En el catálogo maestro',
             );
         }
@@ -120,10 +127,13 @@ class AdministrationDashboard extends BaseDashboard
             $endOfMonth = now()->endOfMonth();
             $monthlyValuations = Valuation::query()
                 ->visibleTo(Filament::auth()->user())
-                ->whereBetween('valued_at', [$startOfMonth, $endOfMonth]);
+                ->whereBetween('valued_at', [$startOfMonth, $endOfMonth])
+                ->toBase()
+                ->selectRaw('COUNT(*) AS quantity, COALESCE(SUM(total_pen), 0) AS total_pen')
+                ->first();
 
-            $addMetric('Operación', 'Valorizaciones del mes', (clone $monthlyValuations)->count(), 'Registradas este mes');
-            $addMetric('Operación', 'Valorizado PEN del mes', (float) (clone $monthlyValuations)->sum('total_pen'), 'En soles peruanos');
+            $addMetric('Operación', 'Valorizaciones del mes', (int) $monthlyValuations->quantity, 'Registradas este mes');
+            $addMetric('Operación', 'Valorizado PEN del mes', (float) $monthlyValuations->total_pen, 'En soles peruanos');
         }
 
         if (QuotationResource::canAccess()) {

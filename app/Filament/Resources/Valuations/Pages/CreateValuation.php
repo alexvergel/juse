@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Valuations\Pages;
 
 use App\Actions\Valuations\SaveValuation as SaveValuationAction;
+use App\Filament\Resources\Valuations\Schemas\ValuationFormQueries;
 use App\Filament\Resources\Valuations\ValuationResource;
 use App\Models\QuotationSetting;
 use App\Models\User;
@@ -114,6 +115,8 @@ class CreateValuation extends CreateRecord
 
             return;
         }
+        ValuationFormQueries::current()->prepare($this->data);
+
         if ($this->original === $this->data || $this->conflict || $this->record) {
             return;
         }

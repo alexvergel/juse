@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -14,9 +15,43 @@ use LogicException;
 
 class EmployeeProfileController extends Controller
 {
-    public function edit(Request $request): View
+    public function edit(Request $request): View|RedirectResponse
     {
         $user = $this->authenticatedUser($request);
+
+        return filled($user->username)
+            ? redirect()->to($user->profileUrl())->with('profile_return', $this->profileReturnUrl($request))
+            : $this->ownProfile($user, $request);
+    }
+
+    public function show(Request $request, string $username): View
+    {
+        $viewer = $this->authenticatedUser($request);
+        if ($viewer->username === $username) {
+            return $this->ownProfile($viewer, $request);
+        }
+
+        $employee = User::query()
+            ->select(['id', 'username', 'first_names', 'paternal_surname', 'nickname', 'avatar_path'])
+            ->where('username', $username)
+            ->where('is_approved', true)
+            ->whereNull('suspended_at')
+            ->with('roles.area')
+            ->firstOrFail();
+
+        if ($employee->is($viewer)) {
+            return $this->ownProfile($viewer, $request);
+        }
+
+        return view('profile.show', [
+            'user' => $employee,
+            'isOwner' => false,
+            'returnUrl' => $this->profileReturnUrl($request),
+        ]);
+    }
+
+    private function ownProfile(User $user, Request $request): View
+    {
         $avatars = config('employee_avatar_catalog.avatars', []);
         $avatarPalettes = config('employee_avatar_catalog.palettes', []);
         $avatarOption = $user->getAvatarOption();
@@ -34,6 +69,8 @@ class EmployeeProfileController extends Controller
 
         return view('profile.show', [
             'user' => $user,
+            'isOwner' => true,
+            'returnUrl' => $this->profileReturnUrl($request),
             'avatars' => $avatars,
             'avatarPalettes' => $avatarPalettes,
             'selectedAvatarSlug' => $selectedAvatarSlug,
@@ -114,8 +151,28 @@ class EmployeeProfileController extends Controller
         }
 
         return redirect()
-            ->route('profile.show')
+            ->to($user->profileUrl())
+            ->with('profile_return', $request->input('profile_return'))
             ->with('status', 'Perfil actualizado.');
+    }
+
+    private function profileReturnUrl(Request $request): string
+    {
+        $url = $request->old('profile_return')
+            ?? $request->session()->get('profile_return')
+            ?? $request->headers->get('referer');
+
+        if (is_string($url) && str_starts_with($url, $request->root().'/')) {
+            $path = parse_url($url, PHP_URL_PATH);
+            foreach (Filament::getPanels() as $panel) {
+                $prefix = $request->getBaseUrl().'/'.trim($panel->getPath(), '/');
+                if ($path === $prefix || str_starts_with((string) $path, $prefix.'/')) {
+                    return $url;
+                }
+            }
+        }
+
+        return route('home');
     }
 
     private function authenticatedUser(Request $request): User

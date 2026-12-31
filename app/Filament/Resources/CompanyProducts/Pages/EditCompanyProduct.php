@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CompanyProducts\Pages;
 
+use App\Filament\Concerns\ChecksConcurrentEdits;
 use App\Filament\Resources\CompanyProducts\CompanyProductResource;
 use App\Models\User;
 use Filament\Resources\Pages\EditRecord;
@@ -9,6 +10,8 @@ use Illuminate\Auth\Access\AuthorizationException;
 
 class EditCompanyProduct extends EditRecord
 {
+    use ChecksConcurrentEdits;
+
     protected static string $resource = CompanyProductResource::class;
 
     protected function mutateFormDataBeforeSave(array $data): array

@@ -13,8 +13,8 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-950 font-sans text-slate-100 antialiased">
-    <div class="orbit-shell">
-        <canvas class="orbit-starfield" data-orbit-starfield aria-hidden="true"></canvas>
+    <div class="orbit-shell glow-cursor" data-glow-cursor>
+        <canvas class="glow-cursor__canvas" data-glow-cursor-canvas aria-hidden="true"></canvas>
 
         <main id="contenido" class="orbit-registration orbit-registration--pending">
             <section
@@ -45,10 +45,5 @@
             </section>
         </main>
     </div>
-
-    <span class="orbit-cursor" data-orbit-cursor aria-hidden="true">
-        <span class="orbit-cursor__ring"></span>
-        <span class="orbit-cursor__dot"></span>
-    </span>
 </body>
 </html>

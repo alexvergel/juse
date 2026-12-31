@@ -2,10 +2,7 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Resources\CompanyClients\CompanyClientReadOnlyResource;
-use App\Filament\Resources\CompanyProducts\CompanyProductResource;
 use App\Filament\Resources\MasterProducts\MasterProductResource;
-use App\Filament\Resources\Quotations\QuotationResource;
 use App\Filament\Resources\Valuations\ValuationResource;
 use App\Models\Company;
 use App\Models\MasterProduct;
@@ -17,7 +14,6 @@ use App\Models\ValuationDraft;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\Builder;
 
 class Dashboard extends Page
 {
@@ -66,47 +62,13 @@ class Dashboard extends Page
         $canCreateValuations = $selectedCompany instanceof Company
             && $user->hasCompanyPermission($selectedCompany, 'valuations.create');
 
-        $sections = [];
         $companyParameters = $selectedCompany instanceof Company
             ? ['empresa' => $selectedCompany->getKey()]
             : [];
 
-        if ($canViewClients) {
-            $sections[] = [
-                'label' => 'Clientes',
-                'url' => CompanyClientReadOnlyResource::getUrl('index', $companyParameters),
-            ];
-        }
-
-        if ($canViewProducts) {
-            $sections[] = [
-                'label' => 'Productos',
-                'url' => CompanyProductResource::getUrl('index', $companyParameters),
-            ];
-        }
-
-        if ($canViewValuations) {
-            $sections[] = [
-                'label' => 'Valorizaciones',
-                'url' => ValuationResource::getUrl('index', $companyParameters),
-            ];
-            $sections[] = [
-                'label' => 'Cotizaciones',
-                'url' => QuotationResource::getUrl('index', $companyParameters),
-            ];
-            $sections[] = [
-                'label' => 'Reportes',
-                'url' => CommercialReports::getUrl($companyParameters),
-            ];
-        }
-
-        $recentClients = collect();
-        $recentProducts = collect();
         $recentValuations = collect();
         $recentQuotations = collect();
         $myDrafts = collect();
-        $clientCount = null;
-        $productCount = null;
         $valuationCount = null;
         $quotationCount = null;
         $monthlyValuedPen = 0.0;
@@ -118,29 +80,6 @@ class Dashboard extends Page
         $pendingUnlockRequestsCount = 0;
 
         if ($selectedCompany instanceof Company) {
-            if ($canViewClients) {
-                $clientCount = $selectedCompany->clients()->count();
-                $recentClients = $selectedCompany->clients()
-                    ->with('masterClient')
-                    ->newestRegistrations()
-                    ->limit(4)
-                    ->get();
-            }
-
-            if ($canViewProducts) {
-                $productQuery = $selectedCompany->catalogProducts()
-                    ->where('company_products.is_active', true);
-
-                $productCount = (clone $productQuery)->count();
-                $recentProducts = $productQuery
-                    ->with([
-                        'masterProduct' => fn ($query) => $query->withCount('spareParts'),
-                    ])
-                    ->latest()
-                    ->limit(4)
-                    ->get();
-            }
-
             if ($canViewValuations) {
                 $valuationQuery = Valuation::query()
                     ->visibleTo($user)
@@ -157,16 +96,15 @@ class Dashboard extends Page
                 $monthlyValuedPen = (float) (clone $valuationQuery)
                     ->whereBetween('valued_at', [$monthStart, $monthEnd])
                     ->sum('total_pen');
-                $monthlyQuotedPen = (float) (clone $quotationQuery)
+                $totals = (clone $quotationQuery)
                     ->join('valuations', 'valuations.id', '=', 'quotations.valuation_id')
                     ->whereBetween('quotations.issued_at', [$monthStart, $monthEnd])
                     ->whereNotIn('quotations.status', ['rejected', 'replaced'])
-                    ->sum('valuations.total_pen');
-                $monthlyApprovedPen = (float) (clone $quotationQuery)
-                    ->join('valuations', 'valuations.id', '=', 'quotations.valuation_id')
-                    ->whereBetween('quotations.issued_at', [$monthStart, $monthEnd])
-                    ->where('quotations.status', 'approved')
-                    ->sum('valuations.total_pen');
+                    ->toBase()
+                    ->selectRaw('SUM(valuations.total_pen) AS quoted, SUM(CASE WHEN quotations.status = ? THEN valuations.total_pen ELSE 0 END) AS approved', ['approved'])
+                    ->first();
+                $monthlyQuotedPen = (float) $totals->quoted;
+                $monthlyApprovedPen = (float) $totals->approved;
 
                 $pendingUncotizedCount = (clone $valuationQuery)
                     ->whereDoesntHave('quotations')
@@ -187,17 +125,17 @@ class Dashboard extends Page
                 $myDrafts = (clone $draftQuery)
                     ->latest('updated_at')
                     ->limit(4)
-                    ->get();
+                    ->get(['id', 'revision', 'updated_at']);
 
                 $recentValuations = $valuationQuery
                     ->latest('valued_at')
                     ->limit(4)
-                    ->get();
+                    ->get(['id', 'client_name', 'total_pen', 'valued_at']);
                 $recentQuotations = $quotationQuery
-                    ->with('valuation')
+                    ->with('valuation:id,client_name')
                     ->latest('issued_at')
                     ->limit(4)
-                    ->get();
+                    ->get(['id', 'valuation_id', 'currency', 'issued_at', 'quotation_number']);
             }
         }
 
@@ -205,7 +143,6 @@ class Dashboard extends Page
             'companies' => $companies,
             'selectedCompany' => $selectedCompany,
             'showUnavailableCompany' => $requestedCompanyId > 0 && ! ($selectedCompany instanceof Company),
-            'sections' => $sections,
             'canViewClients' => $canViewClients,
             'canViewProducts' => $canViewProducts,
             'canViewValuations' => $canViewValuations,
@@ -215,8 +152,6 @@ class Dashboard extends Page
             'createValuationUrl' => $canCreateValuations
                 ? ValuationResource::getUrl('create', $companyParameters)
                 : null,
-            'clientCount' => $clientCount,
-            'productCount' => $productCount,
             'valuationCount' => $valuationCount,
             'quotationCount' => $quotationCount,
             'monthlyValuedPen' => $monthlyValuedPen,
@@ -227,8 +162,6 @@ class Dashboard extends Page
             'draftCount' => $draftCount,
             'pendingUnlockRequestsCount' => $pendingUnlockRequestsCount,
             'myDrafts' => $myDrafts,
-            'recentClients' => $recentClients,
-            'recentProducts' => $recentProducts,
             'recentValuations' => $recentValuations,
             'recentQuotations' => $recentQuotations,
             'userFirstName' => explode(' ', trim((string) $user->first_names))[0] ?: $user->name,

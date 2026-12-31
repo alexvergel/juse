@@ -45,6 +45,13 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
         ));
     }
 
+    public function profileUrl(): string
+    {
+        return filled($this->username)
+            ? route('profile.employee', ['username' => $this->username])
+            : route('profile.show');
+    }
+
     public function getFilamentName(): string
     {
         if (filled($this->nickname)) {

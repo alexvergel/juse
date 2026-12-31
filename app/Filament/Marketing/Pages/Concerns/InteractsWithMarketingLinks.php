@@ -12,7 +12,6 @@ use App\Models\MasterClient;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Group;
@@ -119,7 +118,7 @@ trait InteractsWithMarketingLinks
                     return [];
                 }
 
-                $this->originalLinks = $links->only([...array_keys($this->linkFields()), 'notes']);
+                $this->originalLinks = $links->only(array_keys($this->linkFields()));
 
                 return $this->originalLinks;
             })
@@ -190,11 +189,6 @@ trait InteractsWithMarketingLinks
                         ->columns(['default' => 1, 'sm' => 2, 'lg' => min(3, count($digitalInputs))])
                         ->schema($digitalInputs);
                 }
-
-                // Campo de observaciones al final
-                $components[] = Textarea::make('notes')->label('Observaciones')
-                    ->placeholder('Indicaciones para el equipo de Marketing')
-                    ->rows(2)->maxLength(1000);
 
                 return $components;
             })

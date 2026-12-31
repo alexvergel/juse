@@ -50,7 +50,7 @@ class AdminPanelProvider extends PanelProvider
             ->topbar()
             ->topNavigation()
             ->databaseNotifications()
-            ->databaseNotificationsPolling('15s')
+            ->databaseNotificationsPolling('60s')
             ->themeSwitcher(false)
             ->collapsibleNavigationGroups(false)
             ->resourceCreatePageRedirect('index')
@@ -78,7 +78,7 @@ class AdminPanelProvider extends PanelProvider
             ->userMenuItems([
                 'profile' => fn (Action $action): Action => $action
                     ->label('Mi perfil')
-                    ->url(fn (): string => route('profile.show')),
+                    ->url(fn (): string => auth()->user()->profileUrl()),
                 'logout' => fn (Action $action): Action => $action->label('Cerrar sesión'),
             ])
             ->renderHook(

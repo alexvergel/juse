@@ -238,6 +238,25 @@
 .fi-body .fi-ta-row:not(.fi-selected):hover,
 .fi-body .fi-dropdown-list-item:not(.fi-color):hover,
 .fi-body .fi-select-input-option:is(.fi-focused, .fi-selected, :hover),
+.fi-body button[aria-controls^="settings-section-"][aria-pressed="true"] {
+    position: relative;
+    background-color: var(--panel-sidebar-active-background);
+    color: var(--panel-accent);
+}
+
+.fi-body button[aria-controls^="settings-section-"][aria-pressed="true"]::after,
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn::after {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 0;
+    width: 3px;
+    height: 1.75rem;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: var(--panel-accent);
+    content: "";
+}
+
 .fi-body .fi-tabs-item.fi-active {
     background-color: var(--panel-soft);
     color: var(--panel-accent);

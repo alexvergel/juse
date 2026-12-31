@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Pages;
 
+use App\Filament\Concerns\ChecksConcurrentEdits;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
 use App\Services\AdminNotificationService;
@@ -9,6 +10,10 @@ use Filament\Resources\Pages\EditRecord;
 
 class EditUser extends EditRecord
 {
+    use ChecksConcurrentEdits {
+        afterSave as protected refreshEditVersion;
+    }
+
     protected static string $resource = UserResource::class;
 
     protected AdminNotificationService $adminNotifications;
@@ -39,6 +44,8 @@ class EditUser extends EditRecord
 
     protected function afterSave(): void
     {
+        $this->refreshEditVersion();
+
         $user = $this->getRecord();
 
         if (

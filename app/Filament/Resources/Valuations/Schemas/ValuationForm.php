@@ -14,7 +14,6 @@ use App\Services\Valuations\ValuationCalculator;
 use Brick\Math\BigDecimal;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
-use Filament\Notifications\Notification;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
@@ -22,6 +21,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
@@ -422,15 +422,17 @@ class ValuationForm
             return [];
         }
 
-        return self::assignedMasterProductsQuery($company)
-            ->whereNotNull('rubro')
-            ->distinct()
-            ->orderBy('rubro')
-            ->pluck('rubro')
-            ->mapWithKeys(fn (string $rubro): array => [
-                $rubro => MasterProduct::RUBROS[$rubro] ?? $rubro,
-            ])
-            ->all();
+        return ValuationFormQueries::current()->remember([__FUNCTION__, $company->id], function () use ($company) {
+            return self::assignedMasterProductsQuery($company)
+                ->whereNotNull('rubro')
+                ->distinct()
+                ->orderBy('rubro')
+                ->pluck('rubro')
+                ->mapWithKeys(fn (string $rubro): array => [
+                    $rubro => MasterProduct::RUBROS[$rubro] ?? $rubro,
+                ])
+                ->all();
+        });
     }
 
     /**
@@ -444,24 +446,26 @@ class ValuationForm
             return [];
         }
 
-        $query = self::assignedMasterProductsQuery($company)->where('rubro', $rubro);
-        $categories = (clone $query)
-            ->whereNotNull('product_category')
-            ->where('product_category', '!=', '')
-            ->distinct()
-            ->orderBy('product_category')
-            ->pluck('product_category')
-            ->mapWithKeys(fn (string $category): array => [$category => $category])
-            ->all();
+        return ValuationFormQueries::current()->remember([__FUNCTION__, $company->id, $rubro], function () use ($company, $rubro) {
+            $query = self::assignedMasterProductsQuery($company)->where('rubro', $rubro);
+            $categories = (clone $query)
+                ->whereNotNull('product_category')
+                ->where('product_category', '!=', '')
+                ->distinct()
+                ->orderBy('product_category')
+                ->pluck('product_category')
+                ->mapWithKeys(fn (string $category): array => [$category => $category])
+                ->all();
 
-        if ((clone $query)->where(function (Builder $query): void {
-            $query->whereNull('product_category')
-                ->orWhere('product_category', '');
-        })->exists()) {
-            $categories[self::UNCLASSIFIED_CATEGORY] = 'Sin clasificar';
-        }
+            if ((clone $query)->where(function (Builder $query): void {
+                $query->whereNull('product_category')
+                    ->orWhere('product_category', '');
+            })->exists()) {
+                $categories[self::UNCLASSIFIED_CATEGORY] = 'Sin clasificar';
+            }
 
-        return $categories;
+            return $categories;
+        });
     }
 
     /**
@@ -485,18 +489,20 @@ class ValuationForm
             return [];
         }
 
-        $products = self::activeProductQuery($company, $rubro, $category)
-            ->orderBy('company_products.id')
-            ->get();
-        $latestUseDates = app(ProductBlocker::class)->latestUseDates(
-            $company->id,
-            (int) $clientId,
-            $products->modelKeys(),
-        );
+        return ValuationFormQueries::current()->remember([__FUNCTION__, $company->id, $clientId, $rubro, $category], function () use ($company, $clientId, $rubro, $category) {
+            $products = self::activeProductQuery($company, $rubro, $category)
+                ->orderBy('company_products.id')
+                ->get();
+            $latestUseDates = ValuationFormQueries::current()->latestUseDates(
+                $company->id,
+                (int) $clientId,
+                $products->modelKeys(),
+            );
 
-        return $products->mapWithKeys(fn (CompanyProduct $product): array => [
-            $product->id => self::productLabel($product, $company, $latestUseDates->get($product->id)),
-        ])->all();
+            return $products->mapWithKeys(fn (CompanyProduct $product): array => [
+                $product->id => self::productLabel($product, $company, $latestUseDates->get($product->id)),
+            ])->all();
+        });
     }
 
     /**
@@ -531,7 +537,7 @@ class ValuationForm
             ->orderBy('company_products.id')
             ->limit(50)
             ->get();
-        $latestUseDates = app(ProductBlocker::class)->latestUseDates(
+        $latestUseDates = ValuationFormQueries::current()->latestUseDates(
             $company->id,
             (int) $clientId,
             $products->modelKeys(),
@@ -552,7 +558,7 @@ class ValuationForm
             return null;
         }
 
-        $latestUseDate = app(ProductBlocker::class)
+        $latestUseDate = ValuationFormQueries::current()
             ->latestUseDates($company->id, (int) $clientId, [$product->id])
             ->get($product->id);
 
@@ -575,7 +581,7 @@ class ValuationForm
             ->inRandomOrder()
             ->limit(6)
             ->get();
-        $latestUseDates = app(ProductBlocker::class)->latestUseDates(
+        $latestUseDates = ValuationFormQueries::current()->latestUseDates(
             $company->id,
             (int) $clientId,
             $products->modelKeys(),
@@ -614,7 +620,7 @@ class ValuationForm
             ->orderBy('company_products.id')
             ->limit(50)
             ->get();
-        $latestUseDates = app(ProductBlocker::class)->latestUseDates(
+        $latestUseDates = ValuationFormQueries::current()->latestUseDates(
             $company->id,
             (int) $clientId,
             $products->modelKeys(),
@@ -648,7 +654,7 @@ class ValuationForm
             return null;
         }
 
-        $latestUseDate = app(ProductBlocker::class)
+        $latestUseDate = ValuationFormQueries::current()
             ->latestUseDates($company->id, (int) $clientId, [$product->id])
             ->get($product->id);
 
@@ -661,7 +667,7 @@ class ValuationForm
         $product = self::selectedCompanyProduct($companyProductId, $company, 'product');
 
         return $product !== null
-            && $product->masterProduct->spareParts()->where('is_active', true)->exists();
+            && $product->masterProduct->has_active_parts;
     }
 
     private static function hasAvailableCompanySpareParts(mixed $companyProductId, mixed $companyId): bool
@@ -671,7 +677,7 @@ class ValuationForm
 
         return $company !== null
             && $product !== null
-            && self::availableSparePartQuery($company, $product)->exists();
+            && $product->masterProduct->has_assigned_parts;
     }
 
     private static function assignedMasterProductsQuery(Company $company): Builder
@@ -738,18 +744,9 @@ class ValuationForm
             return null;
         }
 
-        $query = $company->catalogProducts()
-            ->with('masterProduct')
-            ->where('is_active', true)
-            ->whereHas('masterProduct', function (Builder $productQuery) use ($type): void {
-                $productQuery->where('is_active', true);
+        $product = ValuationFormQueries::current()->product($company, (int) $value);
 
-                if ($type !== null) {
-                    $productQuery->where('type', $type);
-                }
-            });
-
-        return $query->find($value);
+        return $type === null || $product?->masterProduct->type === $type ? $product : null;
     }
 
     private static function productLabel(CompanyProduct $product, Company $company, ?string $latestUseDate): string
@@ -824,16 +821,10 @@ class ValuationForm
             ];
         }
 
-        $products = $company->catalogProducts()
-            ->with('masterProduct')
-            ->where('is_active', true)
-            ->whereHas('masterProduct', fn (Builder $query) => $query->where('is_active', true))
-            ->whereIn('id', $items->pluck('company_product_id')->map(fn ($id): int => (int) $id)->unique())
-            ->get()
-            ->keyBy('id');
+        $queries = ValuationFormQueries::current();
         $calculator = app(ValuationCalculator::class);
-        $lines = $items->map(function (array $item) use ($products, $company, $exchangeRate, $calculator): ?array {
-            $product = $products->get((int) $item['company_product_id']);
+        $lines = $items->map(function (array $item) use ($queries, $company, $exchangeRate, $calculator): ?array {
+            $product = $queries->product($company, (int) $item['company_product_id']);
 
             if (! $product instanceof CompanyProduct) {
                 return null;
@@ -900,7 +891,7 @@ class ValuationForm
             ->orderBy('company_products.id')
             ->limit(60)
             ->get();
-        $latestUseDates = app(ProductBlocker::class)->latestUseDates(
+        $latestUseDates = ValuationFormQueries::current()->latestUseDates(
             $company->id,
             (int) $clientId,
             $products->modelKeys(),
@@ -942,7 +933,7 @@ class ValuationForm
             ->orderBy('company_products.id')
             ->limit(50)
             ->get();
-        $latestUseDates = app(ProductBlocker::class)->latestUseDates(
+        $latestUseDates = ValuationFormQueries::current()->latestUseDates(
             $company->id,
             (int) $clientId,
             $products->modelKeys(),
@@ -977,7 +968,7 @@ class ValuationForm
         $products = self::activeProductQuery($company)
             ->whereIn('company_products.id', $ids)
             ->get();
-        $latestUseDates = app(ProductBlocker::class)->latestUseDates(
+        $latestUseDates = ValuationFormQueries::current()->latestUseDates(
             $company->id,
             (int) $clientId,
             $products->modelKeys(),
@@ -1087,23 +1078,15 @@ class ValuationForm
 
         if (is_numeric($clientId)) {
             $blocker = app(ProductBlocker::class);
-            $lastUse = $blocker->latestUseDates($company->id, (int) $clientId, [$product->id])->get($product->id);
+            $lastUse = ValuationFormQueries::current()->latestUseDates($company->id, (int) $clientId, [$product->id])->get($product->id);
             $blockedUntil = $blocker->blockedUntil($lastUse, $company->product_block_days);
 
             if ($blockedUntil !== null && $forceUnlock) {
                 $badgeClass = 'cz-line-badge cz-line-badge--warn';
                 $badgeText = 'Desbloqueo autorizado';
             } elseif ($blockedUntil !== null) {
-                $user = Filament::auth()->user();
-                $approvedRequest = $user instanceof User
-                    ? ProductUnlockRequest::query()
-                        ->approvedUnconsumed()
-                        ->where('company_id', $company->id)
-                        ->where('company_client_id', (int) $clientId)
-                        ->where('company_product_id', $product->id)
-                        ->where('requested_by', $user->id)
-                        ->exists()
-                    : false;
+                $approvedRequest = ValuationFormQueries::current()->requests($company->id, (int) $clientId, $product->id)
+                    ->contains('status', 'approved');
 
                 if ($approvedRequest) {
                     $badgeClass = 'cz-line-badge cz-line-badge--warn';
@@ -1134,7 +1117,8 @@ class ValuationForm
             return false;
         }
 
-        return $user->hasRole('super_admin') || $user->supervisedCommercialAreaIds($company) !== [];
+        return ValuationFormQueries::current()->remember([__FUNCTION__, $company->id],
+            fn () => $user->hasRole('super_admin') || $user->supervisedCommercialAreaIds($company) !== []);
     }
 
     private static function latestUnlockRequest(
@@ -1153,15 +1137,7 @@ class ValuationForm
             return null;
         }
 
-        return ProductUnlockRequest::query()
-            ->where('company_id', (int) $companyId)
-            ->where('company_client_id', (int) $clientId)
-            ->where('company_product_id', (int) $productId)
-            ->where('requested_by', $user->id)
-            ->whereNull('consumed_by_valuation_id')
-            ->whereIn('status', ['pending', 'approved'])
-            ->latest('id')
-            ->first();
+        return ValuationFormQueries::current()->requests((int) $companyId, (int) $clientId, (int) $productId)->first();
     }
 
     private static function unlockFields(string $root): Group
@@ -1290,7 +1266,7 @@ class ValuationForm
             }
 
             $blocker = app(ProductBlocker::class);
-            $lastUse = $blocker->latestUseDates($company->id, (int) $clientId, [(int) $productId])->get($productId);
+            $lastUse = ValuationFormQueries::current()->latestUseDates($company->id, (int) $clientId, [(int) $productId])->get($productId);
 
             return $blocker->blockedUntil($lastUse, $company->product_block_days) !== null;
         });
@@ -1304,14 +1280,6 @@ class ValuationForm
             return null;
         }
 
-        $company = Company::query()
-            ->where('is_active', true)
-            ->find($companyId);
-
-        if (! $company instanceof Company || ! $user->hasCompanyPermission($company, 'valuations.create')) {
-            return null;
-        }
-
-        return $company;
+        return ValuationFormQueries::current()->company((int) $companyId);
     }
 }

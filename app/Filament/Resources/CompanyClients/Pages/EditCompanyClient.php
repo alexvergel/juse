@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CompanyClients\Pages;
 
+use App\Filament\Concerns\ChecksConcurrentEdits;
 use App\Filament\Resources\CompanyClients\CompanyClientResource;
 use App\Models\CompanyClient;
 use App\Models\MasterClient;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class EditCompanyClient extends EditRecord
 {
+    use ChecksConcurrentEdits;
+
     protected static string $resource = CompanyClientResource::class;
 
     protected function getHeaderActions(): array

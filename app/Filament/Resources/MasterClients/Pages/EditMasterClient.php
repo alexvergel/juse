@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MasterClients\Pages;
 
+use App\Filament\Concerns\ChecksConcurrentEdits;
 use App\Filament\Resources\MasterClients\MasterClientResource;
 use App\Filament\Resources\MasterClients\Schemas\MasterClientForm;
 use App\Models\MasterClient;
@@ -13,6 +14,8 @@ use Filament\Schemas\Schema;
 
 class EditMasterClient extends EditRecord
 {
+    use ChecksConcurrentEdits;
+
     protected static string $resource = MasterClientResource::class;
 
     protected function mutateFormDataBeforeSave(array $data): array

@@ -218,11 +218,16 @@ class WorkspaceDashboardTest extends TestCase
             'master_client_id' => $masterClient->id,
         ]);
 
+        $company->marketingAssetLinks()->create(['notes' => 'Logo aprobado']);
+        $masterClient->marketingAssetLinks()->create(['notes' => 'Sellos aprobados']);
+
         $page = Livewire::test(MarketingCompaniesPage::class)
             ->assertSee('Empresas')
             ->assertSee('Empresa Norte');
 
-        $page->callAction('editLinks', arguments: ['type' => 'company', 'id' => $company->id], data: [
+        $page->mountAction('editLinks', ['type' => 'company', 'id' => $company->id])
+            ->assertMountedActionModalDontSee('Observaciones');
+        $page->fillForm([
             'logo_url' => 'https://canva.link/logo-norte',
             'letterhead_url' => 'https://canva.link/membretada-norte',
             'seals_url' => 'https://canva.link/sellos-norte',
@@ -230,8 +235,7 @@ class WorkspaceDashboardTest extends TestCase
             'format_requisition_url' => 'https://canva.link/requerimiento-norte',
             'fanpage_url' => 'https://facebook.com/empresanorte',
             'brochure_url' => 'www.figma.com/file/12345/brochure',
-            'notes' => 'Logo aprobado',
-        ])->assertHasNoActionErrors();
+        ])->callMountedAction()->assertHasNoActionErrors();
 
         $page->assertSee('https://canva.link/logo-norte', false)
             ->assertSee('https://www.figma.com/file/12345/brochure', false)
@@ -244,9 +248,12 @@ class WorkspaceDashboardTest extends TestCase
 
         Livewire::test(MarketingClientsPage::class)
             ->assertSee('Cliente Minero S.A.')
-            ->callAction('editLinks', arguments: ['type' => 'client', 'id' => $masterClient->id], data: [
+            ->mountAction('editLinks', ['type' => 'client', 'id' => $masterClient->id])
+            ->assertMountedActionModalDontSee('Observaciones')
+            ->fillForm([
                 'seals_url' => 'https://canva.link/sellos-minero',
-            ])->assertHasNoActionErrors()
+            ])->callMountedAction()->assertHasNoActionErrors()
+            ->assertSee('Sellos aprobados')
             ->assertSee('https://canva.link/sellos-minero', false);
         Livewire::test(MarketingDashboard::class)
             ->assertSee('Empresas con enlaces')

@@ -3,10 +3,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Consulta los datos de tu cuenta y personaliza tu perfil en JUNOVA.">
+    <meta name="description" content="Perfil de empleado en JUNOVA.">
     <meta name="theme-color" content="#071321">
     @include('components.favicon-links')
-    <title>Mi perfil | JUNOVA</title>
+    <title>{{ $isOwner ? 'Mi perfil' : $user->getFilamentName() }} | JUNOVA</title>
 
     @include('components.theme-bootstrap')
 
@@ -16,16 +16,60 @@
 <body class="min-h-screen font-sans antialiased">
     <a class="junova-skip-link" href="#contenido">Saltar al contenido</a>
 
-    <div class="junova-grid-background junova-profile-page">
-        <x-junova-header :user="$user" />
+    <div class="junova-grid-background glow-cursor" data-glow-cursor>
+        <canvas class="glow-cursor__canvas" data-glow-cursor-canvas aria-hidden="true"></canvas>
+
+        <div class="glow-cursor__content junova-profile-page">
+        <x-junova-header :user="auth()->user()" />
 
         <main id="contenido" class="junova-profile-main">
-            <header class="junova-profile-heading">
-                <h1>Mi perfil</h1>
-                <p>Personaliza tu identidad en JUNOVA y consulta los datos de tu cuenta.</p>
+            @php($selectedAvatar = $user->getAvatarOption())
+            @php($selectedAvatarPalette = $selectedAvatar['palette'] ?? [])
+            <header class="junova-profile-banner" data-avatar-preview-card
+                @if ($selectedAvatarPalette)
+                    data-has-avatar="true"
+                    style="--profile-avatar-color-primary: {{ $selectedAvatarPalette[0] }}; --profile-avatar-color-secondary: {{ $selectedAvatarPalette[1] ?? $selectedAvatarPalette[0] }};"
+                @endif
+            >
+                <div class="junova-profile-cover">
+                    <svg viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden="true">
+                        @for ($i = 0; $i < 26; $i++)
+                            <path d="M-10 {{ 85 + $i * 5 }} C 250 {{ 200 - $i * 7 }}, 340 {{ -50 + $i * 9 }}, 570 {{ 95 + $i * 3 }} S 890 {{ -135 + $i * 7 }}, 1220 {{ 45 + $i * 6 }}" />
+                        @endfor
+                    </svg>
+                    <img src="{{ asset('images/junova-mark-dark.svg') }}" alt="">
+                    <h1>{{ $isOwner ? 'Mi perfil' : 'Perfil profesional' }}</h1>
+                    <a class="junova-profile-back" href="{{ $returnUrl }}" data-orbit-navigation data-orbit-label="Volviendo…">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 12H4m7-7-7 7 7 7"/>
+                        </svg>
+                        {{ $returnUrl === route('home') ? 'Volver a Inicio' : 'Volver' }}
+                    </a>
+                </div>
+                <div class="junova-profile-identity">
+                    <div class="junova-profile-avatar" data-avatar-preview aria-hidden="true">
+                        @if ($user->getFilamentAvatarUrl())
+                            <img src="{{ $user->getFilamentAvatarUrl() }}" alt="">
+                        @else
+                            <span>{{ mb_strtoupper(mb_substr($user->getFilamentName(), 0, 1)) }}</span>
+                        @endif
+                    </div>
+                    <div class="junova-profile-identity__text">
+                        <strong data-display-name data-default="{{ $user->name ?: $user->username }}">{{ $user->getFilamentName() }}</strong>
+                        <span data-profile-handle>{{ filled($user->username) ? '@'.$user->username : '' }}</span>
+                    </div>
+                    <button type="button" class="junova-profile-copy" data-copy-handle aria-label="Copiar nombre de usuario" title="Copiar nombre de usuario" hidden>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <rect x="8" y="8" width="12" height="13" rx="3"/>
+                            <path d="M15 8V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h2"/>
+                        </svg>
+                        <span>Copiar usuario</span>
+                    </button>
+                    <span class="junova-profile-copy-status" role="status" aria-live="polite"></span>
+                </div>
             </header>
 
-            @if ($errors->any())
+            @if ($isOwner && $errors->any())
                 <div id="profile-errors" class="junova-profile-alert junova-profile-alert--error" role="alert">
                     <ul>
                         @foreach ($errors->all() as $error)
@@ -35,7 +79,7 @@
                 </div>
             @endif
 
-            @if (session('status'))
+            @if ($isOwner && session('status'))
                 <div class="junova-profile-toast" data-profile-toast role="status" aria-live="polite" aria-atomic="true">
                     <span class="junova-profile-toast__icon" aria-hidden="true">
                         <svg viewBox="0 0 20 20" fill="none">
@@ -52,6 +96,9 @@
             @endif
 
             <div class="junova-profile-grid">
+                @if ($isOwner)
+                    @php($avatarSelection = old('avatar', $selectedAvatarSlug))
+                    @php($hasAvatarSelection = is_string($avatarSelection) && array_key_exists($avatarSelection, $avatars))
                 <section class="junova-profile-card" aria-labelledby="profile-customization-title">
                     <div class="junova-profile-card__heading">
                         <h2 id="profile-customization-title">Personalización</h2>
@@ -65,46 +112,23 @@
                     >
                         @csrf
                         @method('PUT')
+                        <input type="hidden" name="profile_return" value="{{ $returnUrl }}">
 
-                        @php($selectedAvatar = $user->getAvatarOption())
-                        @php($selectedAvatarPalette = $selectedAvatar['palette'] ?? [])
-                        @php($avatarSelection = old('avatar', $selectedAvatarSlug))
-                        @php($hasAvatarSelection = is_string($avatarSelection) && array_key_exists($avatarSelection, $avatars))
-                        <div
-                            class="junova-profile-preview"
-                            data-avatar-preview-card
-                            @if ($selectedAvatarPalette)
-                                data-has-avatar="true"
-                                style="--profile-avatar-color-primary: {{ $selectedAvatarPalette[0] }}; --profile-avatar-color-secondary: {{ $selectedAvatarPalette[1] ?? $selectedAvatarPalette[0] }};"
-                            @endif
-                        >
-                            <div class="junova-profile-avatar" data-avatar-preview aria-hidden="true">
-                                @if ($user->getFilamentAvatarUrl())
-                                    <img src="{{ $user->getFilamentAvatarUrl() }}" alt="">
-                                @else
-                                    <span>{{ mb_strtoupper(mb_substr($user->getFilamentName(), 0, 1)) }}</span>
+                        <div class="junova-profile-field">
+                            <label for="nickname">Apodo</label>
+                            <input
+                                id="nickname"
+                                name="nickname"
+                                type="text"
+                                maxlength="40"
+                                placeholder="Tu apodo"
+                                value="{{ old('nickname', $user->nickname) }}"
+                                autocomplete="nickname"
+                                @if ($errors->has('nickname'))
+                                    aria-invalid="true"
+                                    aria-describedby="profile-errors"
                                 @endif
-                            </div>
-                            <div class="junova-profile-preview__identity">
-                                <span class="junova-profile-preview__name" data-display-name data-default="{{ $user->name ?: $user->username }}">{{ $user->getFilamentName() }}</span>
-                                <span>{{ '@'.$user->username }}</span>
-                            </div>
-                            <div class="junova-profile-field">
-                                <label for="nickname">Apodo</label>
-                                <input
-                                    id="nickname"
-                                    name="nickname"
-                                    type="text"
-                                    maxlength="40"
-                                    placeholder="Tu apodo"
-                                    value="{{ old('nickname', $user->nickname) }}"
-                                    autocomplete="nickname"
-                                    @if ($errors->has('nickname'))
-                                        aria-invalid="true"
-                                        aria-describedby="profile-errors"
-                                    @endif
-                                >
-                            </div>
+                            >
                         </div>
 
                         <fieldset
@@ -221,6 +245,35 @@
                     </form>
                 </section>
 
+                @else
+                    <section class="junova-profile-card" aria-labelledby="profile-work-title">
+                        <div class="junova-profile-card__heading">
+                            <h2 id="profile-work-title">Información profesional</h2>
+                        </div>
+                        <dl class="junova-profile-details">
+                            <div>
+                                <dt>Nombre</dt>
+                                <dd>{{ $user->name ?: $user->getFilamentName() }}</dd>
+                            </div>
+                            @forelse ($user->roles as $role)
+                                <div>
+                                    <dt>Área</dt>
+                                    <dd>{{ $role->area?->nombre ?: 'Sin área asignada' }}</dd>
+                                </div>
+                                <div>
+                                    <dt>Cargo</dt>
+                                    <dd>{{ $role->display_name }}</dd>
+                                </div>
+                            @empty
+                                <div>
+                                    <dt>Área y cargo</dt>
+                                    <dd>Sin asignar</dd>
+                                </div>
+                            @endforelse
+                        </dl>
+                    </section>
+                @endif
+
                 <div class="junova-profile-account">
                     <figure class="junova-pass" data-profile-pass
                         data-name="{{ $user->name ?: $user->getFilamentName() }}"
@@ -240,6 +293,7 @@
                             </button>
                         </figcaption>
                     </figure>
+                    @if ($isOwner)
                     <section class="junova-profile-card" aria-labelledby="profile-account-title">
                         <div class="junova-profile-card__heading">
                             <h2 id="profile-account-title">Datos de la cuenta</h2>
@@ -269,6 +323,7 @@
                             </div>
                         </dl>
                     </section>
+                    @endif
                 </div>
             </div>
         </main>
@@ -277,10 +332,30 @@
             <span>© {{ date('Y') }} JUSE Consultoría Integral</span>
             <span>Acceso solo para personal autorizado</span>
         </footer>
+        </div>
     </div>
 
     <script>
         (() => {
+            const handle = document.querySelector('[data-profile-handle]');
+            const copy = document.querySelector('[data-copy-handle]');
+            const status = document.querySelector('.junova-profile-copy-status');
+            copy.hidden = !handle.textContent;
+            let resetStatus;
+            copy.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(handle.textContent);
+                    status.textContent = 'Usuario copiado';
+                } catch {
+                    const selection = window.getSelection();
+                    selection?.selectAllChildren(handle);
+                    status.textContent = 'Selecciona y copia tu usuario';
+                }
+                clearTimeout(resetStatus);
+                resetStatus = setTimeout(() => { status.textContent = ''; }, 2500);
+            });
+
+            @if ($isOwner)
             const avatarPicker = document.querySelector('[data-avatar-picker]');
             const palettePicker = document.querySelector('[data-avatar-palette-picker]');
 
@@ -295,6 +370,8 @@
             const displayName = document.querySelector('[data-display-name]');
             const showName = () => {
                 displayName.textContent = nickname.value.trim() || displayName.dataset.default;
+                const initial = avatarPreview.querySelector('span');
+                if (initial) initial.textContent = Array.from(displayName.textContent)[0]?.toUpperCase() || '';
             };
             nickname.addEventListener('input', showName);
             showName();
@@ -407,6 +484,7 @@
                     updateAvatarPreview();
                 }
             });
+            @endif
         })();
     </script>
 </body>

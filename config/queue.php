@@ -1,5 +1,7 @@
 <?php
 
+$redisBackups = env('QUEUE_CONNECTION', 'database') === 'redis';
+
 return [
 
     /*
@@ -44,12 +46,13 @@ return [
             'after_commit' => false,
         ],
 
+        // Las copias necesitan una reserva mayor que su tiempo máximo de ejecución.
         'backups' => [
-            'driver' => 'database',
-            'connection' => env('DB_QUEUE_CONNECTION'),
+            'driver' => $redisBackups ? 'redis' : 'database',
+            'connection' => $redisBackups ? env('REDIS_QUEUE_CONNECTION', 'default') : env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => 'backups',
-            'retry_after' => 3700,
+            'retry_after' => max(3700, (int) env('BACKUP_QUEUE_RETRY_AFTER', 3700)),
             'after_commit' => false,
         ],
 

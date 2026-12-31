@@ -2,8 +2,8 @@
 
 namespace App\Filament\Pages;
 
+use App\Jobs\RunBackupJob;
 use App\Models\User;
-use App\Services\BackupRunner;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -70,7 +70,7 @@ class BackupManager extends Page
                     'token' => $this->backupToken($diskName, $path),
                     'name' => basename($path),
                     'size' => $this->formatBytes((int) $backup->sizeInBytes()),
-                    'created_at' => $backup->date(),
+                    'created_at' => $backup->date()->copy()->setTimezone(config('app.timezone')),
                 ];
             }
         }
@@ -86,24 +86,36 @@ class BackupManager extends Page
     {
         abort_unless(static::canAccess(), 403);
 
-        try {
-            app(BackupRunner::class)->run();
-        } catch (RuntimeException $exception) {
-            report($exception);
+        if (config('queue.default') === 'sync') {
+            try {
+                RunBackupJob::dispatchSync(auth()->id(), false);
+            } catch (RuntimeException $exception) {
+                report($exception);
+
+                Notification::make()
+                    ->danger()
+                    ->title('No se pudo crear la copia de seguridad')
+                    ->body('Comprueba que MySQL esté activo y vuelve a intentarlo. Si el problema continúa, revisa el registro de Laravel.')
+                    ->send();
+
+                return;
+            }
 
             Notification::make()
-                ->danger()
-                ->title('No se pudo crear la copia de seguridad')
-                ->body('Comprueba que MySQL esté activo y vuelve a intentarlo. Si el problema continúa, revisa el registro de Laravel.')
+                ->success()
+                ->title('Copia de base de datos creada')
+                ->body('El archivo está disponible para descargar.')
                 ->send();
 
             return;
         }
 
+        RunBackupJob::dispatch(auth()->id(), true);
+
         Notification::make()
-            ->success()
-            ->title('Copia de base de datos creada')
-            ->body('El archivo está disponible para descargar.')
+            ->info()
+            ->title('Copia de seguridad en cola')
+            ->body('Se procesará en segundo plano y recibirás una alerta al finalizar.')
             ->send();
     }
 

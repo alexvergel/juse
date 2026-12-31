@@ -30,7 +30,9 @@ Route::post('/cerrar-sesion', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
-Route::middleware('auth')->group(function (): void {
+Route::middleware(['auth', 'approved'])->group(function (): void {
+    Route::get('/@{username}', [EmployeeProfileController::class, 'show'])
+        ->where('username', '[a-zA-Z0-9_.-]+')->name('profile.employee');
     Route::get('/perfil', [EmployeeProfileController::class, 'edit'])
         ->name('profile.show');
     Route::put('/perfil', [EmployeeProfileController::class, 'update'])

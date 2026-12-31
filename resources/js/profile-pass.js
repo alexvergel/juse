@@ -89,7 +89,7 @@ function drawFront(canvas, mark, avatar, name, username) {
     } else {
         label(ctx, name, 1002, 82, navy, 800);
     }
-    label(ctx, '@' + username, 1156, 66, '#006681');
+    if (username) label(ctx, '@' + username, 1156, 66, '#006681');
     ctx.fillStyle = '#ceddea';
     ctx.fillRect(100, 1230, 824, 4);
     label(ctx, 'JUSE Consultoría Integral', 1340, 48, '#415871');

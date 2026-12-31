@@ -68,7 +68,7 @@ class AdministrationPanelProvider extends PanelProvider
             ->login(Login::class)
             ->loginRouteSlug('iniciar-sesion')
             ->databaseNotifications(position: DatabaseNotificationsPosition::Sidebar)
-            ->databaseNotificationsPollingInterval('10s')
+            ->databaseNotificationsPollingInterval('60s')
             ->brandLogo(fn () => view('filament.administration-brand-logo'))
             ->brandLogoHeight('2.75rem')
             ->brandName('JUNOVA · Administración')
@@ -226,7 +226,7 @@ class AdministrationPanelProvider extends PanelProvider
             ->userMenuItems([
                 'profile' => fn (Action $action): Action => $action
                     ->label('Mi perfil')
-                    ->url(fn (): string => route('profile.show')),
+                    ->url(fn (): string => auth()->user()->profileUrl()),
                 'logout' => fn (Action $action): Action => $action->label('Cerrar sesión'),
             ])
             ->renderHook(

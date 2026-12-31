@@ -7,6 +7,8 @@ use App\Actions\Quotations\CreateQuotation;
 use App\Actions\Valuations\SaveValuation;
 use App\Exports\QuotationExport;
 use App\Exports\ValuationExport;
+use App\Filament\Pages\CommercialReports;
+use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\Quotations\Pages\ListQuotations;
 use App\Filament\Resources\Quotations\Pages\ViewQuotation;
 use App\Filament\Resources\Valuations\Pages\CreateValuation;
@@ -23,15 +25,19 @@ use App\Models\QuotationSetting;
 use App\Models\User;
 use App\Models\Valuation;
 use App\Models\ValuationDraft;
+use App\Services\Formats\StoreCompanyFormat;
 use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Maatwebsite\Excel\Facades\Excel;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -203,7 +209,7 @@ class QuotationWorkflowTest extends TestCase
 
     public function test_company_template_exports_saved_quotation_and_expands_product_rows(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('local');
+        Storage::fake('local');
         $this->seed(AccessControlSeeder::class);
         [$company, $client, $product, $user] = $this->commercialSetup();
         $master = $product->masterProduct->replicate();
@@ -220,7 +226,7 @@ class QuotationWorkflowTest extends TestCase
         $company->update(['legal_name' => 'Nombre posterior']);
         $line = $valuation->items()->first();
         $line->update(['product_description' => '=1+2']);
-        $book = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
+        $book = new Spreadsheet;
         $book->getActiveSheet()->fromArray([
             ['{{numero}}', '{{fecha}}', '{{empresa}}', '{{ruc_empresa}}'],
             ['{{cliente}}', '{{ruc_cliente}}', '{{moneda}}'],
@@ -230,7 +236,7 @@ class QuotationWorkflowTest extends TestCase
         $file = tempnam(sys_get_temp_dir(), 'template');
         try {
             (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($book))->save($file);
-            app(\App\Services\Formats\StoreCompanyFormat::class)->save($company, 'quotation', $file, 'formato.xlsx', null);
+            app(StoreCompanyFormat::class)->save($company, 'quotation', $file, 'formato.xlsx', null);
             $response = $this->actingAs($user)->get(route('cotizacion.exports.quotations.excel', $quotation))
                 ->assertDownload('cotizacion-COT-FORMATO.xlsx');
             $output = $response->baseResponse->getFile()->getPathname();
@@ -449,7 +455,17 @@ class QuotationWorkflowTest extends TestCase
         ]);
         $this->assertSame('2028-02-29', $quote->refresh()->expires_on->toDateString());
 
+        $this->actingAs($user);
+        Filament::setCurrentPanel('cotizacion');
+        $checkReport = function (string $status): void {
+            Livewire::withQueryParams(['tab' => 'actividad'])->test(CommercialReports::class)
+                ->assertOk()
+                ->assertViewHas('statusBreakdown', fn (array $rows) => $rows[$status]['count'] === 1
+                    && array_sum(array_column($rows, 'count')) === 1);
+        };
+
         $this->travelTo(Carbon::parse('2028-03-01 04:59:59', 'UTC'));
+        $checkReport('draft');
         $this->assertSame('draft', $quote->commercialStatus());
         $this->assertTrue(Quotation::withStatus('draft')->whereKey($quote)->exists());
         $this->assertFalse(Quotation::withStatus('expired')->whereKey($quote)->exists());
@@ -458,6 +474,7 @@ class QuotationWorkflowTest extends TestCase
         $this->assertSame('expired', $quote->commercialStatus());
         $this->assertFalse(Quotation::withStatus('draft')->whereKey($quote)->exists());
         $this->assertTrue(Quotation::withStatus('expired')->whereKey($quote)->exists());
+        $checkReport('expired');
     }
 
     public function test_backdated_draft_blocks_until_the_exact_local_registration_time_across_new_year(): void
@@ -630,6 +647,48 @@ class QuotationWorkflowTest extends TestCase
         Filament::setCurrentPanel('cotizacion');
         Livewire::test(ViewValuation::class, ['record' => $valuation->id])
             ->assertActionHidden('createQuotation');
+    }
+
+    public function test_commercial_query_budget(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        [$company, $client, $product, $user] = $this->commercialSetup();
+        $product->masterProduct->update(['rubro' => 'ferreteria', 'product_category' => 'GENERAL']);
+        QuotationSetting::current()->update(['exchange_rate' => '3.750000']);
+        $this->actingAs($user);
+        Filament::setCurrentPanel('cotizacion');
+        $items = [];
+        foreach (range(1, 10) as $number) {
+            $master = $product->masterProduct->replicate();
+            $master->code = 'REF-'.$number;
+            $master->description = 'Artículo '.$number;
+            $master->save();
+            $entry = $product->replicate();
+            $entry->master_product_id = $master->id;
+            $entry->save();
+            $items[] = ['rubro' => 'ferreteria', 'product_category' => 'GENERAL', 'company_product_id' => $entry->id, 'quantity' => '2', 'spare_parts' => []];
+        }
+        $this->withoutExceptionHandling();
+        $page = Livewire::test(CreateValuation::class)->set('data.company_id', $company->id)->set('data.company_client_id', $client->id);
+        $db = DB::connection();
+        foreach (['dashboard' => 24, 'form' => 35, 'resumen' => 15, 'actividad' => 12, 'desbloqueos' => 17] as $task => $budget) {
+            $db->flushQueryLog();
+            $db->enableQueryLog();
+            try {
+                if ($task === 'dashboard') {
+                    Livewire::test(Dashboard::class)->assertOk()->assertViewHas('valuationCount', 0);
+                } elseif ($task === 'form') {
+                    $page->set('data.items', $items)->assertOk()->assertCount('data.items', 10);
+                } else {
+                    Livewire::withQueryParams(['tab' => $task])->test(CommercialReports::class)
+                        ->assertOk()->assertViewHas('activeTab', $task);
+                }
+                $this->assertLessThanOrEqual($budget, count($db->getQueryLog()), $task);
+            } finally {
+                $db->disableQueryLog();
+                $db->flushQueryLog();
+            }
+        }
     }
 
     private function commercialSetup(): array

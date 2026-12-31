@@ -3,17 +3,20 @@
         x-data="{
             get hasChanges() {
                 return Object.entries(this.$wire.originalSettings).some(([key, value]) =>
-                    key === 'quotation_layout' || value == null || this.$wire.data[key] == null || this.$wire.data[key] === ''
+                    value == null || this.$wire.data[key] == null || this.$wire.data[key] === ''
                         ? String(this.$wire.data[key] ?? '') !== String(value ?? '')
                         : Number(this.$wire.data[key]) !== Number(value)
                 )
             },
             activeSection: $wire.entangle('activeSection'),
             init() {
-                const availableSections = ['cotizacion', 'api-peru', 'backups', 'auditoria'];
+                const availableSections = ['cotizacion', 'apis', 'backups', 'auditoria'];
                 const url = new URL(window.location.href);
-                const hashSection = url.hash.slice(1);
-                const querySection = url.searchParams.get('section');
+                const rawHash = url.hash.slice(1);
+                const rawQuery = url.searchParams.get('section');
+                const normalize = (value) => (value === 'api-peru' ? 'apis' : value);
+                const hashSection = normalize(rawHash);
+                const querySection = normalize(rawQuery);
                 const section = availableSections.includes(hashSection) ? hashSection : querySection;
 
                 if (availableSections.includes(section)) {
@@ -62,15 +65,15 @@
                 </button>
                 <button
                     type="button"
-                    x-on:click="selectSection('api-peru')"
-                    x-bind:aria-pressed="(activeSection === 'api-peru').toString()"
-                    x-bind:class="activeSection === 'api-peru'
+                    x-on:click="selectSection('apis')"
+                    x-bind:aria-pressed="(activeSection === 'apis').toString()"
+                    x-bind:class="activeSection === 'apis'
                         ? 'bg-primary-50 text-primary-700 dark:bg-primary-400/10 dark:text-primary-300'
                         : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/5'"
-                    aria-controls="settings-section-api-peru"
+                    aria-controls="settings-section-apis"
                     class="inline-flex min-h-11 w-full min-w-0 items-center rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 >
-                    API Perú
+                    APIs
                 </button>
                 <button
                     type="button"
@@ -119,47 +122,516 @@
                     </div>
                 </header>
 
-                <section class="fi-section rounded-xl border p-5" aria-label="Parámetros de cotización">
-                    <p class="ja-notice">La configuración es global. La distribución, el IGV y el bloqueo se sincronizarán con {{ $companyCount }} empresas. Las cotizaciones emitidas conservan sus valores.</p>
-                    <p x-cloak x-show="hasChanges" role="status">Cambios sin guardar</p>
-                    {{ $this->form }}
-                    <details class="ja-details" @if ($review) open @endif>
-                        <summary>Vista previa del PDF · {{ $data['quotation_layout'] ?? 'Estándar' }}</summary>
-                        <div class="ja-paper {{ ($data['quotation_layout'] ?? '') === 'Compacta' ? 'is-compact' : '' }}">
-                            <b>Cotización · Ejemplo</b><div>Producto <span>Cantidad</span></div>
-                            <div>Producto de ejemplo <span>2</span></div><div>Repuesto <span>1</span></div>
+                <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
+                    <div class="space-y-4">
+                        <section class="fi-section rounded-xl border p-5" aria-label="Parámetros de cotización">
+                            <p class="ja-notice">La configuración es global. El IGV y el bloqueo se sincronizarán con {{ $companyCount }} empresas. Las cotizaciones emitidas conservan sus valores.</p>
+                            <p x-cloak x-show="hasChanges" role="status">Cambios sin guardar</p>
+                            {{ $this->form }}
+                            @if ($review)
+                                <div class="ja-box" role="region" aria-label="Confirmar cambios">
+                                    <h2>Aplicar a {{ $companyCount }} empresas</h2>
+                                    @foreach ($fieldNames as $key => $name)
+                                        <div class="ja-line"><span>{{ $name }}</span><b>{{ $originalSettings[$key] ?? '—' }} → {{ $review[$key] ?? '—' }}</b></div>
+                                    @endforeach
+                                    <div class="ja-actions">
+                                        <x-filament::button color="gray" wire:click="cancelReview">Cancelar</x-filament::button>
+                                        <x-filament::button wire:click="save" wire:loading.attr="disabled">Confirmar actualización</x-filament::button>
+                                    </div>
+                                </div>
+                            @endif
+                            <details class="ja-details">
+                                <summary>Historial de configuración</summary>
+                                @forelse ($settingHistory as $version)
+                                    <div class="ja-line"><span>{{ $version->created_at->format('d/m/Y H:i') }} · {{ $version->causer?->name ?? 'Sistema' }}</span>
+                                        <button type="button" class="ja-link" wire:click="restoreVersion({{ $version->id }})">Cargar valores anteriores</button>
+                                    </div>
+                                @empty
+                                    <p>Los cambios aparecerán aquí al confirmar una actualización.</p>
+                                @endforelse
+                            </details>
+                        </section>
+
+                        <section class="fi-section rounded-xl border p-5" aria-label="Consultar tipo de cambio">
+                            <div class="flex flex-col gap-1">
+                                <h3 class="text-base font-semibold text-slate-950 dark:text-white">Consultar tipo de cambio</h3>
+                                <p class="text-xs text-slate-600 dark:text-slate-300">
+                                    Consulta el valor de venta en API Perú usando tu contraseña. El resultado se carga arriba; guárdalo para aplicarlo.
+                                </p>
+                            </div>
+
+                            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                                <label class="grid gap-1">
+                                    <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Fecha</span>
+                                    <input
+                                        type="date"
+                                        wire:model="exchangeDate"
+                                        max="{{ now()->toDateString() }}"
+                                        class="fi-input w-full rounded-lg border-gray-300 shadow-sm dark:border-white/10 dark:bg-gray-950 dark:text-white"
+                                    >
+                                    @error('exchangeDate')
+                                        <span class="text-sm text-danger-600 dark:text-danger-400">{{ $message }}</span>
+                                    @enderror
+                                </label>
+
+                                <label class="grid gap-1">
+                                    <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Contraseña</span>
+                                    <input
+                                        type="password"
+                                        wire:model="exchangePassword"
+                                        autocomplete="current-password"
+                                        class="fi-input w-full rounded-lg border-gray-300 shadow-sm dark:border-white/10 dark:bg-gray-950 dark:text-white"
+                                    >
+                                    @error('exchangePassword')
+                                        <span class="text-sm text-danger-600 dark:text-danger-400">{{ $message }}</span>
+                                    @enderror
+                                </label>
+
+                                <div class="flex justify-end pt-1 sm:col-span-2">
+                                    <x-filament::button
+                                        type="button"
+                                        wire:click="lookupExchangeRate"
+                                        wire:loading.attr="disabled"
+                                        wire:target="lookupExchangeRate"
+                                        icon="heroicon-o-arrow-path"
+                                        class="w-full sm:w-auto"
+                                    >
+                                        <span wire:loading.remove wire:target="lookupExchangeRate">Consultar tipo de cambio</span>
+                                        <span wire:loading wire:target="lookupExchangeRate">Consultando…</span>
+                                    </x-filament::button>
+                                </div>
+                            </div>
+
+                            @if ($exchangeRateError)
+                                <p class="mt-3 text-sm text-danger-600 dark:text-danger-400" role="alert">{{ $exchangeRateError }}</p>
+                            @endif
+                        </section>
+                    </div>
+
+                <section
+                    class="fi-section min-w-0 rounded-xl border p-5"
+                    aria-label="Evolución del tipo de cambio"
+                    x-data="{
+                        allPoints: @js($exchangeRateHistory['points']),
+                        currentRate: @js($exchangeRateHistory['current']),
+                        currencyMode: 'PEN',
+                        range: '1M',
+                        showAllRows: false,
+                        hoveredIndex: null,
+                        ranges: [
+                            { id: '1D', label: '1D', days: 1 },
+                            { id: '5D', label: '5D', days: 5 },
+                            { id: '1M', label: '1M', days: 30 },
+                            { id: '1A', label: '1A', days: 365 },
+                            { id: 'MAX', label: 'Máx.', days: null },
+                        ],
+                        get currencyPrefix() {
+                            return this.currencyMode === 'USD' ? '$ ' : 'S/ ';
+                        },
+                        get decimals() {
+                            return this.currencyMode === 'USD' ? 4 : 3;
+                        },
+                        convertRate(rate) {
+                            const numeric = Number(rate);
+                            if (this.currencyMode === 'USD') {
+                                return numeric > 0 ? 1 / numeric : 0;
+                            }
+                            return numeric;
+                        },
+                        get filteredPoints() {
+                            const selected = this.ranges.find(r => r.id === this.range);
+                            if (!selected || !selected.days || this.allPoints.length <= 1) {
+                                return this.allPoints;
+                            }
+                            const cutoff = Date.now() - (selected.days * 86400 * 1000);
+                            const inside = this.allPoints.filter(p => p.timestamp >= cutoff);
+                            if (inside.length >= 2) {
+                                return inside;
+                            }
+                            return this.allPoints.slice(-Math.min(2, this.allPoints.length));
+                        },
+                        get chartGeometry() {
+                            const pts = this.filteredPoints;
+                            const width = 680;
+                            const height = 210;
+                            const padLeft = 56;
+                            const padRight = 18;
+                            const padTop = 16;
+                            const padBottom = 30;
+                            const plotW = width - padLeft - padRight;
+                            const plotH = height - padTop - padBottom;
+
+                            const rates = pts.map(p => this.convertRate(p.rate));
+                            let minRate = Math.min(...rates);
+                            let maxRate = Math.max(...rates);
+                            const spread = maxRate - minRate;
+                            const fallbackMargin = this.currencyMode === 'USD' ? 0.01 : 0.05;
+                            const margin = spread > 0.0001 ? spread * 0.18 : fallbackMargin;
+                            minRate = Math.max(0, minRate - margin);
+                            maxRate = maxRate + margin;
+
+                            const ticks = [];
+                            const tickCount = 4;
+                            for (let i = 0; i <= tickCount; i++) {
+                                const val = minRate + ((maxRate - minRate) * (i / tickCount));
+                                const y = padTop + plotH - ((val - minRate) / (maxRate - minRate)) * plotH;
+                                ticks.push({ value: val.toFixed(this.decimals), y });
+                            }
+
+                            const coords = pts.map((p, idx) => {
+                                const converted = this.convertRate(p.rate);
+                                const x = pts.length === 1
+                                    ? padLeft + plotW / 2
+                                    : padLeft + (idx / (pts.length - 1)) * plotW;
+                                const y = padTop + plotH - ((converted - minRate) / (maxRate - minRate)) * plotH;
+                                return { ...p, displayRate: converted, x, y, idx };
+                            });
+
+                            const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+                            const baselineY = padTop + plotH;
+                            const areaPath = coords.length > 1
+                                ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${baselineY.toFixed(1)} L ${coords[0].x.toFixed(1)} ${baselineY.toFixed(1)} Z`
+                                : '';
+
+                            const xLabels = [];
+                            if (coords.length === 1) {
+                                xLabels.push({ label: coords[0].dateLabel, x: coords[0].x });
+                            } else if (coords.length <= 4) {
+                                coords.forEach(c => xLabels.push({ label: c.dateLabel, x: c.x }));
+                            } else {
+                                const step = Math.floor((coords.length - 1) / 3);
+                                const indices = [0, step, step * 2, coords.length - 1];
+                                [...new Set(indices)].forEach(i => xLabels.push({ label: coords[i].dateLabel, x: coords[i].x }));
+                            }
+
+                            const firstRate = this.convertRate(pts[0]?.rate ?? this.currentRate);
+                            const lastRate = this.convertRate(pts[pts.length - 1]?.rate ?? this.currentRate);
+                            const periodDelta = lastRate - firstRate;
+
+                            return {
+                                width,
+                                height,
+                                padLeft,
+                                padRight,
+                                baselineY,
+                                ticks,
+                                coords,
+                                linePath,
+                                areaPath,
+                                xLabels,
+                                lastCoord: coords[coords.length - 1] ?? null,
+                                periodDelta,
+                            };
+                        },
+                        formatRate(val) {
+                            return Number(val).toFixed(this.decimals);
+                        },
+                        formatDelta(val) {
+                            if (val === null || Math.abs(val) < 0.000001) return (0).toFixed(this.decimals);
+                            return (val > 0 ? '+' : '') + Number(val).toFixed(this.decimals);
+                        },
+                        rowDelta(prevRate, nextRate) {
+                            if (prevRate === null) return null;
+                            return this.convertRate(nextRate) - this.convertRate(prevRate);
+                        }
+                    }"
+                >
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                            <div class="flex flex-wrap items-baseline gap-2.5">
+                                <h3 class="text-base font-semibold text-slate-950 dark:text-white">Evolución del tipo de cambio</h3>
+                                <span class="text-lg font-semibold tabular-nums text-slate-900 dark:text-white" x-text="currencyPrefix + formatRate(convertRate(currentRate))"></span>
+                                <template x-if="filteredPoints.length > 1">
+                                    <span
+                                        class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium tabular-nums"
+                                        x-bind:class="chartGeometry.periodDelta > 0.000001
+                                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                            : (chartGeometry.periodDelta < -0.000001
+                                                ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
+                                                : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300')"
+                                        x-text="formatDelta(chartGeometry.periodDelta) + ' en el periodo'"
+                                    ></span>
+                                </template>
+                            </div>
+                            <p class="mt-0.5 text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                                <span>1 USD = S/ {{ number_format($exchangeRateHistory['current'], 3) }}</span>
+                                <span class="mx-1.5" aria-hidden="true">·</span>
+                                <span>1 PEN = $ {{ $exchangeRateHistory['current'] > 0 ? number_format(1 / $exchangeRateHistory['current'], 4) : '0.0000' }}</span>
+                            </p>
                         </div>
-                    </details>
-                    @if ($review)
-                        <div class="ja-box" role="region" aria-label="Confirmar cambios">
-                            <h2>Aplicar a {{ $companyCount }} empresas</h2>
-                            @foreach ($fieldNames as $key => $name)
-                                <div class="ja-line"><span>{{ $name }}</span><b>{{ $originalSettings[$key] ?? '—' }} → {{ $review[$key] ?? '—' }}</b></div>
-                            @endforeach
-                            <div class="ja-actions">
-                                <x-filament::button color="gray" wire:click="cancelReview">Cancelar</x-filament::button>
-                                <x-filament::button wire:click="save" wire:loading.attr="disabled">Confirmar actualización</x-filament::button>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="inline-flex w-fit items-center gap-1 rounded-full bg-slate-100 p-1 dark:bg-white/5" role="group" aria-label="Moneda de visualización">
+                                <button
+                                    type="button"
+                                    x-on:click="currencyMode = 'PEN'; hoveredIndex = null"
+                                    x-bind:aria-pressed="(currencyMode === 'PEN').toString()"
+                                    x-bind:class="currencyMode === 'PEN'
+                                        ? 'bg-white text-slate-950 shadow-sm dark:bg-white/15 dark:text-white'
+                                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
+                                    class="rounded-full px-2.5 py-1 text-xs font-medium transition-colors"
+                                >
+                                    S/ PEN
+                                </button>
+                                <button
+                                    type="button"
+                                    x-on:click="currencyMode = 'USD'; hoveredIndex = null"
+                                    x-bind:aria-pressed="(currencyMode === 'USD').toString()"
+                                    x-bind:class="currencyMode === 'USD'
+                                        ? 'bg-white text-slate-950 shadow-sm dark:bg-white/15 dark:text-white'
+                                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
+                                    class="rounded-full px-2.5 py-1 text-xs font-medium transition-colors"
+                                >
+                                    $ USD
+                                </button>
+                            </div>
+
+                            <div class="inline-flex w-fit items-center gap-1 rounded-full bg-slate-100 p-1 dark:bg-white/5" role="group" aria-label="Rango de tiempo">
+                                <template x-for="item in ranges" :key="item.id">
+                                    <button
+                                        type="button"
+                                        x-on:click="range = item.id; hoveredIndex = null"
+                                        x-bind:aria-pressed="(range === item.id).toString()"
+                                        x-bind:class="range === item.id
+                                            ? 'bg-white text-slate-950 shadow-sm dark:bg-white/15 dark:text-white'
+                                            : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
+                                        class="rounded-full px-2.5 py-1 text-xs font-medium transition-colors"
+                                        x-text="item.label"
+                                    ></button>
+                                </template>
                             </div>
                         </div>
-                    @endif
-                    <details class="ja-details">
-                        <summary>Historial de configuración</summary>
-                        @forelse ($settingHistory as $version)
-                            <div class="ja-line"><span>{{ $version->created_at->format('d/m/Y H:i') }} · {{ $version->causer?->name ?? 'Sistema' }}</span>
-                                <button type="button" class="ja-link" wire:click="restoreVersion({{ $version->id }})">Cargar valores anteriores</button>
+                    </div>
+
+                    <div class="relative mt-4">
+                        <template x-if="filteredPoints.length < 2">
+                            <div class="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center dark:border-white/10 dark:bg-white/[0.02]">
+                                <p class="text-sm font-medium text-slate-700 dark:text-slate-200">
+                                    Valor vigente: <span class="tabular-nums font-semibold" x-text="currencyPrefix + formatRate(convertRate(currentRate))"></span>
+                                </p>
+                                <p class="mt-1 max-w-md text-xs text-slate-500 dark:text-slate-400">
+                                    Cuando actualices el tipo de cambio y confirmes los cambios, aquí se graficará la tendencia histórica.
+                                </p>
                             </div>
-                        @empty
-                            <p>Los cambios aparecerán aquí al confirmar una actualización.</p>
-                        @endforelse
-                    </details>
+                        </template>
+
+                        <template x-if="filteredPoints.length >= 2">
+                            <div class="relative">
+                                <svg
+                                    x-bind:viewBox="`0 0 ${chartGeometry.width} ${chartGeometry.height}`"
+                                    class="h-52 w-full overflow-visible select-none"
+                                    role="img"
+                                    aria-label="Gráfico de evolución del tipo de cambio"
+                                >
+                                    <defs>
+                                        <linearGradient id="exchangeRateAreaFill" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stop-color="#10b981" stop-opacity="0.28" />
+                                            <stop offset="100%" stop-color="#10b981" stop-opacity="0.0" />
+                                        </linearGradient>
+                                    </defs>
+
+                                    <template x-for="(tick, idx) in chartGeometry.ticks" :key="'tick-' + idx">
+                                        <g>
+                                            <line
+                                                x1="56"
+                                                x-bind:x2="chartGeometry.width - chartGeometry.padRight"
+                                                x-bind:y1="tick.y"
+                                                x-bind:y2="tick.y"
+                                                class="stroke-slate-200 dark:stroke-white/10"
+                                                stroke-width="1"
+                                            />
+                                            <text
+                                                x="48"
+                                                x-bind:y="tick.y + 4"
+                                                text-anchor="end"
+                                                class="fill-slate-500 text-[11px] tabular-nums dark:fill-slate-400"
+                                                x-text="tick.value"
+                                            ></text>
+                                        </g>
+                                    </template>
+
+                                    <path
+                                        x-bind:d="chartGeometry.areaPath"
+                                        fill="url(#exchangeRateAreaFill)"
+                                    />
+
+                                    <path
+                                        x-bind:d="chartGeometry.linePath"
+                                        fill="none"
+                                        stroke="#10b981"
+                                        stroke-width="2.25"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    />
+
+                                    <template x-for="(xl, idx) in chartGeometry.xLabels" :key="'xlabel-' + idx">
+                                        <g>
+                                            <line
+                                                x-bind:x1="xl.x"
+                                                x-bind:x2="xl.x"
+                                                x-bind:y1="chartGeometry.baselineY"
+                                                x-bind:y2="chartGeometry.baselineY + 4"
+                                                class="stroke-slate-300 dark:stroke-white/15"
+                                                stroke-width="1"
+                                            />
+                                            <text
+                                                x-bind:x="xl.x"
+                                                x-bind:y="chartGeometry.baselineY + 18"
+                                                text-anchor="middle"
+                                                class="fill-slate-500 text-[11px] dark:fill-slate-400"
+                                                x-text="xl.label"
+                                            ></text>
+                                        </g>
+                                    </template>
+
+                                    <template x-if="hoveredIndex !== null && chartGeometry.coords[hoveredIndex]">
+                                        <line
+                                            x-bind:x1="chartGeometry.coords[hoveredIndex].x"
+                                            x-bind:x2="chartGeometry.coords[hoveredIndex].x"
+                                            y1="16"
+                                            x-bind:y2="chartGeometry.baselineY"
+                                            class="stroke-slate-400/70 dark:stroke-white/25"
+                                            stroke-width="1"
+                                            stroke-dasharray="3 3"
+                                        />
+                                    </template>
+
+                                    <template x-if="chartGeometry.lastCoord">
+                                        <g>
+                                            <circle
+                                                x-bind:cx="chartGeometry.lastCoord.x"
+                                                x-bind:cy="chartGeometry.lastCoord.y"
+                                                r="7"
+                                                fill="#10b981"
+                                                fill-opacity="0.2"
+                                            />
+                                            <circle
+                                                x-bind:cx="chartGeometry.lastCoord.x"
+                                                x-bind:cy="chartGeometry.lastCoord.y"
+                                                r="4"
+                                                fill="#10b981"
+                                            />
+                                        </g>
+                                    </template>
+
+                                    <template x-for="pt in chartGeometry.coords" :key="'hit-' + pt.id">
+                                        <circle
+                                            x-bind:cx="pt.x"
+                                            x-bind:cy="pt.y"
+                                            r="12"
+                                            fill="transparent"
+                                            class="cursor-pointer"
+                                            x-on:mouseenter="hoveredIndex = pt.idx"
+                                            x-on:mouseleave="hoveredIndex = null"
+                                        />
+                                    </template>
+
+                                    <template x-if="hoveredIndex !== null && chartGeometry.coords[hoveredIndex]">
+                                        <circle
+                                            x-bind:cx="chartGeometry.coords[hoveredIndex].x"
+                                            x-bind:cy="chartGeometry.coords[hoveredIndex].y"
+                                            r="4.5"
+                                            fill="#10b981"
+                                            stroke="#ffffff"
+                                            stroke-width="1.5"
+                                        />
+                                    </template>
+                                </svg>
+
+                                <template x-if="hoveredIndex !== null && chartGeometry.coords[hoveredIndex]">
+                                    <div
+                                        class="pointer-events-none absolute top-2 right-2 rounded-lg border border-slate-200 bg-white/95 px-3 py-2 text-xs shadow-sm backdrop-blur dark:border-white/10 dark:bg-slate-900/95"
+                                    >
+                                        <p class="font-semibold tabular-nums text-slate-950 dark:text-white" x-text="currencyPrefix + formatRate(chartGeometry.coords[hoveredIndex].displayRate)"></p>
+                                        <p class="mt-0.5 text-slate-500 dark:text-slate-400" x-text="chartGeometry.coords[hoveredIndex].fullDate"></p>
+                                        <p class="text-slate-500 dark:text-slate-400" x-text="chartGeometry.coords[hoveredIndex].causer"></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="mt-5 border-t border-slate-200/80 pt-4 dark:border-white/10">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="text-sm font-semibold text-slate-950 dark:text-white">Historial de cambios del tipo de cambio</h4>
+                            @if (count($exchangeRateHistory['tableRows']) > 5)
+                                <button
+                                    type="button"
+                                    x-on:click="showAllRows = !showAllRows"
+                                    class="text-xs font-medium text-primary-600 hover:text-primary-500 dark:text-primary-400"
+                                    x-text="showAllRows ? 'Ver recientes' : 'Ver todos ({{ count($exchangeRateHistory['tableRows']) }})'"
+                                ></button>
+                            @endif
+                        </div>
+
+                        @if ($exchangeRateHistory['tableRows'] === [])
+                            <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                                Aún no se registran modificaciones en el tipo de cambio.
+                            </p>
+                        @else
+                            <div class="mt-3 overflow-x-auto">
+                                <table class="w-full text-left text-sm">
+                                    <thead>
+                                        <tr class="border-b border-slate-200 text-xs font-medium text-slate-500 dark:border-white/10 dark:text-slate-400">
+                                            <th class="py-2 pr-4">Fecha y hora</th>
+                                            <th class="py-2 px-4 text-right">Anterior</th>
+                                            <th class="py-2 px-4 text-right">Nuevo</th>
+                                            <th class="py-2 px-4 text-right">Variación</th>
+                                            <th class="py-2 pl-4">Responsable</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                                        @foreach ($exchangeRateHistory['tableRows'] as $index => $row)
+                                            <tr
+                                                @if ($index >= 5) x-show="showAllRows" x-cloak @endif
+                                                class="text-slate-700 dark:text-slate-200"
+                                            >
+                                                <td class="whitespace-nowrap py-2.5 pr-4 text-xs tabular-nums text-slate-600 dark:text-slate-300">
+                                                    {{ $row['date'] }}
+                                                </td>
+                                                <td class="whitespace-nowrap py-2.5 px-4 text-right text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                                                    @if ($row['previousRate'] !== null)
+                                                        <span x-text="currencyPrefix + formatRate(convertRate({{ $row['previousRate'] }}))">S/ {{ number_format($row['previousRate'], 3) }}</span>
+                                                    @else
+                                                        —
+                                                    @endif
+                                                </td>
+                                                <td class="whitespace-nowrap py-2.5 px-4 text-right text-xs font-semibold tabular-nums text-slate-950 dark:text-white">
+                                                    <span x-text="currencyPrefix + formatRate(convertRate({{ $row['rate'] }}))">S/ {{ number_format($row['rate'], 3) }}</span>
+                                                </td>
+                                                <td class="whitespace-nowrap py-2.5 px-4 text-right text-xs tabular-nums">
+                                                    @if ($row['delta'] === null || abs($row['delta']) < 0.000001)
+                                                        <span class="text-slate-400">—</span>
+                                                    @else
+                                                        @php($prevVal = $row['previousRate'] ?? 'null')
+                                                        <span
+                                                            class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
+                                                            x-bind:class="rowDelta({{ $prevVal }}, {{ $row['rate'] }}) > 0.000001
+                                                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                                                : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'"
+                                                            x-text="formatDelta(rowDelta({{ $prevVal }}, {{ $row['rate'] }}))"
+                                                        >{{ ($row['delta'] > 0 ? '+' : '').number_format($row['delta'], 3) }}</span>
+                                                    @endif
+                                                </td>
+                                                <td class="py-2.5 pl-4 text-xs text-slate-600 dark:text-slate-300">
+                                                    {{ $row['causer'] }}
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+                    </div>
                 </section>
+                </div>
             </section>
 
             <section
-                id="settings-section-api-peru"
-                x-show="activeSection === 'api-peru'"
-                @if ($this->activeSection !== 'api-peru') x-cloak @endif
-                aria-labelledby="settings-heading-api-peru"
+                id="settings-section-apis"
+                x-show="activeSection === 'apis'"
+                @if ($this->activeSection !== 'apis') x-cloak @endif
+                aria-labelledby="settings-heading-apis"
                 class="space-y-4"
             >
                 <header class="fi-section flex items-start gap-3 rounded-xl border p-5">
@@ -167,83 +639,77 @@
                         <x-filament::icon icon="heroicon-o-globe-alt" class="size-5" />
                     </span>
                     <div class="min-w-0">
-                        <h2 id="settings-heading-api-peru" class="text-xl font-semibold tracking-tight text-slate-950 dark:text-white">API Perú</h2>
+                        <h2 id="settings-heading-apis" class="text-xl font-semibold tracking-tight text-slate-950 dark:text-white">APIs</h2>
                         <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                            Consulta el tipo de cambio o abre el portal de tu cuenta.
+                            Integraciones externas conectadas al sistema y acceso directo a los portales de cada proveedor.
                         </p>
                     </div>
                 </header>
 
-                <section class="fi-section rounded-xl border p-5">
-                    <div>
-                        <h3 class="text-sm font-semibold text-slate-950 dark:text-white">Consultar tipo de cambio</h3>
-                        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                            Se solicita tu contraseña antes de consumir la API. El valor de venta se carga en Cotización; guárdalo para aplicarlo.
-                        </p>
+                <div class="grid gap-4 lg:grid-cols-2">
+                    @foreach ($apiIntegrations as $integration)
+                        <article class="fi-section flex flex-col justify-between rounded-xl border p-5">
+                            <div class="space-y-4">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div>
+                                        <h3 class="text-base font-semibold text-slate-950 dark:text-white">{{ $integration['name'] }}</h3>
+                                        <p class="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">{{ $integration['accountTitle'] }}</p>
+                                    </div>
 
-                        <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                            <label class="grid gap-1">
-                                <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Fecha</span>
-                                <input
-                                    type="date"
-                                    wire:model="exchangeDate"
-                                    max="{{ now()->toDateString() }}"
-                                    class="fi-input w-full rounded-lg border-gray-300 shadow-sm dark:border-white/10 dark:bg-gray-950 dark:text-white"
-                                >
-                                @error('exchangeDate')
-                                    <span class="text-sm text-danger-600 dark:text-danger-400">{{ $message }}</span>
-                                @enderror
-                            </label>
+                                    @if ($integration['configured'])
+                                        <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                                            <span class="size-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                                            Configurada
+                                        </span>
+                                    @else
+                                        <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                                            <span class="size-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
+                                            Sin clave configurada
+                                        </span>
+                                    @endif
+                                </div>
 
-                            <label class="grid gap-1">
-                                <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Contraseña de administrador</span>
-                                <input
-                                    type="password"
-                                    wire:model="exchangePassword"
-                                    autocomplete="current-password"
-                                    class="fi-input w-full rounded-lg border-gray-300 shadow-sm dark:border-white/10 dark:bg-gray-950 dark:text-white"
-                                >
-                                @error('exchangePassword')
-                                    <span class="text-sm text-danger-600 dark:text-danger-400">{{ $message }}</span>
-                                @enderror
-                            </label>
+                                <p class="text-sm text-slate-600 dark:text-slate-300">
+                                    {{ $integration['description'] }}
+                                </p>
 
-                            <div class="flex justify-end sm:col-span-2">
-                                <button
-                                    type="button"
-                                    wire:click="lookupExchangeRate"
-                                    wire:loading.attr="disabled"
-                                    wire:target="lookupExchangeRate"
-                                    class="fi-btn fi-btn-color-primary inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold sm:w-auto"
-                                >
-                                    <span wire:loading.remove wire:target="lookupExchangeRate">Consultar tipo de cambio</span>
-                                    <span wire:loading wire:target="lookupExchangeRate">Consultando…</span>
-                                </button>
+                                <div class="space-y-1.5">
+                                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Funciones disponibles</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        @foreach ($integration['capabilities'] as $capability)
+                                            <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:bg-white/10 dark:text-slate-200">
+                                                {{ $capability }}
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                </div>
+
+                                <div class="rounded-lg bg-slate-50 px-3 py-2.5 text-xs text-slate-600 dark:bg-white/[0.03] dark:text-slate-300">
+                                    <span class="font-medium text-slate-700 dark:text-slate-200">Uso en el sistema:</span>
+                                    {{ $integration['usedIn'] }}
+                                </div>
                             </div>
-                        </div>
 
-                        @if ($exchangeRateError)
-                            <p class="mt-3 text-sm text-danger-600 dark:text-danger-400" role="alert">{{ $exchangeRateError }}</p>
-                        @endif
-                    </div>
-
-                    <div class="mt-6 grid gap-3 border-t border-slate-200 pt-5 dark:border-white/10">
-                        <div>
-                            <h3 class="text-sm font-semibold text-slate-950 dark:text-white">Cuenta de API Perú</h3>
-                            <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                                Revisa tu plan y consumo en el portal oficial. JUNOVA no solicita ni muestra tu clave de API.
-                            </p>
-                        </div>
-                        <a
-                            href="https://apiperu.pe/login"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="fi-btn fi-btn-color-primary inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold sm:w-fit"
-                        >
-                            Abrir panel API Perú
-                        </a>
-                    </div>
-                </section>
+                            <div class="mt-5 flex flex-col gap-3 border-t border-slate-200/80 pt-4 dark:border-white/10">
+                                <p class="text-xs text-slate-500 dark:text-slate-400">
+                                    El consumo y el límite de consultas se revisan directamente en el portal del proveedor. JUNOVA no expone tu clave de API.
+                                </p>
+                                <div>
+                                    <x-filament::button
+                                        tag="a"
+                                        href="{{ $integration['portalUrl'] }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        icon="heroicon-o-arrow-top-right-on-square"
+                                        class="w-full sm:w-auto"
+                                    >
+                                        {{ $integration['portalLabel'] }}
+                                    </x-filament::button>
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
             </section>
 
             <section

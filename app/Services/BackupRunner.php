@@ -102,22 +102,27 @@ class BackupRunner
                 throw new RuntimeException('No se pudo cerrar el archivo ZIP.');
             }
 
-            $zipContents = file_get_contents($zipPath);
-
-            if ($zipContents === false || $zipContents === '') {
-                throw new RuntimeException('No se pudo leer el archivo ZIP generado.');
-            }
-
             $backupName = config('backup.backup.name');
 
             if (! is_string($backupName) || trim($backupName) === '') {
                 throw new RuntimeException('No se pudo identificar el nombre de la copia.');
             }
 
-            $backupPath = $backupName.'/'.now()->format('Y-m-d-H-i-s').'.zip';
+            $backupPath = $backupName.'/'.now()->format('Y-m-d-H-i-s').'-'.bin2hex(random_bytes(4)).'.zip';
 
-            if (! Storage::disk('local')->put($backupPath, $zipContents)) {
-                throw new RuntimeException('No se pudo guardar la copia en el almacenamiento local.');
+            $stream = fopen($zipPath, 'rb');
+            if ($stream === false) {
+                throw new RuntimeException('No se pudo leer el archivo ZIP generado.');
+            }
+
+            try {
+                if (! Storage::disk('local')->put($backupPath, $stream)) {
+                    throw new RuntimeException('No se pudo guardar la copia en el almacenamiento local.');
+                }
+            } finally {
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
             }
         } finally {
             foreach ([$credentialsPath, $sqlPath, $zipPath] as $temporaryPath) {

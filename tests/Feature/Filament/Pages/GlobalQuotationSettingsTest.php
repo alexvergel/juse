@@ -12,6 +12,7 @@ use App\Models\User;
 use Database\Seeders\AccessControlSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
@@ -127,5 +128,66 @@ class GlobalQuotationSettingsTest extends TestCase
 
         $this->get('/administracion/configuracion')
             ->assertForbidden();
+    }
+
+    public function test_database_cache_repairs_legacy_settings_and_returns_an_editable_model(): void
+    {
+        Cache::setDefaultDriver('database');
+        $key = QuotationSetting::CURRENT_CACHE_KEY;
+        $original = QuotationSetting::query()->findOrFail(1);
+        Cache::forever($key, $original);
+        $this->assertInstanceOf(\__PHP_Incomplete_Class::class, Cache::get($key));
+
+        $this->assertTrue(QuotationSetting::current()->is($original));
+        $this->assertSame($original->getRawOriginal(), Cache::get($key));
+
+        $cached = QuotationSetting::current();
+        $this->assertTrue($cached->exists);
+        $this->assertFalse($cached->isDirty());
+        $this->assertSame($original->tax_rate, $cached->tax_rate);
+        $cached->update(['product_block_days' => 22]);
+        $this->assertFalse(Cache::has($key));
+        $this->assertSame(22, QuotationSetting::current()->product_block_days);
+        $this->assertDatabaseCount('quotation_settings', 1);
+    }
+
+    public function test_quotation_setting_current_is_cached_and_invalidated_on_update(): void
+    {
+        Cache::forget(QuotationSetting::CURRENT_CACHE_KEY);
+
+        $settings = QuotationSetting::current();
+        $this->assertTrue(Cache::has(QuotationSetting::CURRENT_CACHE_KEY));
+
+        $settings->update(['product_block_days' => 14]);
+
+        $fresh = QuotationSetting::current();
+        $this->assertSame(14, $fresh->product_block_days);
+        $this->assertSame(14, (int) Cache::get(QuotationSetting::CURRENT_CACHE_KEY)['product_block_days']);
+    }
+
+    public function test_exchange_rate_chart_and_history_table_render_recorded_changes(): void
+    {
+        $this->seed(AccessControlSeeder::class);
+        $admin = User::factory()->create(['first_names' => 'Carlos', 'paternal_surname' => 'Pérez']);
+        $admin->assignRole('super_admin');
+        $this->actingAs($admin);
+        Filament::setCurrentPanel('administracion');
+
+        QuotationSetting::current()->update(['exchange_rate' => 3.450000]);
+
+        Livewire::test(GlobalQuotationSettings::class)
+            ->set('data.exchange_rate', '3.505')
+            ->call('reviewChanges')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->get('/administracion/configuracion')
+            ->assertOk()
+            ->assertSeeText('Evolución del tipo de cambio')
+            ->assertSeeText('Historial de cambios del tipo de cambio')
+            ->assertSeeText('S/ 3.450')
+            ->assertSeeText('S/ 3.505')
+            ->assertSeeText('+0.055')
+            ->assertSeeText('Carlos');
     }
 }

@@ -94,7 +94,13 @@ class LoginController extends Controller
         $user->forceFill(['last_login_at' => now()])->saveQuietly();
         $guard->login($user);
         $request->session()->regenerate();
-        $request->session()->forget('url.intended');
+        $intended = $request->session()->pull('url.intended');
+        if (is_string($intended) && $request->isNotFilled('espacio')) {
+            $path = parse_url($intended, PHP_URL_PATH);
+            if (is_string($path) && preg_match('~^/@([a-zA-Z0-9_.-]+)$~D', $path, $matches)) {
+                return redirect()->route('profile.employee', ['username' => $matches[1]]);
+            }
+        }
 
         return redirect()->to($destination);
     }
